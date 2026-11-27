@@ -1,7 +1,6 @@
 package com.attentionstats.reels
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
 import android.provider.Settings
@@ -13,7 +12,7 @@ import android.widget.TextSwitcher
 import android.widget.TextView
 
 /** Two clipped pages: the committed old value exits as the new value enters vertically. */
-internal class ScrollingCountView(context: Context) : TextSwitcher(context) {
+internal class ScrollingCountView(context: Context, ink: Int, private val motion: Boolean) : TextSwitcher(context) {
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         clipChildren = true
@@ -22,8 +21,7 @@ internal class ScrollingCountView(context: Context) : TextSwitcher(context) {
         setAnimateFirstView(false)
         setFactory {
             TextView(context).apply {
-                setTextColor(Color.rgb(247, 249, 253)); textSize = 14f
-                setShadowLayer(1f, 0f, 0.5f, Color.argb(150, 0, 0, 0))
+                setTextColor(ink); textSize = 14f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 fontFeatureSettings = "tnum"
                 gravity = Gravity.CENTER; setSingleLine()
@@ -39,7 +37,7 @@ internal class ScrollingCountView(context: Context) : TextSwitcher(context) {
         val text = compact(value)
         val previous = (currentView as TextView).text
         if (previous.toString() == text) return
-        val animate = previous.isNotEmpty() && isShown &&
+        val animate = motion && previous.isNotEmpty() && isShown &&
             (if (Build.VERSION.SDK_INT >= 26) android.animation.ValueAnimator.areAnimatorsEnabled()
             else Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f)
         for (index in 0 until childCount) getChildAt(index).clearAnimation()

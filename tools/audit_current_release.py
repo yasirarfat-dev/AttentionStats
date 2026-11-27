@@ -15,6 +15,8 @@ import zipfile
 
 import release_candidate as release
 
+R8_MAPPING_ENTRY = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
+
 
 def xmltree(text, *, manifest=False):
     """Decode the limited aapt XML-tree format used by our backup rule resources.
@@ -162,7 +164,18 @@ def compare_assets(packaged, bundle):
         raise ValueError("APK/AAB assets differ or JS bundle is empty")
 
 
-def audit(apk, aab, version_name, version_code):
+def compare_r8_mapping(bundle, mapping):
+    entries = [item for item in bundle.infolist() if item.filename == R8_MAPPING_ENTRY]
+    if len(entries) != 1 or entries[0].file_size == 0:
+        raise ValueError("Missing, empty or ambiguous AAB R8 mapping")
+    with bundle.open(entries[0]) as stored:
+        bundle_digest = hashlib.file_digest(stored, "sha256").hexdigest()
+    if bundle_digest != release.digest(mapping):
+        raise ValueError("Standalone and AAB R8 mappings differ")
+    return bundle_digest
+
+
+def audit(apk, aab, version_name, version_code, *, mapping=None):
     if not release.BUNDLETOOL.is_file() or release.digest(release.BUNDLETOOL) != release.BUNDLETOOL_SHA:
         raise ValueError("Reviewed bundletool is missing or changed")
     sdk = release.ROOT / ".cache/as-004/sdk/build-tools/37.0.0"
@@ -171,6 +184,7 @@ def audit(apk, aab, version_name, version_code):
     manifest = release.call(*tool, "dump", "manifest", "--bundle=" + str(aab), "--module=base")
     metadata = release.audit_manifest(manifest, version_code, version_name=version_name, profile="current")
     # Compare runtime code and assets; independently audit both manifests.
+    mapping_evidence = {}
     with zipfile.ZipFile(apk) as packaged, zipfile.ZipFile(aab) as bundle:
         libraries = release.native_alignment(bundle, "base/lib/")
         apk_libraries = release.native_alignment(packaged, "lib/")
@@ -181,6 +195,8 @@ def audit(apk, aab, version_name, version_code):
         bundle_dex = payload(bundle, "base/dex/")
         if not apk_dex or apk_dex != bundle_dex:
             raise ValueError("APK/AAB DEX differ")
+        if mapping is not None:
+            mapping_evidence["r8MappingSha256"] = compare_r8_mapping(bundle, mapping)
     # Decode the APK binary XML and AAB protobuf XML independently.
     tree = release.call(sdk / "aapt.exe", "dump", "xmltree", apk, "AndroidManifest.xml")
     apk_manifest = xmltree(tree, manifest=True)
@@ -224,6 +240,7 @@ def audit(apk, aab, version_name, version_code):
         raise ValueError("AAB missing 16-KiB ZIP alignment")
     return {"status": "static-audit-only", "manifest": metadata, "apkAndAabCompiledBackup": backup,
             "apkAabAssetsDexNativeMatch": True, "nativeLibraryCount": len(libraries),
+            **mapping_evidence,
             "artifacts": {p.suffix: release.digest(p) for p in (apk, aab)},
             "sourceHead": release.call("git", "rev-parse", "HEAD").strip(),
             "sourceDirty": bool(release.call("git", "status", "--porcelain").strip()),
@@ -237,8 +254,9 @@ def main():
     parser.add_argument("--aab", type=Path, required=True)
     parser.add_argument("--version-name", required=True)
     parser.add_argument("--version-code", type=int, required=True)
+    parser.add_argument("--mapping", type=Path, help="Compare the standalone R8 mapping with the AAB copy")
     args = parser.parse_args()
-    print(json.dumps(audit(args.apk, args.aab, args.version_name, args.version_code), indent=2))
+    print(json.dumps(audit(args.apk, args.aab, args.version_name, args.version_code, mapping=args.mapping), indent=2))
 
 
 if __name__ == "__main__":

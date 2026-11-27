@@ -13,7 +13,7 @@ internal object DiaryPresentationFixture {
     @Volatile private var playbackSnapshot: String? = null
     /** Only instrumentation supplies an isolated native-store snapshot; never a JS/intent setter. */
     fun playback(snapshot: String) {
-        check(BuildConfig.DEBUG && snapshot.length <= 2_000_000 && JSONObject(snapshot).getInt("contractVersion") == 3)
+        check(BuildConfig.DEBUG && snapshot.length <= 2_000_000 && JSONObject(snapshot).getInt("contractVersion") == 4)
         playbackSnapshot = snapshot
     }
     fun today(case: String) {

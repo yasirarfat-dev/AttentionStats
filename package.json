@@ -47,10 +47,10 @@
   "scripts": {
     "android": "react-native run-android",
     "start": "react-native start --host 127.0.0.1",
-    "lint": "oxlint src index.js && python tools/check_architecture.py && python tools/check_backup_policy.py && python tools/generate_palette.py --check",
+    "lint": "node tools/generate_localization.cjs && oxlint src index.js && python tools/check_architecture.py && python tools/check_backup_policy.py && python tools/generate_palette.py --check",
     "format:check": "prettier --check src index.js babel.config.js metro.config.js jest.config.js",
     "format": "prettier --write src index.js babel.config.js metro.config.js jest.config.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node tools/generate_localization.cjs && tsc --noEmit",
     "test": "jest --runInBand",
     "check:mobile": "python tools/check_mobile.py",
     "bundle:android": "react-native bundle --platform android --dev false --entry-file index.js --bundle-output .cache/mobile/index.android.bundle --assets-dest .cache/mobile/assets --max-workers 2",

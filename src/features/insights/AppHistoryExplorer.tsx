@@ -29,7 +29,7 @@ const time = (value: string | null) =>
 const opens = (value: string | null) =>
   value === null ? 'Opens unavailable' : `${exactCount(value)} observed opens`;
 const dateLabel = (day: string) =>
-  new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, {
+  new Date(day + 'T12:00:00Z').toLocaleDateString('en', {
     timeZone: 'UTC',
     weekday: 'short',
     month: 'short',
@@ -217,8 +217,8 @@ export function AppHistoryExplorer({
           ]}
         />
         <Body muted>
-          {matches.length} {matches.length === 1 ? 'app' : 'apps'} ·{' '}
-          {days.length} days
+          {matches.length} {matches.length === 1 ? 'app' : 'apps'} across{' '}
+          {days.length} {days.length === 1 ? 'day' : 'days'}
         </Body>
       </Card>
       <Card

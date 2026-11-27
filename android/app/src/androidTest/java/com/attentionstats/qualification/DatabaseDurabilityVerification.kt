@@ -58,7 +58,7 @@ internal object DatabaseDurabilityVerification {
                 expect(values.getValue("wal_autocheckpoint").toLong() > 0, "$phase $role automatic checkpoint enabled")
                 expect(values.getValue("page_size") == values.getValue("cipher_page_size"), "$phase $role cipher page size")
                 expect(values.getValue("cipher_use_hmac") == "1", "$phase $role HMAC enabled")
-                expect(values.getValue("user_version") == "9", "$phase $role schema version")
+                expect(values.getValue("user_version") == "10", "$phase $role schema version")
             }
             current.database.withReadTransaction {
                 expect(rows("PRAGMA integrity_check") == listOf(listOf("ok")), "$phase full SQLite integrity")

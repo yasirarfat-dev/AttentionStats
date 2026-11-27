@@ -14,6 +14,7 @@ import com.attentionstats.storage.CoverageInterval
 import com.attentionstats.storage.Exposure
 import com.attentionstats.storage.HistoryStore
 import com.attentionstats.storage.InterventionEvent
+import com.attentionstats.storage.LOCAL_ACCESSIBILITY_NOTE
 import com.attentionstats.storage.SourceConfiguration
 import com.attentionstats.storage.SurfaceEpisode
 import kotlinx.coroutines.CoroutineScope
@@ -88,6 +89,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
         private set
     /** Today's headline encounter count per app, refreshed after every write; feeds daily limits. */
     private val todayCounts = ConcurrentHashMap<ReelApp, Long>()
+    @Volatile private var budgetDay: org.attentionstats.protection.DailyVideoTotal? = null
     /** Elapsed-realtime deadline until which a person chose to allow a blocked viewer. */
     private val allowances = ConcurrentHashMap<ReelApp, Long>()
     /** Elapsed-realtime of the most recent recognized short-video surface per app (detection health). */
@@ -196,13 +198,60 @@ internal class ReelsCoordinator private constructor(private val context: Context
         acquisitionSettings.incrementAndGet()
     }
 
-    private fun guardedEnqueue(label: String, failure: (String) -> Unit = {}, operation: suspend () -> Unit) {
-        com.attentionstats.protection.ProtectionLock.request(context, label, failure, protectionCredentials) { authorization, expires ->
+    private fun guardedEnqueue(label: String, failure: (String) -> Unit = {}, requireLock: Boolean = false, operation: suspend () -> Unit) {
+        com.attentionstats.protection.ProtectionLock.request(context, label, failure, protectionCredentials, requireEnabled = requireLock) { authorization, expires ->
             enqueue(failure) {
-                com.attentionstats.protection.ProtectionLock.execute(protectionCredentials, authorization, expires, operation)
+                com.attentionstats.protection.ProtectionLock.execute(protectionCredentials, authorization, expires, requireEnabled = requireLock, operation = operation)
             }
         }
     }
+
+    fun accessibilityConnectionChanged(connected: Boolean) {
+        val wasConnected = serviceConnected
+        serviceConnected = connected
+        publish()
+        if (wasConnected && !connected) {
+            val observedAt = System.currentTimeMillis()
+            enqueue {
+                val history = store ?: return@enqueue
+                if (currentAccessibilityNote(history) != null)
+                    history.database.data().updateLatestCoverageEnd(LOCAL_ACCESSIBILITY_NOTE, observedAt)
+            }
+        }
+    }
+
+    private suspend fun currentAccessibilityNote(history: HistoryStore): CoverageInterval? {
+        val dao = history.database.data()
+        val note = dao.coverageById(LOCAL_ACCESSIBILITY_NOTE) ?: return null
+        val lock = runCatching { protectionCredentials.state() }.getOrNull() ?: return null
+        if (lock.enabled && lock.revision == note.reasonCode) return note
+        dao.deleteCoverageById(LOCAL_ACCESSIBILITY_NOTE)
+        return null
+    }
+
+    fun parentSummary(success: (String) -> Unit, failure: (String) -> Unit) =
+        guardedEnqueue("View parent summary", failure, requireLock = true) {
+            val history = opened()
+            val summary = diary.completedWeekSummary(history)
+            val note = currentAccessibilityNote(history)
+            summary.put("noteEnabled", note != null)
+                .put("disconnectedAt", note?.endMs ?: JSONObject.NULL)
+                .put("connected", grantEnabled() && serviceConnected)
+            success(summary.toString())
+        }
+
+    fun configureAccessibilityNote(enabled: Boolean, success: () -> Unit, failure: (String) -> Unit) =
+        guardedEnqueue(if (enabled) "Record observed Accessibility disconnections" else "Stop recording Accessibility disconnections",
+            failure, requireLock = true) {
+            val history = opened()
+            val dao = history.database.data()
+            if (!enabled) dao.deleteCoverageById(LOCAL_ACCESSIBILITY_NOTE)
+            else if (currentAccessibilityNote(history) == null) {
+                dao.insertCoverage(CoverageInterval(LOCAL_ACCESSIBILITY_NOTE, LOCAL_ACCESSIBILITY_NOTE,
+                    System.currentTimeMillis(), null, "consented", protectionCredentials.state().revision, 0))
+            }
+            success()
+        }
 
     private fun revision(generation: String, value: Long) = "$generation:$value"
     private suspend fun checkRevision(history: HistoryStore, expected: String): Boolean {
@@ -261,7 +310,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
                 history.database.withWriteTransaction {
                     com.attentionstats.backup.LogicalArchive.replace(history, staged.history) { check(!cancelled.get()) }
                     val imported = checkNotNull(dao.diary())
-                    dao.putDiary(imported.copy(usageEnabled = false, reminderEnabled = false,
+                    dao.putDiary(imported.copy(usageEnabled = false, reminderEnabled = false, budgetEnabled = false,
                         measurePlayback = false,
                         usageEpoch = "", queryThroughMs = 0, effectiveAtMs = 0, grantLost = false, onboardingSeen = true,
                         revision = Math.addExact(maxOf(oldDiaryRevision, imported.revision), 1)))
@@ -270,7 +319,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
                     val protection = dao.protection()
                     if (protection != null) {
                         val plan = com.attentionstats.protection.ScheduleOwner.decode(protection.document)
-                        val disabled = plan.copy(windows = plan.windows.map { it.copy(enabled = false) }, focus = null)
+                        val disabled = plan.copy(windows = plan.windows.map { it.copy(enabled = false) }, focus = null, entryPauses = emptyList())
                         disabled.validate(schedules.excluded)
                         dao.putProtection(protection.copy(revision = Math.addExact(protection.revision, 1),
                             document = com.attentionstats.protection.ScheduleOwner.encode(disabled).toString()))
@@ -280,6 +329,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
                 }
                 // Commit is durable here; cancellation after this point must not report a rollback.
                 committed = true
+                runCatching { com.attentionstats.diary.WeeklyReminder.configure(context, false) }
                 com.attentionstats.widget.TodayWidget.clear(context)
                 main.post { com.attentionstats.autoscroll.AutoScrollSession.clear() }
                 trackers.clear(); visits.clear(); routes.clear(); openExposures.clear(); unlockSession.clear(); allowances.clear()
@@ -295,6 +345,14 @@ internal class ReelsCoordinator private constructor(private val context: Context
             catch (_: Exception) { false }
         if (!valid) { failure("INVALID_ARGUMENT"); return@enqueue }
         if (!schedules.save(history, document, expected)) { failure("REVISION_CONFLICT"); return@enqueue }
+        acquisitionSettings.incrementAndGet()
+        publish(); success()
+    }
+
+    fun configureEntryPauses(document: String, expected: Long, success: () -> Unit, failure: (String) -> Unit) = guardedEnqueue("Change pauses before opening apps", failure) enqueue@{
+        val choices = try { com.attentionstats.protection.ScheduleOwner.decodeEntryPauses(document) }
+            catch (_: Exception) { failure("INVALID_ARGUMENT"); return@enqueue }
+        if (!schedules.configureEntryPauses(opened(), choices, expected)) { failure("REVISION_CONFLICT"); return@enqueue }
         acquisitionSettings.incrementAndGet()
         publish(); success()
     }
@@ -331,6 +389,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
                 failure("REVISION_CONFLICT"); return@enqueue
             }
             if (action.startsWith("block.")) ReelApp.byKey(action.removePrefix("block."))?.let { allowances.remove(it) }
+            if (action == "budget") allowances.clear()
             if (action == "playback") {
                 // Reject queued acquisitions from before the committed consent change.
                 epoch.incrementAndGet()
@@ -339,6 +398,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
                 playback.values.forEach { it.sample(SystemClock.elapsedRealtime(), null, null) }
             }
             acquisitionSettings.incrementAndGet()
+            refreshTodayCounts(history)
             publish()
             success(diary.snapshot(history, 1, blockingAvailable = ::blockingAvailable))
         }
@@ -354,12 +414,14 @@ internal class ReelsCoordinator private constructor(private val context: Context
         if (schedules.decision(foregroundPackage, SystemClock.elapsedRealtime(),
                 org.attentionstats.protection.BlockScope.SHORT_VIDEOS).isNotEmpty())
             return BlockDecision(app, "schedule", today, 0)
-        val limit = diary.blockLimits[app] ?: return null
-        return when {
-            limit <= 0 -> BlockDecision(app, "block", today, 0)
-            today >= limit -> BlockDecision(app, "limit", today, limit)
-            else -> null
+        val limit = diary.blockLimits[app]
+        if (limit != null) {
+            if (limit <= 0) return BlockDecision(app, "block", today, 0)
+            if (today >= limit) return BlockDecision(app, "limit", today, limit)
         }
+        val current = budgetDay ?: return null
+        val budget = diary.budget
+        return if (current.reached(budget, java.time.ZonedDateTime.now())) BlockDecision(app, "budget", current.count, budget.count) else null
     }
     fun allowFor(app: ReelApp, minutes: Int, onAllowed: () -> Unit = {}) {
         val expected = schedules.revision
@@ -554,7 +616,11 @@ internal class ReelsCoordinator private constructor(private val context: Context
         }
 
     fun deleteHistory(expected: String, success: (String) -> Unit, failure: (String) -> Unit) =
-        mutate(expected, { value -> com.attentionstats.widget.TodayWidget.clear(context); success(value) }, failure) { history ->
+        mutate(expected, { value ->
+            runCatching { com.attentionstats.diary.WeeklyReminder.configure(context, false) }
+            com.attentionstats.widget.TodayWidget.clear(context)
+            success(value)
+        }, failure) { history ->
             val dao = history.database.data()
             for (app in ReelApp.entries) dao.configure(app.sourceId, false,
                 Math.addExact(checkNotNull(dao.metadata()).configurationRevision, 1), System.currentTimeMillis())
@@ -575,8 +641,9 @@ internal class ReelsCoordinator private constructor(private val context: Context
             dao.disableBlockers()
             unlockSession.clear()
             todayCounts.clear()
+            budgetDay = null
             val preferences = checkNotNull(dao.diary())
-            dao.putDiary(preferences.copy(usageEnabled = false, reminderEnabled = false,
+            dao.putDiary(preferences.copy(usageEnabled = false, reminderEnabled = false, budgetEnabled = false,
                 measurePlayback = false,
                 usageEpoch = "", effectiveAtMs = 0, queryThroughMs = 0,
                 revision = preferences.revision + 1))
@@ -588,7 +655,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
     private fun mutate(expected: String, success: (String) -> Unit, failure: (String) -> Unit,
         resetObservation: Boolean = true, block: suspend (HistoryStore) -> Unit) {
         val submit: ((suspend () -> Unit) -> Unit) = if (resetObservation) {
-            { operation -> guardedEnqueue("Change source choices, pause or erase history", failure, operation) }
+            { operation -> guardedEnqueue("Change source choices, pause or erase history", failure, operation = operation) }
         } else { { operation -> enqueue(failure, operation) } }
         submit enqueue@{
             if (resetObservation) invalidate()
@@ -713,6 +780,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
             val categories = dao.dayCategories(app.key, start, end).associate { it.category to it.count }
             todayCounts[app] = headline(categories)
         }
+        budgetDay = org.attentionstats.protection.DailyVideoTotal(day, zone, todayCounts.values.sum())
     }
 
     @Volatile private var widgetAt = 0L

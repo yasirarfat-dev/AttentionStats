@@ -1,0 +1,270 @@
+[
+  {
+    "id": "walks",
+    "topics": [
+      "a neighborhood loop",
+      "a park path",
+      "a tree-lined street",
+      "a paved garden walk",
+      "a quiet sidewalk",
+      "a lakeside path",
+      "an indoor walking route",
+      "a shaded courtyard",
+      "a paved trail",
+      "an open plaza"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "taken a short walking warm-up along {topic}",
+        "many": "taken {count} short walking warm-ups along {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "taken a few minutes to move along {topic}",
+        "many": "taken {count} short movement breaks along {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "walked a few easy minutes around {topic}",
+        "many": "walked {count} short intervals around {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "taken a short stroll along {topic}",
+        "many": "taken {count} short strolls along {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "managed a short walk-and-back on {topic}",
+        "many": "managed {count} short walks out and back on {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "taken a fresh-air break along {topic}",
+        "many": "taken {count} fresh-air breaks along {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "walked a relaxed interval along {topic}",
+        "many": "walked {count} relaxed intervals along {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "done a steady walking block on {topic}",
+        "many": "done {count} steady walking blocks on {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "taken a longer walking break on {topic}",
+        "many": "taken {count} longer walking breaks on {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "spent a walking session on {topic}",
+        "many": "spent {count} walking sessions on {topic}"
+      }
+    ]
+  },
+  {
+    "id": "cycling",
+    "topics": [
+      "a stationary bike",
+      "a quiet bike path",
+      "a paved loop",
+      "a separated bike lane",
+      "a level trail",
+      "an indoor trainer",
+      "a gentle circuit",
+      "a traffic-free route",
+      "a park bike lane",
+      "a training track"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "done an easy cycling warm-up on {topic}",
+        "many": "done {count} easy cycling warm-ups on {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "practised starting gently on {topic}",
+        "many": "practised {count} gentle starts on {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "done a short low-effort ride on {topic}",
+        "many": "done {count} short low-effort rides on {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "pedalled through a relaxed interval on {topic}",
+        "many": "pedalled through {count} relaxed intervals on {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "practised keeping an even pace on {topic}",
+        "many": "practised {count} intervals at an even pace on {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "done a short cadence drill on {topic}",
+        "many": "done {count} short cadence drills on {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "taken an easy cycling break on {topic}",
+        "many": "taken {count} easy cycling breaks on {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "pedalled through a steady block on {topic}",
+        "many": "pedalled through {count} steady blocks on {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "completed a gentle cycling session on {topic}",
+        "many": "completed {count} gentle cycling sessions on {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "ridden through a longer practice block on {topic}",
+        "many": "ridden through {count} longer practice blocks on {topic}"
+      }
+    ]
+  },
+  {
+    "id": "mobility",
+    "topics": [
+      "your shoulders",
+      "your wrists",
+      "your ankles",
+      "your hips",
+      "your upper back",
+      "your calves",
+      "your hands",
+      "your feet",
+      "your forearms",
+      "your legs"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "taken a slow movement break for {topic}",
+        "many": "taken {count} slow movement breaks for {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "done a gentle warm-up for {topic}",
+        "many": "done {count} gentle warm-ups for {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "worked through an easy mobility drill for {topic}",
+        "many": "worked through {count} easy mobility drills for {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "tried a gentle stretch sequence for {topic}",
+        "many": "tried {count} gentle stretch sequences for {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "practised comfortable movement for {topic}",
+        "many": "practised {count} comfortable movement intervals for {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "done a slow mobility set for {topic}",
+        "many": "done {count} slow mobility sets for {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "taken a movement reset focused on {topic}",
+        "many": "taken {count} movement resets focused on {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "put together a gentle routine for {topic}",
+        "many": "put together {count} gentle routines for {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "worked through a mobility practice for {topic}",
+        "many": "worked through {count} mobility practices for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "taken an unhurried movement session for {topic}",
+        "many": "taken {count} unhurried movement sessions for {topic}"
+      }
+    ]
+  },
+  {
+    "id": "dance",
+    "topics": [
+      "a waltz",
+      "a two-step",
+      "a line dance",
+      "a folk dance",
+      "a salsa basic",
+      "a swing basic",
+      "a simple freestyle routine",
+      "a shuffle sequence",
+      "a solo dance pattern",
+      "a ballroom figure"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "marked the rhythm of {topic}",
+        "many": "marked {count} rhythm passages from {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "rehearsed a footwork pattern from {topic}",
+        "many": "rehearsed {count} footwork patterns from {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "practised an entry into {topic}",
+        "many": "practised {count} entries into {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "worked through a slow passage of {topic}",
+        "many": "worked through {count} slow passages of {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "recorded a practice take of {topic}",
+        "many": "recorded {count} practice takes of {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "practised a transition in {topic}",
+        "many": "practised {count} transitions in {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "tried {topic} with different music",
+        "many": "tried {topic} with {count} different tracks"
+      },
+      {
+        "minutes": 12,
+        "one": "done a relaxed rehearsal of {topic}",
+        "many": "done {count} relaxed rehearsals of {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "put together a short practice for {topic}",
+        "many": "put together {count} short practices for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "done a focused rehearsal of {topic}",
+        "many": "done {count} focused rehearsals of {topic}"
+      }
+    ]
+  }
+]

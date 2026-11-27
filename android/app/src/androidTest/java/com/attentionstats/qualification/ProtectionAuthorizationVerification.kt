@@ -75,6 +75,22 @@ internal object ProtectionAuthorizationVerification {
                 offDone.countDown()
             }
             expect(offDone.await(10, TimeUnit.SECONDS) && offActions.get() == 1 && !owner.state().enabled)
+            val requiredDone = CountDownLatch(1)
+            val requiredFailures = AtomicInteger()
+            ProtectionLock.request(target, "Synthetic required-lock trial", {
+                if (it == "LOCK_REQUIRED") requiredFailures.incrementAndGet()
+                requiredDone.countDown()
+            }, owner, requireEnabled = true) { _, _ ->
+                offActions.incrementAndGet()
+                requiredDone.countDown()
+            }
+            expect(requiredDone.await(10, TimeUnit.SECONDS) && requiredFailures.get() == 1 && offActions.get() == 1)
+            val offExecution = runCatching { runBlocking {
+                ProtectionLock.execute(owner, owner.state().revision, SystemClock.elapsedRealtime() + 120_000, requireEnabled = true) {
+                    offActions.incrementAndGet()
+                }
+            } }.exceptionOrNull() as? ProtectionCredentials.Denied
+            expect(offExecution?.reason == "LOCK_REQUIRED" && offActions.get() == 1)
             val phrases = listOf("synthetic guardian orchard", "synthetic guardian river", "synthetic guardian lantern")
             owner.setup("583194".toCharArray(), "583194".toCharArray(), phrases.map(String::toCharArray), phrases.map(String::toCharArray))
             if (biometric) {

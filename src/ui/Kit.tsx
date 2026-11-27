@@ -1,13 +1,17 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Animated,
+  Easing,
+  I18nManager,
   Pressable,
-  Switch,
+  StyleSheet as NativeStyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Icon, type IconName } from './Icon';
+import { useMotion } from './Motion';
 
 /** A grouped surface. `tone` changes the surface for emphasis without adding visual noise. */
 export function Card({
@@ -16,6 +20,7 @@ export function Card({
   padded = true,
   title,
   info,
+  infoAccessibilityLabel,
   scope,
   leading,
 }: {
@@ -23,7 +28,8 @@ export function Card({
   tone?: 'plain' | 'soft' | 'hero' | 'warn';
   padded?: boolean;
   title?: string;
-  info?: string;
+  info?: ReactNode;
+  infoAccessibilityLabel?: string;
   scope?: string;
   leading?: ReactNode;
 }) {
@@ -51,6 +57,7 @@ export function Card({
           {info && (
             <InfoButton
               label={title}
+              accessibilityLabel={infoAccessibilityLabel}
               expanded={expanded}
               inverse={tone === 'hero'}
               onPress={() => setExpanded(!expanded)}
@@ -70,16 +77,20 @@ export function Card({
       )}
       {info && expanded && (
         <View style={[styles.cardInfo, !padded && styles.cardTextInset]}>
-          <Text
-            textBreakStrategy="balanced"
-            style={[
-              styles.body,
-              styles.muted,
-              tone === 'hero' && styles.inverseText,
-            ]}
-          >
-            {info}
-          </Text>
+          {typeof info === 'string' ? (
+            <Text
+              textBreakStrategy="balanced"
+              style={[
+                styles.body,
+                styles.muted,
+                tone === 'hero' && styles.inverseText,
+              ]}
+            >
+              {info}
+            </Text>
+          ) : (
+            info
+          )}
         </View>
       )}
       {children}
@@ -163,11 +174,13 @@ export function Caption({ children }: { children: ReactNode }) {
 /** Optional explanations stay discoverable without occupying the default view. */
 export function InfoButton({
   label,
+  accessibilityLabel,
   expanded,
   onPress,
   inverse = false,
 }: {
   label: string;
+  accessibilityLabel?: string;
   expanded: boolean;
   onPress: () => void;
   inverse?: boolean;
@@ -176,7 +189,7 @@ export function InfoButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`About ${label}`}
+      accessibilityLabel={accessibilityLabel ?? `About ${label}`}
       accessibilityState={{ expanded }}
       onPress={onPress}
       hitSlop={6}
@@ -231,6 +244,8 @@ export function Row({
   onPress,
   accessibilityLabel,
   expanded,
+  checked,
+  disabled = false,
 }: {
   leading?: ReactNode;
   icon?: IconName;
@@ -242,6 +257,8 @@ export function Row({
   accessibilityLabel?: string;
   /** Disclosure rows: the chevron points down when closed and up when open. */
   expanded?: boolean;
+  checked?: boolean;
+  disabled?: boolean;
 }) {
   const { theme } = useUnistyles();
   const content = (
@@ -253,11 +270,7 @@ export function Row({
           </View>
         ))}
       <View style={styles.rowText}>
-        <Text
-          textBreakStrategy="balanced"
-          style={styles.rowTitle}
-          numberOfLines={2}
-        >
+        <Text textBreakStrategy="balanced" style={styles.rowTitle}>
           {title}
         </Text>
         {detail ? (
@@ -304,16 +317,53 @@ export function Row({
     );
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={checked === undefined ? 'button' : 'switch'}
       accessibilityLabel={
         accessibilityLabel ?? [title, value, detail].filter(Boolean).join(', ')
       }
-      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      accessibilityState={{ expanded, checked, disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}
     >
       {content}
     </Pressable>
+  );
+}
+
+function SwitchIndicator({ checked }: { checked: boolean }) {
+  const motion = useMotion();
+  const position = checked ? (I18nManager.isRTL ? -20 : 20) : 0;
+  const [thumb] = useState(() => new Animated.Value(position));
+  const previous = useRef(position);
+  useEffect(() => {
+    const moved = previous.current !== position;
+    previous.current = position;
+    if (!motion) {
+      thumb.setValue(position);
+      return;
+    }
+    if (!moved) return;
+    const animation = Animated.timing(thumb, {
+      toValue: position,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [motion, position, thumb]);
+  return (
+    <View style={[styles.switchTrack, checked && styles.switchOn]}>
+      <Animated.View
+        style={[styles.switchThumb, { transform: [{ translateX: thumb }] }]}
+      />
+    </View>
   );
 }
 
@@ -326,6 +376,7 @@ export function ToggleRow({
   onChange,
   disabled = false,
   discloseDetail = false,
+  accessibilityLabel,
 }: {
   icon?: IconName;
   leading?: ReactNode;
@@ -335,8 +386,8 @@ export function ToggleRow({
   onChange: (next: boolean) => void;
   disabled?: boolean;
   discloseDetail?: boolean;
+  accessibilityLabel?: string;
 }) {
-  const { theme } = useUnistyles();
   const [expanded, setExpanded] = useState(false);
   const row = (
     <Row
@@ -344,49 +395,23 @@ export function ToggleRow({
       leading={leading}
       title={title}
       detail={discloseDetail ? undefined : detail}
-      onPress={disabled ? undefined : () => onChange(!value)}
-      accessibilityLabel={`${title}, ${value ? 'on' : 'off'}`}
-      trailing={
-        <Switch
-          accessibilityLabel={title}
-          value={value}
-          disabled={disabled}
-          onValueChange={onChange}
-          trackColor={{ true: theme.accentFill, false: theme.track }}
-          thumbColor={value ? theme.onAccent : theme.muted}
-        />
-      }
+      onPress={() => onChange(!value)}
+      accessibilityLabel={accessibilityLabel}
+      checked={value}
+      disabled={disabled}
+      trailing={<SwitchIndicator checked={value} />}
     />
   );
   if (!discloseDetail || !detail) return row;
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <Row
-            icon={icon}
-            leading={leading}
-            title={title}
-            onPress={disabled ? undefined : () => onChange(!value)}
-            trailing={<View />}
-            accessibilityLabel={`${title}, ${value ? 'on' : 'off'}`}
-          />
-        </View>
+      <View style={styles.toggleWithHelp}>
+        <View style={styles.rowText}>{row}</View>
         <InfoButton
           label={title}
           expanded={expanded}
           onPress={() => setExpanded(!expanded)}
         />
-        <View style={{ paddingRight: 12 }}>
-          <Switch
-            accessibilityLabel={title}
-            value={value}
-            disabled={disabled}
-            onValueChange={onChange}
-            trackColor={{ true: theme.accentFill, false: theme.track }}
-            thumbColor={value ? theme.onAccent : theme.muted}
-          />
-        </View>
       </View>
       {expanded && (
         <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>
@@ -449,9 +474,10 @@ export function CheckRow({
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       onPress={() => onChange(!value)}
-      style={[
+      style={({ pressed }) => [
         styles.row,
         compact && { minHeight: 48, paddingVertical: 8 },
+        pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
@@ -463,8 +489,8 @@ export function CheckRow({
         style={{
           width: 24,
           height: 24,
-          borderRadius: 6,
-          borderWidth: 2,
+          borderRadius: 12,
+          borderWidth: 1.5,
           borderColor: value ? theme.accent : theme.muted,
           backgroundColor: value ? theme.accentFill : 'transparent',
           alignItems: 'center',
@@ -579,6 +605,22 @@ export function Button({
   compact?: boolean;
 }) {
   const { theme } = useUnistyles();
+  const motion = useMotion();
+  const [scale] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!motion || disabled) scale.setValue(1);
+    return () => scale.stopAnimation();
+  }, [scale, motion, disabled]);
+  const press = (pressed: boolean) => {
+    if (motion)
+      Animated.timing(scale, {
+        toValue: pressed ? 0.97 : 1,
+        duration: pressed ? 90 : 180,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+        isInteraction: false,
+      }).start();
+  };
   const color =
     variant === 'filled'
       ? theme.onAccent
@@ -588,31 +630,35 @@ export function Button({
           ? theme.danger
           : theme.accent;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        compact && { paddingHorizontal: 10 },
-        variant === 'tonal' && styles.tonal,
-        variant === 'text' && styles.textButton,
-        variant === 'danger' && styles.dangerButton,
-        variant === 'safe' && { backgroundColor: theme.safeSoft },
-        pressed && styles.buttonPressed,
-        disabled && styles.disabled,
-      ]}
-    >
-      {icon ? <Icon name={icon} color={color} size={20} /> : null}
-      <Text
-        textBreakStrategy="balanced"
-        style={[styles.buttonLabel, { color }]}
+    <Animated.View style={[styles.buttonFrame, { transform: [{ scale }] }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? label}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        onPressIn={() => press(true)}
+        onPressOut={() => press(false)}
+        style={({ pressed }) => [
+          styles.button,
+          compact && { paddingHorizontal: 10 },
+          variant === 'tonal' && styles.tonal,
+          variant === 'text' && styles.textButton,
+          variant === 'danger' && styles.dangerButton,
+          variant === 'safe' && { backgroundColor: theme.safeSoft },
+          pressed && styles.buttonPressed,
+          disabled && styles.disabled,
+        ]}
       >
-        {label}
-      </Text>
-    </Pressable>
+        {icon ? <Icon name={icon} color={color} size={20} /> : null}
+        <Text
+          textBreakStrategy="balanced"
+          style={[styles.buttonLabel, { color }]}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -625,6 +671,8 @@ export function Stepper({
   step = 1,
   suffix,
   label,
+  displayValue,
+  accessibilityLabels,
 }: {
   value: number;
   onChange: (next: number) => void;
@@ -633,13 +681,20 @@ export function Stepper({
   step?: number;
   suffix: string;
   label: string;
+  displayValue?: string;
+  accessibilityLabels?: { value: string; increase: string; decrease: string };
 }) {
   return (
     <View
       style={styles.stepper}
       accessible
-      accessibilityLabel={`${label}: ${value} ${suffix}`}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      accessibilityLabel={
+        accessibilityLabels?.value ?? `${label}: ${value} ${suffix}`
+      }
+      accessibilityActions={[
+        { name: 'increment', label: accessibilityLabels?.increase },
+        { name: 'decrement', label: accessibilityLabels?.decrease },
+      ]}
       onAccessibilityAction={event =>
         onChange(
           Math.min(
@@ -654,7 +709,9 @@ export function Stepper({
       }
     >
       <Pressable
-        accessibilityLabel={`Decrease ${label}`}
+        accessibilityLabel={
+          accessibilityLabels?.decrease ?? `Decrease ${label}`
+        }
         onPress={() => onChange(Math.max(min, value - step))}
         style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
       >
@@ -664,14 +721,16 @@ export function Stepper({
       </Pressable>
       <View style={styles.stepValueBox}>
         <Text textBreakStrategy="balanced" style={styles.stepValue}>
-          {value}
+          {displayValue ?? value}
         </Text>
         <Text textBreakStrategy="balanced" style={styles.stepSuffix}>
           {suffix}
         </Text>
       </View>
       <Pressable
-        accessibilityLabel={`Increase ${label}`}
+        accessibilityLabel={
+          accessibilityLabels?.increase ?? `Increase ${label}`
+        }
         onPress={() => onChange(Math.min(max, value + step))}
         style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
       >
@@ -704,8 +763,8 @@ export function Segmented<T extends string>({
   singleLine?: boolean;
 }) {
   const { theme } = useUnistyles();
-  const { fontScale } = useWindowDimensions();
-  const wrap = singleLine && fontScale > 1.3;
+  const { fontScale, width } = useWindowDimensions();
+  const wrap = options.length > 2 && width / fontScale < 310;
   return (
     <View
       style={[styles.segmented, wrap && styles.segmentedWrap]}
@@ -722,10 +781,12 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected, disabled }}
             disabled={disabled}
             onPress={() => onChange(option.value)}
-            style={[
+            style={({ pressed }) => [
               styles.segment,
               wrap && styles.segmentWrapped,
               selected && styles.segmentOn,
+              pressed && styles.buttonPressed,
+              disabled && styles.disabled,
             ]}
           >
             <View style={styles.segmentContent}>
@@ -738,8 +799,8 @@ export function Segmented<T extends string>({
               )}
               <Text
                 textBreakStrategy="balanced"
-                numberOfLines={singleLine ? 1 : undefined}
-                adjustsFontSizeToFit={singleLine}
+                numberOfLines={singleLine && !wrap ? 1 : undefined}
+                adjustsFontSizeToFit={singleLine && !wrap}
                 minimumFontScale={0.9}
                 style={[styles.segmentText, selected && styles.segmentTextOn]}
               >
@@ -783,14 +844,14 @@ const styles = StyleSheet.create(theme => ({
   cardTitle: {
     flex: 1,
     color: theme.text,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 17,
+    lineHeight: 23,
     fontWeight: '700',
   },
   cardInfo: {
     paddingVertical: 10,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
+    borderTopWidth: NativeStyleSheet.hairlineWidth,
+    borderBottomWidth: NativeStyleSheet.hairlineWidth,
     borderColor: theme.border,
   },
   inverseText: { color: theme.onHero },
@@ -828,10 +889,10 @@ const styles = StyleSheet.create(theme => ({
     borderRadius: theme.corners,
     padding: theme.spacing,
     gap: 14,
-    borderWidth: 1,
+    borderWidth: NativeStyleSheet.hairlineWidth,
     borderColor: theme.border,
   },
-  unpadded: { paddingHorizontal: 8, paddingVertical: 8, gap: 0 },
+  unpadded: { paddingHorizontal: 6, paddingVertical: 4, gap: 0 },
   soft: { backgroundColor: theme.surfaceAlt, borderColor: theme.surfaceAlt },
   hero: { backgroundColor: theme.hero, borderColor: theme.hero },
   warn: { backgroundColor: theme.warnSoft, borderColor: theme.warnSoft },
@@ -846,8 +907,8 @@ const styles = StyleSheet.create(theme => ({
     flexShrink: 1,
     color: theme.muted,
     fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 0.8,
+    fontWeight: '600',
+    letterSpacing: 0.2,
   },
   title: {
     color: theme.text,
@@ -860,19 +921,19 @@ const styles = StyleSheet.create(theme => ({
   center: { textAlign: 'center' },
   caption: { color: theme.faint, fontSize: 12, lineHeight: 17 },
   row: {
-    minHeight: 60,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 16,
+    borderRadius: 14,
   },
   pressed: { backgroundColor: theme.tint },
   iconBubble: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     backgroundColor: theme.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -880,17 +941,41 @@ const styles = StyleSheet.create(theme => ({
   rowText: { flex: 1, gap: 2 },
   rowTitle: {
     color: theme.text,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '500',
   },
   rowDetail: { color: theme.muted, fontSize: 13, lineHeight: 18 },
   rowValue: {
-    color: theme.text,
-    fontSize: 16,
-    fontWeight: '600',
+    color: theme.muted,
+    fontSize: 15,
+    fontWeight: '500',
     fontVariant: ['tabular-nums'],
+    maxWidth: '45%',
   },
-  divider: { height: 1, backgroundColor: theme.border, marginHorizontal: 12 },
+  toggleWithHelp: { flexDirection: 'row', alignItems: 'center', paddingEnd: 8 },
+  switchTrack: {
+    width: 50,
+    height: 30,
+    borderRadius: 15,
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+    backgroundColor: theme.track,
+  },
+  switchOn: { backgroundColor: theme.accentFill },
+  switchThumb: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderColor: theme.border,
+    borderWidth: NativeStyleSheet.hairlineWidth,
+    elevation: 1,
+  },
+  divider: {
+    height: NativeStyleSheet.hairlineWidth,
+    backgroundColor: theme.border,
+    marginHorizontal: 12,
+  },
   stat: { flex: 1, gap: 2, minWidth: 0 },
   statValue: {
     color: theme.text,
@@ -917,10 +1002,12 @@ const styles = StyleSheet.create(theme => ({
   pillText: { color: theme.accent, fontSize: 12, fontWeight: '700' },
   pillWarnText: { color: theme.warn },
   pillOffText: { color: theme.muted },
+  buttonFrame: { flexShrink: 1 },
   button: {
     minHeight: 52,
-    borderRadius: 26,
-    paddingHorizontal: 22,
+    borderRadius: 28,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
     backgroundColor: theme.accentFill,
     flexDirection: 'row',
     alignItems: 'center',
@@ -928,16 +1015,21 @@ const styles = StyleSheet.create(theme => ({
     gap: 8,
   },
   tonal: { backgroundColor: theme.accentSoft },
-  textButton: { backgroundColor: 'transparent', minHeight: 44 },
+  textButton: { backgroundColor: 'transparent', minHeight: 48 },
   dangerButton: { backgroundColor: theme.dangerSoft },
   buttonPressed: { opacity: 0.8 },
   disabled: { opacity: 0.45 },
-  buttonLabel: { fontSize: 16, fontWeight: '700' },
+  buttonLabel: {
+    flexShrink: 1,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '700',
+  },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.surfaceAlt,
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 4,
   },
   stepButton: {
@@ -968,22 +1060,25 @@ const styles = StyleSheet.create(theme => ({
   segmented: {
     flexDirection: 'row',
     backgroundColor: theme.surfaceAlt,
-    borderRadius: 16,
+    borderRadius: 14,
     padding: 4,
     gap: 4,
   },
   segment: {
     flex: 1,
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 6,
-    borderWidth: 1,
+    paddingVertical: 6,
+    borderWidth: NativeStyleSheet.hairlineWidth,
     borderColor: 'transparent',
   },
-  segmentOn: { backgroundColor: theme.accentSoft, borderColor: theme.accent },
+  segmentOn: { backgroundColor: theme.raised, borderColor: theme.border },
   segmentText: {
+    flexShrink: 1,
+    textAlign: 'center',
     color: theme.muted,
     fontSize: 14,
     fontWeight: '600',

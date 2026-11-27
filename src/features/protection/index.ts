@@ -10,3 +10,4 @@ export type { QuickFocusRequest } from './focusChoices';
 export { ProtectionToolScreen } from './ProtectionToolScreen';
 
 export { FocusChooser } from './FocusChooser';
+export { BudgetProgress } from './BudgetProgress';

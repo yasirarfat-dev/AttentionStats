@@ -24,6 +24,7 @@ import org.attentionstats.analytics.summary.calendarBucket
 import org.attentionstats.analytics.summary.rollupFacts
 import org.attentionstats.analytics.summary.timeEquivalent
 import org.attentionstats.analytics.time.TimeRange
+import org.attentionstats.analytics.time.WeeklyReflectionSchedule
 import org.attentionstats.analytics.time.splitByDay
 import org.attentionstats.analytics.time.totalMs
 import org.attentionstats.analytics.time.union
@@ -32,6 +33,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlin.random.Random
 
 private const val APP = "com.example.social"
@@ -339,6 +341,44 @@ private fun testRollups() {
     }
 }
 
+private fun testWeeklyReflectionSchedule() {
+    val sunday = "2026-11-22"
+    val before = ZonedDateTime.parse("${sunday}T18:59:59Z")
+    val due = ZonedDateTime.parse("${sunday}T19:00:00Z")
+    test("weekly reflection's next scheduled alarm is strictly in the future") {
+        equal(due, WeeklyReflectionSchedule.next(before))
+        equal(due.plusWeeks(1), WeeklyReflectionSchedule.next(due))
+        equal(due.plusWeeks(1), WeeklyReflectionSchedule.next(due.plusHours(2)))
+    }
+    test("weekly reflection delivers only for the matching Sunday evening") {
+        check(!WeeklyReflectionSchedule.shouldDeliver(before, sunday, null))
+        check(WeeklyReflectionSchedule.shouldDeliver(due, sunday, null))
+        check(WeeklyReflectionSchedule.shouldDeliver(due.plusHours(4), sunday, "2026-11-15"))
+        check(!WeeklyReflectionSchedule.shouldDeliver(due.plusHours(5), sunday, null))
+        check(!WeeklyReflectionSchedule.shouldDeliver(due, "2026-11-15", null))
+        check(!WeeklyReflectionSchedule.shouldDeliver(due, null, null))
+    }
+    test("weekly reflection suppresses duplicate delivery even after a backward clock change") {
+        check(!WeeklyReflectionSchedule.shouldDeliver(due, sunday, sunday))
+        check(!WeeklyReflectionSchedule.shouldDeliver(due.plusMinutes(30), sunday, "2026-11-29"))
+    }
+    test("weekly reflection follows 19:00 across both daylight saving transitions") {
+        val spring = ZonedDateTime.parse("2026-03-01T19:00:00-05:00[America/New_York]")
+        val autumn = ZonedDateTime.parse("2026-10-25T19:00:00-04:00[America/New_York]")
+        equal(Instant.parse("2026-03-08T23:00:00Z"), WeeklyReflectionSchedule.next(spring).toInstant())
+        equal(Instant.parse("2026-11-02T00:00:00Z"), WeeklyReflectionSchedule.next(autumn).toInstant())
+    }
+    test("weekly reflection recalculates the civil Sunday after a time zone change") {
+        val now = Instant.parse("2026-11-22T06:30:00Z")
+        val west = now.atZone(ZoneId.of("America/Los_Angeles"))
+        val east = now.atZone(ZoneId.of("Pacific/Kiritimati"))
+        equal(Instant.parse("2026-11-23T03:00:00Z"), WeeklyReflectionSchedule.next(west).toInstant())
+        equal(Instant.parse("2026-11-29T05:00:00Z"), WeeklyReflectionSchedule.next(east).toInstant())
+        check(!WeeklyReflectionSchedule.shouldDeliver(west, sunday, null))
+        check(WeeklyReflectionSchedule.shouldDeliver(east, sunday, null))
+    }
+}
+
 private fun example() {
     println("\nSYNTHETIC MOBILE DIARY — not device data or implemented collection")
     val result = surfaceBreakdown(APP, TimeRange(0, 5 * HOUR), listOf(AppInterval(APP, TimeRange(0, 5 * HOUR))),
@@ -352,7 +392,7 @@ private fun example() {
 }
 
 fun main(args: Array<String>) {
-    testTime(); testSurfaces(); testCounts(); testNetwork(); testRollups()
+    testTime(); testSurfaces(); testCounts(); testNetwork(); testRollups(); testWeeklyReflectionSchedule()
     println("PASS: $passed calculation checks; no collector, UI, persistence or lifecycle verification")
     if ("--example" in args) example()
 }

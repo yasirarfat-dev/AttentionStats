@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -36,6 +36,10 @@ import {
   ViewingDetail,
 } from '../diary';
 import { AppHistoryExplorer } from './AppHistoryExplorer';
+import { WeeklyReflectionCard } from './WeeklyReflectionCard';
+import { useLanguage } from '../../localization/LanguageContext';
+import { interpolate, messages } from '../../localization/catalog';
+import { localeFormats } from '../../localization/localeFormats';
 import {
   historySummary,
   orderedDays,
@@ -44,7 +48,7 @@ import {
 } from './historySummary';
 
 function dateLabel(day: string, short = false) {
-  return new Date(day + 'T12:00:00Z').toLocaleDateString(undefined, {
+  return new Date(day + 'T12:00:00Z').toLocaleDateString('en', {
     timeZone: 'UTC',
     weekday: short ? 'short' : 'long',
     month: 'short',
@@ -55,7 +59,11 @@ function dateLabel(day: string, short = false) {
 const time = (value: string | null) =>
   duration(value === null ? null : Number(value));
 
-export function InsightsScreen() {
+export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
+  const { language } = useLanguage();
+  const copy = messages(language);
+  const format = useMemo(() => localeFormats(language), [language]);
+  const civilDate = language === 'en' ? calendarDate : format.date;
   const scroll = useRef<ScrollViewInstance>(null);
   const explorerY = useRef(0);
   const pendingExplorer = useRef(false);
@@ -71,9 +79,12 @@ export function InsightsScreen() {
   );
   const { theme } = useUnistyles();
   const [range, setRange] = useState<'7' | '30' | 'all'>('7');
+  const [showReflection, setShowReflection] = useState(false);
   const [endDay, setEndDay] = useState('');
   const [dates, setDates] = useState({ start: '', end: '' });
-  const [dateError, setDateError] = useState('');
+  const [dateError, setDateError] = useState<
+    'historyDateBeforeInstall' | 'historyDatePickerError' | null
+  >(null);
   const [view, setView] = useState<'day' | 'app'>('day');
   const [selected, setSelected] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -98,7 +109,7 @@ export function InsightsScreen() {
     setEndDay('');
     setSelected(null);
     setShowAll(false);
-    setDateError('');
+    setDateError(null);
     setDates({ start: '', end: '' });
   };
   const pickDate = async (field: 'start' | 'end') => {
@@ -109,14 +120,14 @@ export function InsightsScreen() {
     const end = history.rangeEnd!;
     try {
       const chosen = await NativeDiary?.pickDate(
-        field === 'start' ? 'Start date' : 'End date',
+        field === 'start' ? copy.historyStartDate : copy.historyEndDate,
         field === 'start' ? start : end,
         field === 'start' ? history.earliestDay! : start,
         field === 'end' ? today : range === 'all' ? end : today,
       );
       if (!chosen) return;
       if (chosen < history.installDay!) {
-        setDateError('Choose the installation date or a later date.');
+        setDateError('historyDateBeforeInstall');
         return;
       }
       setDates(
@@ -130,9 +141,9 @@ export function InsightsScreen() {
       setEndDay('');
       setSelected(null);
       setShowAll(false);
-      setDateError('');
+      setDateError(null);
     } catch {
-      setDateError('Could not open the date picker. Try again.');
+      setDateError('historyDatePickerError');
     }
   };
   const days = orderedDays(diary.snapshot?.days ?? []);
@@ -151,6 +162,8 @@ export function InsightsScreen() {
     return () => cancelAnimationFrame(frame);
   }, [history, day?.day, selected, view, toExplorer]);
   const summary = historySummary(days);
+  const perspectiveStart = history?.rangeStart ?? days[0]?.day;
+  const perspectiveEnd = history?.rangeEnd ?? days[days.length - 1]?.day;
   const allTimeVideos = history
     ? sumCounts(history.sources.map(source => source.videos))
     : null;
@@ -210,7 +223,7 @@ export function InsightsScreen() {
     setPickingDay(true);
     try {
       const chosen = await NativeDiary.pickDate(
-        'Explore a day',
+        copy.historyExploreDay,
         day.day,
         history.rangeStart!,
         history.rangeEnd!,
@@ -222,10 +235,10 @@ export function InsightsScreen() {
         setEndDay(chosen);
         selectDay(chosen);
       } else exploreDay(chosen);
-      setDateError('');
+      setDateError(null);
     } catch {
       if (dayPickerContext.current === context)
-        setDateError('Could not open the date picker. Try again.');
+        setDateError('historyDatePickerError');
     } finally {
       dayPickerOpen.current = false;
       setPickingDay(false);
@@ -234,64 +247,86 @@ export function InsightsScreen() {
 
   return (
     <Screen
-      title="Insights"
-      subtitle="Understand your days, at your pace"
+      title={copy.insights}
+      subtitle={copy.insightsSubtitle}
       scrollRef={scroll}
     >
+      <WeeklyReflectionCard
+        expanded={showReflection}
+        onToggle={() => setShowReflection(value => !value)}
+        onBreaks={onBreaks}
+        language={language}
+      />
       <Segmented
-        label="Time range"
+        label={copy.historyTimeRange}
         value={range}
         onChange={changeRange}
         options={[
-          { value: '7', label: 'Week' },
-          { value: '30', label: 'Month' },
-          { value: 'all', label: 'All time' },
+          { value: '7', label: copy.historyWeek },
+          { value: '30', label: copy.historyMonth },
+          { value: 'all', label: copy.historyAllTime },
         ]}
       />
       {history && (
         <Card
-          title="Date range"
-          info={`Week and month cover 7 or 30 civil days from the start date; the end follows automatically. All time lets you choose both bounds. Available from ${calendarDate(history.installDay!)}. Dates use ${history.zone}; empty dates do not prove complete coverage.`}
+          title={copy.historyDateRange}
+          infoAccessibilityLabel={interpolate(copy.aboutSection, {
+            title: copy.historyDateRange,
+          })}
+          info={interpolate(copy.historyDateRangeInfo, {
+            date: civilDate(history.installDay!),
+            zone: history.zone,
+          })}
         >
           <View style={styles.rangeDates}>
-            {(['start', 'end'] as const).map(field => (
-              <Pressable
-                key={field}
-                accessibilityRole="button"
-                accessibilityLabel={`${field === 'start' ? 'Start' : 'End'} date, ${calendarDate(field === 'start' ? history.rangeStart! : history.rangeEnd!)}`}
-                accessibilityState={{
-                  disabled: field === 'end' && range !== 'all',
-                }}
-                disabled={field === 'end' && range !== 'all'}
-                onPress={() => void pickDate(field)}
-                style={styles.dateField}
-              >
-                <View style={styles.dateHeading}>
-                  <Icon name="clock" size={16} color={theme.muted} />
+            {(['start', 'end'] as const).map(field => {
+              const start = field === 'start';
+              const label = start ? copy.historyStartDate : copy.historyEndDate;
+              const value = civilDate(
+                start ? history.rangeStart! : history.rangeEnd!,
+              );
+              const disabled = !start && range !== 'all';
+              return (
+                <Pressable
+                  key={field}
+                  accessibilityRole="button"
+                  accessibilityLabel={interpolate(copy.historyDateValue, {
+                    label,
+                    date: value,
+                  })}
+                  accessibilityState={{ disabled }}
+                  disabled={disabled}
+                  onPress={() => void pickDate(field)}
+                  style={({ pressed }) => [
+                    styles.dateField,
+                    pressed && styles.datePressed,
+                  ]}
+                >
+                  <View style={styles.dateHeading}>
+                    <Icon name="clock" size={16} color={theme.muted} />
+                    <Text
+                      textBreakStrategy="balanced"
+                      style={styles.dateFieldLabel}
+                    >
+                      {label}
+                    </Text>
+                  </View>
                   <Text
                     textBreakStrategy="balanced"
-                    style={styles.dateFieldLabel}
+                    style={styles.dateFieldValue}
                   >
-                    {field === 'start' ? 'Start date' : 'End date'}
+                    {value}
                   </Text>
-                </View>
-                <Text
-                  textBreakStrategy="balanced"
-                  style={styles.dateFieldValue}
-                >
-                  {calendarDate(
-                    field === 'start' ? history.rangeStart! : history.rangeEnd!,
-                  )}
-                </Text>
-              </Pressable>
-            ))}
+                </Pressable>
+              );
+            })}
           </View>
         </Card>
       )}
-      {dateError !== '' && <Body>{dateError}</Body>}
+      {dateError && <Body>{copy[dateError]}</Body>}
       {endDay !== '' && (
         <Button
-          label="Return to latest dates"
+          label={copy.historyLatestDates}
           variant="text"
           disabled={diary.busy}
           onPress={() => {
@@ -356,11 +391,11 @@ export function InsightsScreen() {
           <PerspectiveCard
             ms={Number((history ? allTimeMs : summary.reelsMs) ?? 0)}
             videos={Number(allTimeVideos ?? summary.videos)}
-            seed={Math.floor(
-              Date.parse(
-                `${history?.rangeEnd ?? days[days.length - 1]?.day}T00:00:00Z`,
-              ) / 86_400_000,
-            )}
+            seed={
+              (31 * Date.parse(`${perspectiveStart}T00:00:00Z`) +
+                Date.parse(`${perspectiveEnd}T00:00:00Z`)) /
+              86_400_000
+            }
             rangeLabel={
               history?.rangeStart && history.rangeEnd
                 ? `${calendarDate(history.rangeStart)} – ${calendarDate(history.rangeEnd)}`
@@ -486,7 +521,10 @@ export function InsightsScreen() {
           ) : (
             <View style={styles.dayGroup}>
               <Card
-                title="Explore a day"
+                title={copy.historyExploreDay}
+                infoAccessibilityLabel={interpolate(copy.aboutSection, {
+                  title: copy.historyExploreDay,
+                })}
                 info={`Choose a day for every detail in this outlined group. Screen time sums recorded whole-app time; video app time is its supported video-app subset, including non-video screens. Neither should be added to video-surface time. App opens are observed entries and returns, not unlock sessions. The chart covers the current page of up to 30 days, never the full years-long range. The all time calendar can jump across that range; previous and next replace the page when needed. Dates and hours use ${diary.snapshot.zone}. Today is still in progress; no saved encounters does not establish complete coverage.`}
               >
                 <BarChart
@@ -494,7 +532,7 @@ export function InsightsScreen() {
                   labels={days.map((item, index) =>
                     range === '7'
                       ? new Date(item.day + 'T12:00:00Z').toLocaleDateString(
-                          undefined,
+                          'en',
                           { timeZone: 'UTC', weekday: 'narrow' },
                         )
                       : index % 7 === 0 || index === days.length - 1
@@ -510,7 +548,7 @@ export function InsightsScreen() {
                     <Button
                       label={
                         day
-                          ? `Choose day · ${calendarDate(day.day)}`
+                          ? `Choose day (${calendarDate(day.day)})`
                           : 'Choose day'
                       }
                       variant="tonal"
@@ -555,7 +593,7 @@ export function InsightsScreen() {
                     <Title>{dateLabel(day.day)}</Title>
                     <Body muted>
                       {day.day === history?.throughDay
-                        ? 'Day insights · In progress'
+                        ? 'Today so far'
                         : 'Day insights'}
                     </Body>
                     <View style={styles.stats}>
@@ -599,7 +637,7 @@ export function InsightsScreen() {
                     <Body muted>
                       {detail.appMs === null
                         ? 'Screen time unavailable'
-                        : 'Recorded app time · May be incomplete'}
+                        : 'Recorded app time may be incomplete.'}
                     </Body>
                     <View style={styles.stats}>
                       <View style={styles.grow}>
@@ -706,8 +744,9 @@ export function InsightsScreen() {
                       accessibilityLabel={`Recorded media encounters by hour. Busiest hour ${hourLabel(peak)}, ${day?.hours[peak]} encounters.`}
                     />
                     <Body muted>
-                      Peak · {hourLabel(peak)} ·{' '}
-                      {exactCount(day?.hours[peak] ?? '0')} encounters
+                      Busiest at {hourLabel(peak)} with{' '}
+                      {exactCount(day?.hours[peak] ?? '0')}{' '}
+                      {day?.hours[peak] === '1' ? 'encounter' : 'encounters'}
                     </Body>
                   </>
                 )}
@@ -792,7 +831,7 @@ export function InsightsScreen() {
               </Card>
               <ViewingDetail
                 days={day ? [day] : []}
-                scope={dayScope}
+                scope={day ? civilDate(day.day) : undefined}
                 measurementEnabled={diary.snapshot.measurePlayback}
               />
               {Object.keys(day?.interventions ?? {}).some(key =>
@@ -851,6 +890,7 @@ const styles = StyleSheet.create(theme => ({
     gap: 8,
   },
   dateHeading: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  datePressed: { backgroundColor: theme.tint },
   dateFieldLabel: {
     color: theme.muted,
     fontSize: 13,
@@ -891,7 +931,7 @@ const styles = StyleSheet.create(theme => ({
     minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 14,
-    borderRadius: 16,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: theme.border,
     backgroundColor: theme.surface,

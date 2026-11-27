@@ -11,7 +11,7 @@ internal object AppearanceOwner {
     fun snapshot(context: Context): JSONObject {
         val prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
         return JSONObject().put("mode", prefs.getString("mode", "system"))
-            .put("accent", prefs.getString("accent", "graphite")).put("motion", prefs.getBoolean("motion", true))
+            .put("accent", prefs.getString("accent", PaletteTokens.DEFAULT_ACCENT)).put("motion", prefs.getBoolean("motion", true))
             .put("foregroundColor", prefs.getString("foregroundColor", "")).put("backgroundColor", prefs.getString("backgroundColor", ""))
             .put("customColor", prefs.getString("customColor", "")).put("corners", prefs.getInt("corners", 24))
             .put("spacing", prefs.getInt("spacing", 20)).put("numberSize", prefs.getInt("numberSize", 30))
@@ -78,11 +78,11 @@ internal object AppearanceOwner {
         val color = prefs.optString("customColor")
         if (valid(color)) {
             val chosen = android.graphics.Color.parseColor(color)
-            val soft = if (scoped) blend(chosen, canvas, .94f) else blend(chosen, if (effectiveDark) 0xFF141518.toInt() else android.graphics.Color.WHITE, if (effectiveDark) .83f else .92f)
-            val accent = readable(chosen, listOf(soft, base.surfaceAlt, base.surface) + if (scoped) backgrounds else emptyList(), toward)
+            val soft = if (scoped) blend(chosen, canvas, .94f) else blend(chosen, base.surface, if (effectiveDark) .83f else .92f)
+            val accent = readable(chosen, backgrounds + soft, toward)
             val fill = readable(chosen, listOf(android.graphics.Color.WHITE), android.graphics.Color.BLACK)
             base = base.copy(accent = accent, accentFill = fill, accentSoft = soft, onAccent = android.graphics.Color.WHITE,
-                hero = blend(fill, 0xFF08090B.toInt(), .45f), onHero = android.graphics.Color.WHITE, heroMuted = 0xFFEEEEEE.toInt(), tint = soft)
+                hero = blend(fill, android.graphics.Color.BLACK, .45f), onHero = android.graphics.Color.WHITE, heroMuted = 0xFFEEEEEE.toInt(), tint = soft)
         } else if (scoped) {
             val soft = blend(base.accent, canvas, .94f)
             base = base.copy(accentSoft = soft, tint = soft, accent = readable(base.accent, backgrounds + soft, toward))
@@ -102,4 +102,14 @@ internal object AppearanceOwner {
     }
     fun motion(context: Context) = snapshot(context).getBoolean("motion") &&
         (android.os.Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled())
+
+    fun paintWindow(activity: Activity, canvas: Int = palette(activity).canvas) {
+        activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(canvas))
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val flags = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            activity.window.insetsController?.setSystemBarsAppearance(
+                if (androidx.core.graphics.ColorUtils.calculateLuminance(canvas) < .179) 0 else flags, flags)
+        }
+    }
 }

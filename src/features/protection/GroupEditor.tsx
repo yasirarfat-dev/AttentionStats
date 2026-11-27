@@ -77,7 +77,7 @@ export function GroupEditor({
         selectionColor={theme.accent}
       />
       <Body muted>
-        {selected.size} selected · {choices.length} available
+        {selected.size} selected, {choices.length} shown
       </Body>
       <Card
         title="Installed apps"

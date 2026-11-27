@@ -115,7 +115,7 @@ export function AppSelection({
                       style={styles.groupCount}
                     >
                       {selectedCount} of {group.packages.length} selected
-                      {atLimit ? ' · Selection limit' : ''}
+                      {atLimit ? ' (limit reached)' : ''}
                     </Text>
                   </View>
                 </Pressable>

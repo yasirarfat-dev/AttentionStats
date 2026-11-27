@@ -26,6 +26,7 @@ import {
 
 import { AppSelection } from './AppSelection';
 import { clockDraft, toMinute, type ClockDraft } from './scheduleTime';
+import { schedulePresets } from './schedulePresets';
 function ClockInput({
   label,
   value,
@@ -176,6 +177,29 @@ export function TimeSlotEditor({
       subtitle="Make room for what matters"
       back={{ label: 'Back to schedules', onPress: onBack, disabled: busy }}
     >
+      {!initial && (
+        <Card
+          title="Start with a preset"
+          info="Presets fill in days and times only. Choose your apps and rule, adjust any time, then save off and enable separately. Nothing starts when you tap a preset."
+        >
+          {schedulePresets.map(preset => (
+            <View key={preset.name}>
+              <Button
+                label={preset.name}
+                variant="tonal"
+                disabled={busy}
+                onPress={() => {
+                  setDays(preset.days);
+                  setAllDay(false);
+                  setStart(clockDraft(preset.startMinute));
+                  setEnd(clockDraft(preset.endMinute));
+                }}
+              />
+              <Body muted>{preset.detail}</Body>
+            </View>
+          ))}
+        </Card>
+      )}
       <Segmented
         label="Time slot app rule"
         value={allowOnly ? 'allow' : 'block'}
@@ -317,11 +341,11 @@ export function TimeSlotEditor({
       >
         <Title>{valid ? slotLabel(slot) : 'Check your time slot'}</Title>
         <Body>
-          {selected?.name ?? 'Choose apps'} · {scopeLabel(slot)}
+          {selected?.name ?? 'Choose apps'}, {scopeLabel(slot)}
         </Body>
         <Body muted>
           {valid
-            ? `${daysLabel(days)} · Saves off`
+            ? `${daysLabel(days)} (saves off)`
             : 'Use hours 1–12 and minutes 00–59, choose days, and use different start and end times.'}
         </Body>
         {!allDay && from !== null && to !== null && from > to && (
@@ -330,7 +354,7 @@ export function TimeSlotEditor({
       </Card>
       {error && <Body>{error}</Body>}
       <Button
-        label={busy ? 'Saving…' : 'Save time slot · off'}
+        label={busy ? 'Saving…' : 'Save time slot (off)'}
         disabled={!valid || busy}
         onPress={() => onSave(slot, existingGroup ? undefined : selected)}
       />

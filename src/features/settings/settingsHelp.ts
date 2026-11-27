@@ -99,9 +99,9 @@ export const settingsHelp = {
         'Permanent local deletion requires three confirmations and turns automatic backup off. Copies already outside the app may remain.',
     },
     {
-      term: 'Privacy & source',
+      term: 'Privacy policy',
       detail:
-        'Read the privacy policy or inspect the Apache-2.0 source on GitHub. These links open outside the app.',
+        'The privacy policy opens on GitHub. Find the source code and open-source licenses in About.',
     },
   ],
   appearance: [

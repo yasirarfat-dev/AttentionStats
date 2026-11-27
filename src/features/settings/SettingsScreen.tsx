@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, Linking, Share, Text, View } from 'react-native';
+import { Alert, BackHandler, Linking, Share, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { StyleSheet } from 'react-native-unistyles';
 import {
@@ -14,7 +14,7 @@ import { ago } from '../../ui/format';
 import {
   Body,
   Button,
-  Caption,
+  Card,
   Divider,
   Pill,
   Row,
@@ -33,6 +33,11 @@ import { useDeleteHistory } from './DeleteHistory';
 import { accessibilityReconnectNeeded, useReels } from '../sources';
 import { applyAppearance, useAppearance } from '../../ui/theme';
 import { saveAppearance } from '../../platform/appearance';
+import { LanguageScreen } from './LanguageScreen';
+import { AboutCard } from './AboutCard';
+import { PermissionActivityScreen } from './PermissionActivityScreen';
+import { useLanguage } from '../../localization/LanguageContext';
+import { languageName, languages, messages } from '../../localization/catalog';
 
 const REPO = 'https://github.com/yasirarfat-dev/AttentionStats';
 const PRIVACY = `${REPO}/blob/main/policies/PRIVACY.md`;
@@ -42,19 +47,29 @@ const IDEAS =
 const STORE = 'https://play.google.com/store/apps/details?id=attention.stats';
 
 export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
+  const { language } = useLanguage();
+  const copy = messages(language);
+  const [editingLanguage, setEditingLanguage] = useState(false);
   const [counter, setCounter] = useState(false);
   const [licenses, setLicenses] = useState(false);
+  const [permissionActivity, setPermissionActivity] = useState(false);
   const [colorDragging, setColorDragging] = useState(false);
   const focused = useIsFocused();
   useEffect(() => {
-    if (!focused || (!counter && !licenses)) return;
+    if (
+      !focused ||
+      (!counter && !licenses && !editingLanguage && !permissionActivity)
+    )
+      return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       setCounter(false);
       setLicenses(false);
+      setEditingLanguage(false);
+      setPermissionActivity(false);
       return true;
     });
     return () => back.remove();
-  }, [focused, counter, licenses]);
+  }, [focused, counter, licenses, editingLanguage, permissionActivity]);
   const reels = useReels();
   const diary = useDiary(1);
   const snapshot = reels.snapshot;
@@ -183,7 +198,13 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
     storageBytes: Number(snapshot?.storageBytes ?? 0),
   });
 
+  if (editingLanguage)
+    return <LanguageScreen onBack={() => setEditingLanguage(false)} />;
   if (licenses) return <LicensesScreen onBack={() => setLicenses(false)} />;
+  if (permissionActivity)
+    return (
+      <PermissionActivityScreen onBack={() => setPermissionActivity(false)} />
+    );
   if (counter)
     return (
       <ProtectionToolScreen
@@ -193,11 +214,16 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
       />
     );
   return (
-    <Screen
-      title="Settings"
-      subtitle="Yours to shape"
-      scrollEnabled={!colorDragging}
-    >
+    <Screen title={copy.settings} scrollEnabled={!colorDragging}>
+      {languages.length > 1 && (
+        <Card padded={false}>
+          <Row
+            title={copy.language}
+            value={languageName(language)}
+            onPress={() => setEditingLanguage(true)}
+          />
+        </Card>
+      )}
       <SettingsGroup title="Counting" entries={settingsHelp.counting}>
         {reelsSourceKeys.map((key, index) => {
           const source = snapshot?.sources.find(item => item.app === key);
@@ -445,6 +471,13 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
 
       <SettingsGroup title="Data & privacy" entries={settingsHelp.privacy}>
         <Row
+          icon="shield"
+          title="Permission activity"
+          detail="Camera, microphone and location access in Android"
+          onPress={() => setPermissionActivity(true)}
+        />
+        <Divider />
+        <Row
           icon="lock"
           title="Backup & restore"
           onPress={async () => {
@@ -460,19 +493,6 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
           icon="lock"
           title="Privacy policy"
           onPress={() => Linking.openURL(PRIVACY)}
-        />
-        <Divider />
-        <Row
-          icon="code"
-          title="Source code"
-          detail="GPL-3.0 on GitHub"
-          onPress={() => Linking.openURL(REPO)}
-        />
-        <Divider />
-        <Row
-          icon="code"
-          title="Open-source licenses"
-          onPress={() => setLicenses(true)}
         />
         <Divider />
         <Row
@@ -519,39 +539,6 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         <Row icon="info" title="Show the welcome tour" onPress={onWelcome} />
       </SettingsGroup>
 
-      <View style={styles.footer}>
-        <Text textBreakStrategy="balanced" style={styles.brand}>
-          Attention Stats{' '}
-          {snapshot?.device.appVersion.replace(/-.*/, '') ?? '1.1.0'}
-        </Text>
-        <Caption>No developer telemetry, no ads ever, open source</Caption>
-        <Text textBreakStrategy="balanced" style={styles.maker}>
-          Made with care by{' '}
-          <Text
-            textBreakStrategy="balanced"
-            accessibilityRole="link"
-            onPress={() => Linking.openURL('https://yasirarfat.com')}
-            style={styles.link}
-          >
-            Yasir Arfat
-          </Text>
-        </Text>
-        <Text textBreakStrategy="balanced" style={styles.publisher}>
-          Published by{' '}
-          <Text
-            textBreakStrategy="balanced"
-            accessibilityRole="link"
-            onPress={() =>
-              Linking.openURL(
-                'https://play.google.com/store/apps/developer?id=Convenience+Labs',
-              )
-            }
-            style={styles.link}
-          >
-            Convenience Labs
-          </Text>
-        </Text>
-      </View>
       {reels.error ? <Body muted>{reels.error}</Body> : null}
       {snapshot && !snapshot.accessibilityEnabled && (
         <Button
@@ -559,6 +546,11 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
           onPress={() => reels.openAccessibility()}
         />
       )}
+      <AboutCard
+        version={snapshot?.device.appVersion}
+        repository={REPO}
+        onLicenses={() => setLicenses(true)}
+      />
     </Screen>
   );
 }
@@ -570,9 +562,4 @@ const styles = StyleSheet.create(theme => ({
     padding: 8,
     marginTop: 8,
   },
-  footer: { alignItems: 'center', gap: 4, paddingVertical: 16 },
-  brand: { color: theme.muted, fontSize: 14, fontWeight: '700' },
-  maker: { color: theme.muted, fontSize: 13, fontWeight: '600', marginTop: 8 },
-  link: { color: theme.accent, fontWeight: '700' },
-  publisher: { color: theme.faint, fontSize: 12 },
 }));

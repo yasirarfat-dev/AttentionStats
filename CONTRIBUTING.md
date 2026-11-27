@@ -46,12 +46,30 @@ Run one heavy suite (Gradle build, instrumentation, full Jest) at a time; in par
 
 GitHub workflows run only when started manually (`workflow_dispatch`). Do not add push, pull-request or scheduled triggers (ADR-030).
 
+## Battery and CPU baseline
+
+Run `python tools/battery_snapshot.py --serial <device>` on the same phone at the start and end of comparable on-battery periods. The command reads Android battery checkin schema 36 without resetting statistics and saves the Attention Stats UID counters and battery window totals under `.cache/battery-baseline/`. Use `--package attention.stats` to sample the production install. Keep the installed APKs fixed within each comparison period. Record the workload and whether collection was enabled alongside the private samples.
+
+Run `python tools/battery_snapshot.py --compare <before.json> <after.json>` for each period with similar source use and screen-off time. It compares app CPU milliseconds and estimated app charge per hour on battery, and rejects gaps across Android stats resets or installed build changes. Capture daily boundaries during the seven-day run so a reset does not invalidate the whole window. A missing app counter is unknown. Android's per-UID charge estimate is approximate and does not establish the app's total effect on device discharge.
+
 ## Testing approach
 
 1. **Fixtures first for detection.** Every supported screen and key negative has a sanitised layout in `native/reels-core/src/test/resources/fixtures/<app>/`. To fix a missed or miscounted screen, dump it with `adb shell uiautomator dump`, sanitise it with `python tools/sanitize_fixture.py raw.xml <fixture>.xml`, add an assertion in `FixtureTests.kt`, and make `:reels-core:verifyReels` pass. Details in [docs/DETECTION.md](docs/DETECTION.md#testing-detection-fixtures-first).
 2. **Then a real phone.** Install the preview build and repeat the scenario on the real app. `python tools/reels_phone.py install` upgrades the preview without clearing history; `qualify` runs scoped synthetic instrumentation on one connected physical phone and removes its test package afterwards.
 3. **Behavior in pure modules gets JVM tests;** storage, migrations and overlays get instrumented tests under `android/app/src/androidTest`.
 4. A passing build or a mock is not device evidence. Say exactly what was run and on which build; record results in [docs/STATUS.md](docs/STATUS.md).
+
+## Add a translation
+
+The next release is English-only (ADR-144). Enable additional languages in `src/localization/release.json` only when the maintainer decides they are ready to ship.
+
+Copy [en.json](src/localization/assets/locales/en.json) to a new file in the same folder, named for its language (for example, `fr-CA.json`). English defines the message keys and is the default. Set `name` to the language's own name and `locale` to its BCP 47 tag. Translate the four `durationUnits` in seconds, minutes, hours and days order, and translate the values in `messages`, including the two Sunday notification strings. Keep placeholders such as `{count}` and `{zone}` intact.
+
+The next build discovers the file for React and Android. Run `pnpm typecheck` to validate the catalog and restart Metro if it was open when you added the file. When additional languages are enabled for testing, select the language under Settings on the preview and verify the picker, tabs and weekly reflection. Source-app counting uses a separate [fixture and device workflow](docs/DETECTION.md#testing-detection-fixtures-first).
+
+## Add a Perspective comparison
+
+Edit a JSON collection in [the Perspective catalogs](src/features/perspective/catalogs). Each family has a unique `id`, a list of `topics` and a list of `tasks`. A task gives an estimated whole number of `minutes`, a `one` phrase and a `many` phrase. Both phrases follow “you could have” and use `{topic}` once. The `many` phrase also uses `{count}` once. A new topic should read naturally with every task in its family. Add a new collection to [catalogs.ts](src/features/perspective/catalogs.ts) so it is bundled with the app. Run `pnpm exec jest --runInBand perspective.test` to check the catalog and selection.
 
 ## Rules
 

@@ -138,7 +138,7 @@ internal object InformationUiVerification {
                     val clippedCreateGroup = label == "+ Create app group" &&
                         bounds.height() < (52 * context.resources.displayMetrics.density).toInt() - 2
                     val clippedReviewAction = mode in setOf("editor-review", "editor-clock", "editor-group") &&
-                        (label in setOf("Save time slot · off", "Save app group", "Enable time slot", "Remove") || label.startsWith("Add time slot for ")) &&
+                        (label in setOf("Save time slot (off)", "Save app group", "Enable time slot", "Remove") || label.startsWith("Add time slot for ")) &&
                         bounds.height() < (52 * context.resources.displayMetrics.density).toInt() - 2
                     if (bounds.isEmpty || clippedInfo || clippedCreateGroup || clippedReviewAction || !viewport.contains(bounds)) false else {
                         val focused = checkNotNull(ownRoot()) { "Own app left foreground; no input sent" }

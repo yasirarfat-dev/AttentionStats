@@ -82,7 +82,7 @@ internal class ScheduleOwner(private val context: Context) {
     }
 
     suspend fun save(history: HistoryStore, document: String, expected: Long): Boolean {
-        val next = decode(document).copy(focus = plan.focus)
+        val next = decode(document).copy(focus = plan.focus, entryPauses = plan.entryPauses)
         next.validate(excluded)
         val dao = history.database.data()
         val current = dao.protection() ?: ProtectionConfiguration()
@@ -90,6 +90,22 @@ internal class ScheduleOwner(private val context: Context) {
         val encoded = encode(next).toString().also { require(it.length <= 131_072) }
         history.database.withWriteTransaction {
             dao.putProtection(ProtectionConfiguration(revision = Math.addExact(current.revision, 1), document = encoded))
+            dao.advanceConfigurationRevision()
+        }
+        load(history)
+        return true
+    }
+
+    suspend fun configureEntryPauses(history: HistoryStore, choices: List<org.attentionstats.protection.AppEntryPause>, expected: Long): Boolean {
+        require(choices.all { it.packageName in org.attentionstats.reels.ReelApp.allPackages })
+        val next = plan.copy(entryPauses = choices)
+        next.validate(excluded)
+        val dao = history.database.data()
+        val current = dao.protection() ?: ProtectionConfiguration()
+        if (current.revision != expected) return false
+        val encoded = encode(next).toString().also { require(it.length <= 131_072) }
+        history.database.withWriteTransaction {
+            dao.putProtection(current.copy(revision = Math.addExact(current.revision, 1), document = encoded))
             dao.advanceConfigurationRevision()
         }
         load(history)
@@ -148,7 +164,7 @@ internal class ScheduleOwner(private val context: Context) {
             require(document.length <= 131_072)
             val json = JSONObject(document)
             val keys = json.keys().asSequence().toSet()
-            require(keys == setOf("groups", "windows") || keys == setOf("groups", "windows", "focus"))
+            require(keys.containsAll(setOf("groups", "windows")) && (keys - setOf("groups", "windows", "focus", "entryPauses")).isEmpty())
             val focus = if (!json.has("focus") || json.isNull("focus")) null else json.getJSONObject("focus").let { row ->
                 val keys = row.keys().asSequence().toSet()
                 val legacy = setOf("id", "packages", "startedMs", "deadlineMs", "elapsedStart", "elapsedDeadline", "boot")
@@ -195,7 +211,22 @@ internal class ScheduleOwner(private val context: Context) {
                 }
                 BlockWindow(row.getString("id"), row.getString("groupId"), integer(row, "days"),
                     integer(row, "startMinute"), integer(row, "endMinute"), row.getBoolean("enabled"), scope, allDay, row.optBoolean("allowOnly", false))
-            }, focus)
+            }, focus, if (json.has("entryPauses")) decodeEntryPauses(json.getJSONArray("entryPauses").toString()) else emptyList())
+        }
+        fun decodeEntryPauses(document: String): List<org.attentionstats.protection.AppEntryPause> {
+            require(document.length <= 4096)
+            val rows = JSONArray(document)
+            require(rows.length() <= 7)
+            val choices = (0 until rows.length()).map { index ->
+                val row = rows.getJSONObject(index)
+                require(row.keys().asSequence().toSet() == setOf("packageName", "seconds"))
+                val pkg = row.getString("packageName")
+                val seconds = row.get("seconds")
+                require(pkg in org.attentionstats.reels.ReelApp.allPackages && seconds is Int && seconds in 1..30)
+                org.attentionstats.protection.AppEntryPause(pkg, seconds)
+            }
+            require(choices.map { it.packageName }.toSet().size == choices.size)
+            return choices
         }
         fun encode(plan: SchedulePlan): JSONObject = JSONObject().put("groups", JSONArray().apply {
             plan.groups.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("packages", JSONArray(it.packages.sorted()))) }
@@ -203,7 +234,11 @@ internal class ScheduleOwner(private val context: Context) {
             plan.windows.forEach { put(JSONObject().put("id", it.id).put("groupId", it.groupId).put("days", it.days)
                 .put("startMinute", it.startMinute).put("endMinute", it.endMinute).put("enabled", it.enabled)
                 .put("scope", it.scope.key).put("allDay", it.allDay).put("allowOnly", it.allowOnly)) }
-        }).apply { plan.focus?.let { focus -> put("focus", JSONObject().put("id", focus.id)
+        }).apply {
+            if (plan.entryPauses.isNotEmpty()) put("entryPauses", JSONArray().apply {
+                plan.entryPauses.forEach { put(JSONObject().put("packageName", it.packageName).put("seconds", it.seconds)) }
+            })
+            plan.focus?.let { focus -> put("focus", JSONObject().put("id", focus.id)
             .put("packages", JSONArray(focus.packages.sorted())).put("startedMs", focus.startedMs.toString())
             .put("deadlineMs", focus.deadlineMs.toString()).put("elapsedStart", focus.elapsedStart.toString())
             .put("elapsedDeadline", focus.elapsedDeadline.toString()).put("boot", focus.boot).put("allowOnly", focus.allowOnly)) } }

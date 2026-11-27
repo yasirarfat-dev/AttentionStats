@@ -1,0 +1,118 @@
+{
+  "books": [
+    { "title": "The Little Prince", "words": 17000 },
+    { "title": "The Old Man and the Sea", "words": 27000 },
+    { "title": "Animal Farm", "words": 30000 },
+    { "title": "The Alchemist", "words": 39000 },
+    { "title": "The Great Gatsby", "words": 47000 },
+    { "title": "Harry Potter and the Philosopher's Stone", "words": 77000 },
+    { "title": "Nineteen Eighty-Four", "words": 89000 },
+    { "title": "The Hobbit", "words": 95000 },
+    { "title": "To Kill a Mockingbird", "words": 100000 },
+    { "title": "Pride and Prejudice", "words": 122000 }
+  ],
+  "activities": [
+    {
+      "id": "walk",
+      "minutes": 12,
+      "distance": true,
+      "one": "walked 1 km",
+      "many": "walked {count} km"
+    },
+    {
+      "id": "cycle",
+      "minutes": 3.75,
+      "distance": true,
+      "one": "cycled 1 km",
+      "many": "cycled {count} km"
+    },
+    {
+      "id": "run",
+      "minutes": 30,
+      "distance": false,
+      "one": "run a 5 km route",
+      "many": "run {count} 5 km routes"
+    },
+    {
+      "id": "workout",
+      "minutes": 20,
+      "distance": false,
+      "one": "done a 20-minute workout",
+      "many": "done {count} 20-minute workouts"
+    },
+    {
+      "id": "lesson",
+      "minutes": 15,
+      "distance": false,
+      "one": "taken a short language lesson",
+      "many": "taken {count} short language lessons"
+    },
+    {
+      "id": "course",
+      "minutes": 60,
+      "distance": false,
+      "one": "spent an hour on a course",
+      "many": "spent {count} hours on a course"
+    },
+    {
+      "id": "meditation",
+      "minutes": 10,
+      "distance": false,
+      "one": "tried a 10-minute meditation",
+      "many": "done {count} 10-minute meditations"
+    },
+    {
+      "id": "practice",
+      "minutes": 30,
+      "distance": false,
+      "one": "practised an instrument for half an hour",
+      "many": "done {count} half-hour instrument practice sessions"
+    }
+  ],
+  "landmarks": [
+    { "key": "bus", "metres": 12, "phrase": "a city bus", "length": true },
+    { "key": "whale", "metres": 30, "phrase": "a blue whale", "length": true },
+    {
+      "key": "liberty",
+      "metres": 93,
+      "phrase": "the Statue of Liberty",
+      "length": false
+    },
+    {
+      "key": "pitch",
+      "metres": 105,
+      "phrase": "a football pitch",
+      "length": true
+    },
+    {
+      "key": "eiffel",
+      "metres": 330,
+      "phrase": "the Eiffel Tower",
+      "length": false
+    },
+    {
+      "key": "empire",
+      "metres": 443,
+      "phrase": "the Empire State Building",
+      "length": false
+    },
+    {
+      "key": "burj",
+      "metres": 828,
+      "phrase": "the Burj Khalifa",
+      "length": false
+    },
+    {
+      "key": "marathon",
+      "metres": 42195,
+      "phrase": "a marathon",
+      "length": true
+    },
+    {
+      "key": "everest",
+      "metres": 8849,
+      "phrase": "Mount Everest",
+      "length": false
+    }
+  ]
+}

@@ -70,7 +70,12 @@ internal object WidgetRenderer {
         }
         root.setImageViewResource(R.id.widget_background, panel)
         root.setInt(R.id.widget_background, "setImageAlpha", config.opacity * 255 / 100)
-        root.setTextViewText(R.id.widget_title, when (style) { WidgetStyle.APPS -> "Reels by apps"; WidgetStyle.RHYTHM -> "Hourly encounters"; WidgetStyle.SCREEN -> "Screen time · Today"; else -> "Attention Stats · Today" })
+        root.setTextViewText(R.id.widget_title, when (style) {
+            WidgetStyle.APPS -> "Reels by apps"
+            WidgetStyle.RHYTHM -> "Hourly encounters"
+            WidgetStyle.SCREEN -> "Screen time today"
+            else -> "Attention Stats today"
+        })
         root.setTextColor(R.id.widget_title, palette.accent)
         root.setTextColor(R.id.widget_detail, palette.muted)
         root.setViewVisibility(R.id.widget_header, if (compact) View.GONE else View.VISIBLE)
@@ -105,7 +110,7 @@ internal object WidgetRenderer {
         fun screenBand(featured: Boolean = false) {
             val band = RemoteViews(context.packageName, if (featured) R.layout.widget_screen_focus else R.layout.widget_screen_band)
             band.setTextViewText(R.id.w_screen_value, if (featured) duration(current?.screenMs) else "Screen Time  ${duration(current?.screenMs)}")
-            band.setTextViewText(R.id.w_screen_caption, "Reels apps  ${duration(current?.reelsAppsMs)} · whole-app time")
+            band.setTextViewText(R.id.w_screen_caption, "${duration(current?.reelsAppsMs)} in Reels apps")
             band.setTextColor(R.id.w_screen_value, palette.text)
             band.setTextColor(R.id.w_screen_caption, palette.muted)
             val total = current?.screenMs

@@ -22,6 +22,15 @@ const schema = z
   .strictObject({
     revision: z.string().regex(/^(0|[1-9][0-9]*)$/),
     accessibility: z.boolean(),
+    entryPauses: z
+      .array(
+        z.strictObject({
+          packageName: z.string().min(1).max(256),
+          seconds: z.number().int().min(1).max(30),
+        }),
+      )
+      .max(7)
+      .optional(),
     focus: z
       .strictObject({
         id,
@@ -41,6 +50,11 @@ const schema = z
   })
   .superRefine((value, context) => {
     const groupIds = new Set(value.groups.map(item => item.id));
+    if (
+      new Set(value.entryPauses?.map(item => item.packageName)).size !==
+      (value.entryPauses?.length ?? 0)
+    )
+      context.addIssue({ code: 'custom', message: 'Duplicate entry pause' });
     if (
       groupIds.size !== value.groups.length ||
       new Set(value.windows.map(item => item.id)).size !== value.windows.length

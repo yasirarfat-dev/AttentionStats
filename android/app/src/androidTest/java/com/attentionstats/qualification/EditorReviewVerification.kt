@@ -62,7 +62,7 @@ internal object EditorReviewVerification {
         fun visible(label: String) {
             find(label) { node ->
                 val bounds = Rect().also(node::getBoundsInScreen)
-                val actionHeight = if (label in setOf("Save time slot · off", "Enable time slot", "Remove")) 52 else 0
+                val actionHeight = if (label in setOf("Save time slot (off)", "Enable time slot", "Remove")) 52 else 0
                 !bounds.isEmpty && bounds.height() >= actionHeight * context.resources.displayMetrics.density - 2 && viewport().contains(bounds)
             }; checks++
         }
@@ -106,13 +106,13 @@ internal object EditorReviewVerification {
                     click("$label $value"); checks++
                 }
                 fun saveEnabled(enabled: Boolean) {
-                    find("Save time slot · off") { node -> node.isClickable && node.isEnabled == enabled &&
+                    find("Save time slot (off)") { node -> node.isClickable && node.isEnabled == enabled &&
                         Rect().also(node::getBoundsInScreen).let { !it.isEmpty && viewport().contains(it) } }; checks++
                 }
                 fun unchanged() { check(state().first == original.copy(groups = original.groups + group)); checks++ }
                 fun review(label: String) {
-                    visible("Review Time Slot"); visible(label); visible("${group.name} · Whole App")
-                    visible("Every day · Saves Off"); saveEnabled(true)
+                    visible("Review Time Slot"); visible(label); visible("${group.name}, Whole App")
+                    visible("Every day (Saves Off)"); saveEnabled(true)
                 }
                 // Default daytime clock is valid; invalid drafts must remain unsaveable.
                 review("5:00 AM – 11:00 AM")
@@ -123,7 +123,7 @@ internal object EditorReviewVerification {
                 field("Until hour", "5"); saveEnabled(false); unchanged(); field("Until hour", "11")
                 click("All days"); visible("Choose at least one day."); saveEnabled(false); unchanged(); click("All days")
                 review("5:00 AM – 11:00 AM"); capture("daytime")
-                click("Save time slot · off")
+                click("Save time slot (off)")
                 waitFor { schedules.plan.windows.count { it.groupId == token } == 1 }
                 val owned = schedules.plan.windows.single { it.groupId == token }
                 fun assertSlot(start: Int, end: Int, allow: Boolean = false) {
@@ -137,18 +137,18 @@ internal object EditorReviewVerification {
                 assertSlot(300, 660)
                 reopen("5:00 AM – 11:00 AM")
                 field("From hour", "12"); field("Until hour", "12"); period("Until", "PM")
-                review("12:00 AM – 12:00 PM"); capture("midnight-noon"); click("Save time slot · off")
+                review("12:00 AM – 12:00 PM"); capture("midnight-noon"); click("Save time slot (off)")
                 waitFor { schedules.plan.windows.single { it.id == owned.id }.endMinute == 720 }; assertSlot(0, 720)
                 reopen("12:00 AM – 12:00 PM")
                 field("From hour", "11"); field("From minute", "45"); period("From", "PM")
                 field("Until hour", "12"); field("Until minute", "15"); period("Until", "AM")
-                review("11:45 PM – 12:15 AM · next day"); visible("Ends Next Day"); capture("overnight")
-                click("Save time slot · off")
+                review("11:45 PM – 12:15 AM (next day)"); visible("Ends Next Day"); capture("overnight")
+                click("Save time slot (off)")
                 waitFor { schedules.plan.windows.single { it.id == owned.id }.startMinute == 1425 }; assertSlot(1425, 15)
-                reopen("11:45 PM – 12:15 AM · next day")
-                visible("11:45 PM – 12:15 AM · next day"); visible("Ends Next Day")
-                click("Allow Only"); visible("${group.name} · Allow Only · Other Apps Blocked")
-                saveEnabled(true); capture("allow-only-off"); click("Save time slot · off")
+                reopen("11:45 PM – 12:15 AM (next day)")
+                visible("11:45 PM – 12:15 AM (next day)"); visible("Ends Next Day")
+                click("Allow Only"); visible("${group.name}, Allow Only (Other Apps Blocked)")
+                saveEnabled(true); capture("allow-only-off"); click("Save time slot (off)")
                 waitFor { schedules.plan.windows.single { it.id == owned.id }.allowOnly }; assertSlot(1425, 15, true)
                 // Never enable Allow Only, even briefly, on the shared phone.
                 click("Remove ${group.name}"); visible("This also removes all time slots for the group.")
@@ -157,9 +157,9 @@ internal object EditorReviewVerification {
                 check(schedules.plan == original); checks++
             } else {
             click("Always")
-            visible("Review Time Slot"); visible("All day"); visible("Every day · Saves Off")
-            visible("${group.name} · Whole App"); visible("Save time slot · off"); capture("save-off")
-            click("Save time slot · off")
+            visible("Review Time Slot"); visible("All day"); visible("Every day (Saves Off)")
+            visible("${group.name}, Whole App"); visible("Save time slot (off)"); capture("save-off")
+            click("Save time slot (off)")
             waitFor { schedules.plan.windows.count { it.groupId == token } == 1 }
             val slot = schedules.plan.windows.single { it.groupId == token }
             check(!slot.enabled && slot.allDay && slot.days == 127 && !slot.allowOnly && slot.scope.key == "app"); checks++
@@ -170,7 +170,7 @@ internal object EditorReviewVerification {
             // Editing retains selected weekdays/timing and re-saves Off.
             find("All days") { it.isCheckable && it.isChecked }; checks++
             click("Mon")
-            visible("Save time slot · off"); click("Save time slot · off")
+            visible("Save time slot (off)"); click("Save time slot (off)")
             waitFor { schedules.plan.windows.single { it.id == slot.id }.days == 126 }
             check(!schedules.plan.windows.single { it.id == slot.id }.enabled); checks++
             // Switch to slots and operate only the unique owned switch; cancel first.

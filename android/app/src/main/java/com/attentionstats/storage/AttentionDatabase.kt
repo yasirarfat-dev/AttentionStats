@@ -112,6 +112,8 @@ data class CoverageInterval(
     val configRevision: Long,
 )
 
+internal const val LOCAL_ACCESSIBILITY_NOTE = "local.accessibility-note"
+
 @Entity
 data class DiaryConfiguration(
     @PrimaryKey val id: Int = 1,
@@ -131,6 +133,8 @@ data class DiaryConfiguration(
     @ColumnInfo(defaultValue = "0") val measurePlayback: Boolean = false,
     /** Existing disclosed photo collection survives migration; fresh installs opt in separately. */
     @ColumnInfo(defaultValue = "1") val countPhotos: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val budgetEnabled: Boolean = false,
+    @ColumnInfo(defaultValue = "100") val budgetCount: Int = 100,
 )
 
 /** Only package, timestamp and admitted event kind; no activity names or content. */
@@ -276,6 +280,12 @@ interface AttentionDao {
     @Query("SELECT COUNT(*) FROM Exposure WHERE surfaceEpisodeId = :id")
     suspend fun visitCount(id: String): Long
     @Insert suspend fun insertCoverage(value: CoverageInterval)
+    @Query("SELECT * FROM CoverageInterval WHERE id = :id")
+    suspend fun coverageById(id: String): CoverageInterval?
+    @Query("UPDATE CoverageInterval SET endMs = :at WHERE id = :id AND :at >= startMs AND (endMs IS NULL OR :at > endMs)")
+    suspend fun updateLatestCoverageEnd(id: String, at: Long)
+    @Query("DELETE FROM CoverageInterval WHERE id = :id")
+    suspend fun deleteCoverageById(id: String)
     @Query("UPDATE CoverageInterval SET endMs = MAX(startMs, :at) WHERE sourceId = :source AND endMs IS NULL")
     suspend fun closeCoverage(source: String, at: Long)
     @Query("DELETE FROM SurfaceEpisode") suspend fun deleteEpisodes()
@@ -295,9 +305,10 @@ data class InterventionTotal(val kind: String, val choice: String, val count: Lo
     ConsentRecord::class, SurfaceEpisode::class, Exposure::class, CoverageInterval::class,
     DiaryConfiguration::class, AppUsageEvent::class, ReelsTimer::class, ReelsBlockConfiguration::class,
     InterventionEvent::class, ProtectionConfiguration::class, FactOrigin::class],
-    version = 9, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
+    version = 10, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
-        AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9)],
+        AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8), AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10)],
     exportSchema = true)
 abstract class AttentionDatabase : RoomDatabase() {
     abstract fun data(): AttentionDao

@@ -23,7 +23,13 @@ The labels are turned into an irreversible fingerprint in memory and then discar
 
 Optional app schedules check only foreground package ownership for apps or groups you choose, never their screen content. A cover keeps Attention Stats, Android Settings and Home reachable and offers a 5, 10 or 15 minute allowance (which can require the parent PIN when Protection Lock is set up); system navigation, Settings, launcher, keyboard and emergency/dialer access are excluded. Android may stop the service, so blocking is best effort.
 
+In next-release development, a parent can approve opening a summary of the last completed week. If separately enabled, the app keeps the time of the most recent Accessibility disconnection it observed. Android or app lifecycle events can cause one, and some disconnections are missed. The note stays on this phone and is cleared by turning notes off, erasing history or restoring a backup.
+
+You can separately turn on a Sunday reflection reminder. Android may ask for permission to show notifications. The reminder stays on this phone, opens Insights and shows no usage details. Android can delay delivery. Turning it off, erasing history or restoring a backup clears the local reminder choice and last reminder date.
+
 The accessibility service also draws the optional floating counter, and, **only if you turn these features on**, it shows mindful-break screens, pauses the video just before a break screen with a single tap, on a visible Pause control or, in TikTok and YouTube, on the video itself, and only counts it as paused when playback progress stops (it never taps again and never presses Play; when pausing cannot be confirmed it only shows a reminder), presses Back to leave a short-video player you chose to block, or swipes to the next video (auto-scroll), including, if you separately allow it, past a page the app itself labels as an ad. It never likes, comments, follows, messages or buys anything.
+
+Pause-before-opening development: if you choose this separate feature for an app, Accessibility checks which application is in the foreground to recognise entries, including when that app's counting is off. It does not read a disabled source's screen content. Your chosen apps and pause durations are encrypted settings; entry state stays in memory and no entry timeline is kept. Restoring a backup leaves these pauses off.
 
 ### Usage access (optional screen time)
 
@@ -60,6 +66,8 @@ If you contact us or open a GitHub issue, we receive only what you choose to sen
 - **Settings → Erase history** removes local counts, timers, events and settings, turns counting off and disables future automatic backups. Protection Lock stays configured; manage it in Protect. Uninstalling or clearing storage also removes local data; external backup copies may remain.
 
 ## Optional Protection Lock
+
+Next-release development: the optional daily video budget combines existing recorded video encounters across supported sources. It excludes photos and follows your ad-count choice. Your budget settings stay in the encrypted database and can be included in backups; restoring keeps the budget off until you enable it. Reaching it uses the existing short-video block and temporary-visit controls. The Focus session Quick Settings tile opens focus for review and does not start or end a session by itself. These features add no data source or permission.
 
 Protect → Protection Lock offers optional parent approval, off until configured, in one of two ways: the phone's fingerprint, or an app PIN or pattern that works only in this app. Verifiers for the PIN or pattern and up to three backup phrases, and the retry state, stay in private no-backup storage protected by Android Keystore. We do not receive these secrets. Android performs strong biometric authentication (for example fingerprint); the app receives the authentication result and uses an authorized cryptographic operation, without accessing biometric templates. Any fingerprint already enrolled on the device can authorize actions, so only choose phone fingerprint when those enrollments belong to the parent.
 

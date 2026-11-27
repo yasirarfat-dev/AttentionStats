@@ -49,6 +49,41 @@ const value = {
   ],
 };
 
+test('budget contract requires bounded settings and preserves exact cross-source totals', () => {
+  const budget = {
+    enabled: true,
+    count: 100,
+    todayCount: '9007199254740993',
+    day: '2026-11-23',
+    available: false,
+  };
+  expect(
+    parseDiarySnapshot(JSON.stringify({ ...value, contractVersion: 4, budget }))
+      .budget,
+  ).toEqual(budget);
+  expect(() =>
+    parseDiarySnapshot(JSON.stringify({ ...value, contractVersion: 4 })),
+  ).toThrow('Diary unavailable');
+  for (const changed of [
+    { count: 0 },
+    { count: 1001 },
+    { todayCount: '-1' },
+    { available: 'yes' },
+    { extra: true },
+  ]) {
+    expect(() =>
+      parseDiarySnapshot(
+        JSON.stringify({
+          ...value,
+          contractVersion: 4,
+          budget: { ...budget, ...changed },
+        }),
+      ),
+    ).toThrow('Diary unavailable');
+  }
+  expect(parseDiarySnapshot(JSON.stringify(value)).budget).toBeUndefined();
+});
+
 const lifetime = () => ({
   contractVersion: 1,
   firstDay: '2026-10-29',

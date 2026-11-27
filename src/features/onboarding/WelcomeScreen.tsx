@@ -7,10 +7,11 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  Animated,
   BackHandler,
+  Easing,
   Image,
   Linking,
-  ScrollView,
   Text,
   View,
   type LayoutChangeEvent,
@@ -23,6 +24,7 @@ import NativeDiary from '../../platform/specs/NativeDiary';
 import { Icon, type IconName } from '../../ui/Icon';
 import { AppIcon } from '../../ui/Charts';
 import { Body, Button, Card, Pill } from '../../ui/Kit';
+import { useMotion } from '../../ui/Motion';
 import { sourceIcon, useAppIcons, useDiary } from '../diary';
 import { countingReady, useReels } from '../sources';
 
@@ -97,6 +99,8 @@ const FIT: Fit[] = [
 /** First run: earn trust first, explain value second, then a guided two-step setup. */
 export function WelcomeScreen({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
+  const motion = useMotion();
+  const [reveal] = useState(() => new Animated.Value(0));
   const scrollRef = useRef<ScrollViewInstance>(null);
   useLayoutEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -136,6 +140,19 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
   });
   const current =
     fitState.key === key ? fitState : { key, level: 0, settled: false };
+  useLayoutEffect(() => {
+    if (!current.settled || !motion) return;
+    reveal.setValue(0);
+    const animation = Animated.timing(reveal, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [current.settled, motion, reveal, step]);
   const fit = FIT[current.level] ?? FULL;
   const padTop = insets.top + Math.round(12 * fit.space);
   const padBottom = insets.bottom + 8;
@@ -258,12 +275,18 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
 
   return (
     <View
-      style={styles.scroll}
+      style={[
+        styles.scroll,
+        { paddingLeft: insets.left, paddingRight: insets.right },
+      ]}
       onLayout={event => setViewport(event.nativeEvent.layout.height)}
     >
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollRef}
-        style={[styles.scroll, { opacity: current.settled ? 1 : 0 }]}
+        style={[
+          styles.scroll,
+          { opacity: current.settled ? (motion ? reveal : 1) : 0 },
+        ]}
         contentContainerStyle={[
           styles.page,
           { paddingTop: padTop, paddingBottom: padBottom, gap: sp(16) },
@@ -445,7 +468,7 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
         <View onLayout={measure('footer')} style={styles.footer}>
           {footer}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
       <View
         pointerEvents="none"
         style={[styles.statusShade, { height: insets.top }]}
@@ -565,12 +588,15 @@ const styles = StyleSheet.create(theme => ({
   },
   page: {
     flexGrow: 1,
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 620,
     paddingHorizontal: 20,
     justifyContent: 'space-between',
   },
   dots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.track },
-  dotOn: { width: 24, backgroundColor: theme.accent },
+  dotOn: { width: 24, backgroundColor: theme.accentFill },
   hero: { alignItems: 'center' },
   panel: {
     backgroundColor: theme.surface,
@@ -646,6 +672,9 @@ const styles = StyleSheet.create(theme => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepDone: { backgroundColor: theme.accent, borderColor: theme.accent },
+  stepDone: {
+    backgroundColor: theme.accentFill,
+    borderColor: theme.accentFill,
+  },
   stepNumberText: { color: theme.accent, fontWeight: '800' },
 }));

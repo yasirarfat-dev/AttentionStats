@@ -79,16 +79,17 @@ internal object MigrationRecoveryVerification {
                         if (scenario == "future") {
                             connection.rows("CREATE TABLE FutureSentinel (id INTEGER PRIMARY KEY, value TEXT NOT NULL)")
                             connection.rows("INSERT INTO FutureSentinel VALUES (1,'synthetic future data')")
-                            connection.rows("PRAGMA user_version=10")
+                            connection.rows("PRAGMA user_version=11")
                         } else {
-                            // Schema 8 differs only by the absent FactOrigin table. Retain real exported identity.
-                            val schema = instrumentation.context.assets.open("com.attentionstats.storage.AttentionDatabase/8.json")
+                            // Rebuild the production baseline by removing only schema-10 budget columns.
+                            val schema = instrumentation.context.assets.open("com.attentionstats.storage.AttentionDatabase/9.json")
                                 .bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
-                            connection.rows("DROP TABLE FactOrigin")
+                            connection.rows("ALTER TABLE DiaryConfiguration DROP COLUMN budgetEnabled")
+                            connection.rows("ALTER TABLE DiaryConfiguration DROP COLUMN budgetCount")
                             val identity = schema.getString("identityHash")
                             check(identity.matches(Regex("[0-9a-f]+")))
                             connection.rows("UPDATE room_master_table SET identity_hash='$identity' WHERE id=42")
-                            connection.rows("PRAGMA user_version=8")
+                            connection.rows("PRAGMA user_version=9")
                             // Abort identity publication after generated migration DDL has executed.
                             connection.rows("CREATE TRIGGER synthetic_migration_abort BEFORE INSERT ON room_master_table WHEN NEW.id=42 BEGIN SELECT RAISE(ABORT,'synthetic migration abort'); END")
                         }
@@ -104,7 +105,7 @@ internal object MigrationRecoveryVerification {
                             it.message?.contains(diagnostic, ignoreCase = true) == true
                         }, "$scenario attempt $attempt rejects for expected reason")
                         driver.open(path.path).use { connection ->
-                            expect(connection.rows("PRAGMA user_version") == listOf(listOf(if (scenario == "future") "10" else "8")), "$scenario version unchanged")
+                            expect(connection.rows("PRAGMA user_version") == listOf(listOf(if (scenario == "future") "11" else "9")), "$scenario version unchanged")
                             expect(snapshot(connection) == original, "$scenario every table, identity, index and trigger preserved")
                             expect(connection.rows("PRAGMA integrity_check") == listOf(listOf("ok")), "$scenario SQLite integrity")
                             expect(connection.rows("PRAGMA cipher_integrity_check").isEmpty(), "$scenario cipher integrity")
@@ -119,11 +120,11 @@ internal object MigrationRecoveryVerification {
                         expect(recovered.database.data().metadata()?.generation == keys.generation, "retry retains key identity")
                         recovered.close(); stores.remove(recovered)
                         val committed = driver.open(path.path).use { connection ->
-                            expect(connection.rows("PRAGMA user_version") == listOf(listOf("9")), "retry advances version")
-                            expect(connection.rows("SELECT * FROM FactOrigin").isEmpty(), "retry creates empty origin table")
+                            expect(connection.rows("PRAGMA user_version") == listOf(listOf("10")), "retry advances version")
+                            expect(connection.rows("SELECT budgetEnabled, budgetCount FROM DiaryConfiguration") == listOf(listOf("0", "100")), "retry adds budget defaults off")
                             val after = snapshot(connection)
                             expect(original.filterKeys { it != "sqlite_master" && it != "room_master_table" }
-                                .all { (table, rows) -> after[table] == rows }, "retry preserves every original application row")
+                                .all { (table, rows) -> after[table]?.map { if (table == "DiaryConfiguration") it.dropLast(2) else it } == rows }, "retry preserves every original application row")
                             after
                         }
                         recovered = HistoryStore.open(context, alias).also { stores.add(it) }

@@ -23,9 +23,15 @@ GENERIC = {
     "story tray", "seekbar", "react", "send", "watch reel", "play video", "pause video", "tap to show video controls",
     "reel details", "for you", "following", "explore", "inbox", "live", "discover", "spotlight", "stories", "map",
     "chat", "camera", "search and explore", "create a reel", "navigate to your reels profile",
+    # Exact localized ad labels already recognized by Sponsored in the detector.
+    "publicidad", "patrocinado", "sponsorisé", "gesponsert", "sponsorizzato", "реклама", "प्रायोजित",
 }
 KEEP_PREFIXES = ("Reel by ", "Video by ", "Photo by ", "Clip by ", "View reel by ", "Follow ", "Profile picture of ",
                  "Ad•", "Sponsored", "Go to channel ", "Like video. ", "Read or add comments. ")
+NAVIGATION_TAB = re.compile(
+    r"(?:Home|Reels|Video|Shorts|Friends|Profile|Notifications|Menu|Marketplace)"
+    r"(?:, [Tt]ab [0-9]{1,2} of [0-9]{1,2}(?:, [0-9]{1,2}(?: or more)? new)?)?"
+)
 
 
 def token(value: str) -> str:
@@ -43,7 +49,7 @@ def sanitize(value: str) -> str:
     for prefix in KEEP_PREFIXES:
         if value.startswith(prefix):
             return prefix + token(value[len(prefix):])
-    if re.fullmatch(r"(Home|Reels|Video|Shorts|Friends|Profile|Notifications|Menu|Marketplace)(, [Tt]ab \d+ of \d+.*)?", value):
+    if NAVIGATION_TAB.fullmatch(value):
         return value
     return token(value)
 

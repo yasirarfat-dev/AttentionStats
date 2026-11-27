@@ -1,0 +1,270 @@
+[
+  {
+    "id": "meal-prep",
+    "topics": [
+      "a salad",
+      "a soup",
+      "a grain bowl",
+      "a sandwich",
+      "a tray bake",
+      "a stew",
+      "a stir-fry",
+      "a wrap",
+      "a picnic lunch",
+      "a vegetable side"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "made a shopping note for {topic}",
+        "many": "made {count} shopping notes for {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "set aside a dry ingredient for {topic}",
+        "many": "set aside {count} dry ingredients for {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "washed an ingredient for {topic}",
+        "many": "washed {count} ingredients for {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "prepped a vegetable for {topic}",
+        "many": "prepped {count} vegetables for {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "put together a seasoning mix for {topic}",
+        "many": "put together {count} seasoning mixes for {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "drafted a variation on {topic}",
+        "many": "drafted {count} variations on {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "planned a shopping list for {topic}",
+        "many": "planned {count} shopping lists for {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "worked through a prep stage for {topic}",
+        "many": "worked through {count} prep stages for {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "done an ingredient-prep session for {topic}",
+        "many": "done {count} ingredient-prep sessions for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "put together a prep plan for {topic}",
+        "many": "put together {count} prep plans for {topic}"
+      }
+    ]
+  },
+  {
+    "id": "organizing",
+    "topics": [
+      "a desk drawer",
+      "a kitchen shelf",
+      "a craft box",
+      "a bedside table",
+      "a hallway basket",
+      "a utility shelf",
+      "a closet shelf",
+      "a bookcase",
+      "a storage bin",
+      "a work table"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "picked one thing to put away from {topic}",
+        "many": "picked {count} things to put away from {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "returned one item on {topic} to its place",
+        "many": "returned {count} items on {topic} to their places"
+      },
+      {
+        "minutes": 4,
+        "one": "made a label for items on {topic}",
+        "many": "made {count} labels for items on {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "sorted a small group of items on {topic}",
+        "many": "sorted {count} small groups of items on {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "made a small space for frequently used things on {topic}",
+        "many": "made {count} small spaces for frequently used things on {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "checked a category of items on {topic}",
+        "many": "checked {count} categories of items on {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "tidied a section of {topic}",
+        "many": "tidied {count} sections of {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "rearranged a group of items on {topic}",
+        "many": "rearranged {count} groups of items on {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "done a focused tidy-up on {topic}",
+        "many": "done {count} focused tidy-ups on {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "planned a new layout for {topic}",
+        "many": "planned {count} new layouts for {topic}"
+      }
+    ]
+  },
+  {
+    "id": "plants",
+    "topics": [
+      "a pothos",
+      "a spider plant",
+      "a fern",
+      "a jade plant",
+      "an aloe plant",
+      "a peace lily",
+      "a rubber plant",
+      "a snake plant",
+      "a philodendron",
+      "a prayer plant"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "checked the soil around {topic}",
+        "many": "done {count} quick soil checks around {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "looked over the leaves of {topic}",
+        "many": "done {count} quick leaf checks on {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "written a care note for {topic}",
+        "many": "written {count} care notes for {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "taken a reference photo of {topic}",
+        "many": "taken {count} reference photos of {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "checked the light near {topic}",
+        "many": "done {count} light checks near {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "made a growth record for {topic}",
+        "many": "made {count} growth records for {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "researched a care question about {topic}",
+        "many": "researched {count} care questions about {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "compared two possible spots for {topic}",
+        "many": "compared {count} pairs of possible spots for {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "put together a care checklist for {topic}",
+        "many": "put together {count} care checklists for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "worked through a care review for {topic}",
+        "many": "worked through {count} care reviews for {topic}"
+      }
+    ]
+  },
+  {
+    "id": "mending",
+    "topics": [
+      "a tote bag",
+      "a shirt",
+      "a pair of jeans",
+      "a jacket",
+      "a tea towel",
+      "a pillowcase",
+      "a fabric pouch",
+      "a fabric napkin",
+      "a cushion cover",
+      "a curtain"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "taken a quick look at a seam on {topic}",
+        "many": "checked {count} seams on {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "marked a place to mend on {topic}",
+        "many": "marked {count} places to mend on {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "matched a thread color for {topic}",
+        "many": "matched {count} thread colors for {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "pinned or clipped a fold in {topic}",
+        "many": "pinned or clipped {count} folds in {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "practised a short repair stitch for {topic}",
+        "many": "practised {count} short repair stitches for {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "worked through a small change to {topic}",
+        "many": "worked through {count} small changes to {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "tried a repair technique for {topic} on scrap fabric",
+        "many": "tried {count} repair techniques for {topic} on scrap fabric"
+      },
+      {
+        "minutes": 12,
+        "one": "planned a patch for {topic}",
+        "many": "planned {count} patches for {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "worked on a small mend for {topic}",
+        "many": "worked on {count} small mends for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "done a focused repair block for {topic}",
+        "many": "done {count} focused repair blocks for {topic}"
+      }
+    ]
+  }
+]

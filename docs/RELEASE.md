@@ -32,7 +32,8 @@ python -m unittest discover -s tools/tests
 # Unsigned inspection build and static audit
 python tools/android_build.py :app:assembleRelease :app:bundleRelease :app:lintRelease --arch arm64-v8a --workers 2
 python tools/audit_current_release.py --apk android/app/build/outputs/apk/release/app-release-unsigned.apk `
-  --aab android/app/build/outputs/bundle/release/app-release.aab --version-name 1.1.0 --version-code 11
+  --aab android/app/build/outputs/bundle/release/app-release.aab --version-name 1.1.0 --version-code 11 `
+  --mapping android/app/build/outputs/mapping/release/mapping.txt
 
 # Signed build and signed audit
 python tools/android_build.py :app:bundleRelease :app:assembleRelease --signing-config <upload-signing.json>
@@ -40,7 +41,9 @@ python tools/verify_signed_release.py --profile current --certificate <upload-ce
   --version-name 1.1.0 --version-code 11 --archive <new-folder-outside-repo>
 ```
 
-The audits check package and version, merged manifest permissions and exported components, compiled backup rules, matching native libraries and 16 KB page alignment. They are static checks; they do not replace testing the build on a phone.
+The audits check package and version, merged manifest permissions and exported components, compiled backup rules, matching native libraries and 16 KB page alignment. The unsigned audit also checks the R8 mapping when given `--mapping`. These are static checks. Release runtime qualification requires a phone.
+
+With R8 enabled (ADR-138), keep `android/app/build/outputs/mapping/release/mapping.txt` with the matching signed build's private artifacts for retracing managed stack traces. The bundle also includes it under `BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`.
 
 ## GitHub release
 
@@ -174,6 +177,14 @@ Graphics (kept in the external release folder under `store/en-US/`): `icon-512.p
 ```plain
 Attention Stats is a digital wellbeing app. With affirmative in-app consent, its AccessibilityService reads foreground screen structure and labels in Instagram, Facebook, YouTube, TikTok and Snapchat to estimate short-video encounters and time on those screens. Labels are processed in memory and discarded; only encounter facts are stored locally. It draws the optional counter and user-configured break reminders; just before a break screen the user enabled, it may pause the video with one tap, on the source app's visible Pause control or, in TikTok and YouTube, on the video itself after confirming from playback progress that it is playing; the pause counts only when progress stops (never a second tap, never Play), otherwise it only shows the reminder. User-chosen blocks can press Back to leave a short-video player. For app/group time slots and focus sessions the person sets up (including Allow Only), it checks foreground package ownership only and shows a cover; system navigation, Settings, launcher, keyboard and emergency/dialer stay available and a 5, 10 or 15 minute allowance is offered (an optional Protection Lock approval can be required). Separately allowed auto-scroll uses a visible Start/Stop control and a deterministic qualifying playback/photo signal for one upward swipe; an additional separate choice swipes past pages that carry the source app's own Sponsored/Ad label, without opening ads; unavailable signals suspend actions. It never likes, comments, follows or messages. The app has no Internet permission or developer telemetry; Android-managed backup and user-selected file providers may transfer logical history under disclosed backup choices.
 ```
+
+Next-release development (ADR-127): the declaration must also explain the optional daily encounter budget shared across supported sources. It reuses the user-chosen Back/allowance paths, adds no screen-reading scope and does not measure watch time. Include its explicit review/save, reached-budget cover and parent-approved allowance in the next reviewer video. The queued 1.1.0 materials stay release-specific.
+
+For ADR-128, describe the separate pause-before-opening choice, the foreground package check and the absence of an opening timeline. Demonstrate the review, the app-entry cover, Go home and the timed Open anyway action. Include a selected source with counting off to show the two choices are separate.
+
+For ADR-129, describe the separately consented, parent-approved note of the latest observed service disconnection. Demonstrate that viewing the summary and turning on the note each require approval, and that opting out erases the note. Describe Android lifecycle gaps and the exclusion from exported archives and Android-managed backup.
+
+For ADR-131, account for notification permission and reboot rescheduling in the candidate manifest and permission review. Demonstrate that the reminder starts off, permission denial leaves it off, and turning it off cancels a scheduled reminder. Check the generic private notification and Insights entry on a phone.
 
 - Reviewer video: show the in-app disclosure, enabling the service in Android Settings, the counter on a supported app, a break and its exit, a schedule cover with its allowance, and auto-scroll Start/Stop. Use synthetic history and no private content. Any change in accessibility behavior needs an updated declaration and video ([policy](https://support.google.com/googleplay/android-developer/answer/10964491)).
 

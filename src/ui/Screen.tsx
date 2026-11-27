@@ -8,6 +8,7 @@ import {
 import type { ReactNode, Ref } from 'react';
 import {
   Keyboard,
+  I18nManager,
   Pressable,
   ScrollView,
   Text,
@@ -22,6 +23,7 @@ import { Icon } from './Icon';
 export type ScreenBack = {
   /** Full spoken label, e.g. "Back to Protect"; the visible text is the destination. */
   label: string;
+  destination?: string;
   onPress: () => void;
   disabled?: boolean;
 };
@@ -30,7 +32,9 @@ export type ScreenBack = {
 function BackLink({ back }: { back: ScreenBack }) {
   const { theme } = useUnistyles();
   const destination = back.label.replace(/^back to\s+/i, '');
-  const text = destination.charAt(0).toUpperCase() + destination.slice(1);
+  const text =
+    back.destination ??
+    destination.charAt(0).toUpperCase() + destination.slice(1);
   return (
     <Pressable
       accessibilityRole="button"
@@ -45,14 +49,10 @@ function BackLink({ back }: { back: ScreenBack }) {
         back.disabled && styles.backDisabled,
       ]}
     >
-      <View style={styles.backIcon}>
+      <View style={!I18nManager.isRTL && styles.backIcon}>
         <Icon name="chevron" size={20} color={theme.accent} />
       </View>
-      <Text
-        textBreakStrategy="balanced"
-        style={styles.backText}
-        numberOfLines={1}
-      >
+      <Text textBreakStrategy="balanced" style={styles.backText}>
         {text}
       </Text>
     </Pressable>
@@ -168,6 +168,7 @@ export function Screen({
         scrollEnabled={scrollEnabled}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
           {
@@ -199,7 +200,10 @@ export function Screen({
         {children}
       </ScrollView>
       {/* Keeps scrolled content from running under the transparent status bar. */}
-      <View style={[styles.statusShade, { height: insets.top }]} />
+      <View
+        pointerEvents="none"
+        style={[styles.statusShade, { height: insets.top }]}
+      />
     </View>
   );
 }
@@ -213,14 +217,21 @@ const styles = StyleSheet.create(theme => ({
     right: 0,
     backgroundColor: theme.canvas,
   },
-  content: { paddingHorizontal: 16, gap: 12, flexGrow: 1 },
+  content: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 752,
+    paddingHorizontal: 16,
+    gap: 14,
+    flexGrow: 1,
+  },
   back: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 48,
-    paddingRight: 14,
-    paddingLeft: 2,
+    paddingEnd: 14,
+    paddingStart: 2,
     borderRadius: 24,
     marginBottom: -10,
   },
@@ -229,13 +240,14 @@ const styles = StyleSheet.create(theme => ({
   backIcon: { transform: [{ scaleX: -1 }] },
   backText: {
     color: theme.accent,
-    fontSize: 15,
+    flexShrink: 1,
+    fontSize: 16,
     fontWeight: '600',
-    marginLeft: 2,
+    marginStart: 2,
   },
   titleBlock: {
     paddingHorizontal: 4,
-    paddingBottom: 4,
+    paddingBottom: 8,
     gap: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -244,10 +256,15 @@ const styles = StyleSheet.create(theme => ({
   titleCopy: { flex: 1, gap: 2 },
   title: {
     color: theme.text,
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+    fontSize: 34,
+    lineHeight: 41,
+    fontWeight: '700',
+    letterSpacing: -0.85,
   },
-  subtitle: { color: theme.muted, fontSize: 14, fontWeight: '600' },
+  subtitle: {
+    color: theme.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '500',
+  },
 }));

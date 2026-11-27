@@ -17,7 +17,7 @@ class AnalyticsInstrumentation : Instrumentation() {
     private var allowanceExpiryLive = false
     private var protectionMutationLive = false
     private var protectionRecoveryLive = false
-    private var focus = false
+    private var focusScenario: FocusVerification.Scenario? = null
     private var beta = false
     private var source: String? = null
     private var inspect: String? = null
@@ -55,6 +55,8 @@ class AnalyticsInstrumentation : Instrumentation() {
     private var protectionAuthorization = false
     private var protectionBiometricAuthorization = false
     private var historicalMigrations = false
+    private var dailyBudget = false
+    private var budgetCoverUi = false
     private var databaseDurability = false
     private var migrationRecovery = false
     private var databaseCrash: String? = null
@@ -62,6 +64,7 @@ class AnalyticsInstrumentation : Instrumentation() {
     private var archiveInterruption = false
     private var hudBehavior = false
     private var scheduleUi = false
+    private var presetUi = false
     private var backupAdmission = false
     private var surfaceLifecycle = false
     private var surfaceSampling = false
@@ -156,6 +159,8 @@ class AnalyticsInstrumentation : Instrumentation() {
         protectionAuthorization = arguments?.getString("protectionAuthorization") == "true"
         protectionBiometricAuthorization = arguments?.getString("protectionBiometricAuthorization") == "true"
         historicalMigrations = arguments?.getString("historicalMigrations") == "true"
+        dailyBudget = arguments?.getString("dailyBudget") == "true"
+        budgetCoverUi = arguments?.getString("budgetCoverUi") == "true"
         databaseDurability = arguments?.getString("databaseDurability") == "true"
         migrationRecovery = arguments?.getString("migrationRecovery") == "true"
         databaseCrash = arguments?.getString("databaseCrash")
@@ -163,6 +168,7 @@ class AnalyticsInstrumentation : Instrumentation() {
         archiveInterruption = arguments?.getString("archiveInterruption") == "true"
         hudBehavior = arguments?.getString("hudBehavior") == "true"
         scheduleUi = arguments?.getString("scheduleUi") == "true"
+        presetUi = arguments?.getString("scheduleUi") == "presets"
         backupAdmission = arguments?.getString("backupAdmission") == "true"
         scheduleDraft = arguments?.getString("scheduleDraft") == "true"
         feedTrial = arguments?.getString("feedTrial")?.takeIf { it in setOf("instagram", "facebook") }
@@ -176,7 +182,12 @@ class AnalyticsInstrumentation : Instrumentation() {
         allowanceExpiryLive = arguments?.getString("allowanceExpiryLive") == "true"
         protectionMutationLive = arguments?.getString("protectionMutationLive") == "true"
         protectionRecoveryLive = arguments?.getString("protectionRecoveryLive") == "true"
-        focus = arguments?.getString("focus") == "true"
+        focusScenario = when (arguments?.getString("focus")) {
+            "true" -> FocusVerification.Scenario.OWNER
+            "boot" -> FocusVerification.Scenario.BOOT_RECOVERY
+            "civil" -> FocusVerification.Scenario.CIVIL_TIME
+            else -> null
+        }
         start()
     }
 
@@ -257,8 +268,11 @@ class AnalyticsInstrumentation : Instrumentation() {
                 result.putString("stream", LiveScheduleVerification.run(this, focusOnly = true))
                 finish(Activity.RESULT_OK, result); return
             }
-            if (focus) {
-                result.putString("stream", "PASS: ${FocusVerification.run(this)} isolated encrypted focus owner checks; real rules and history unchanged")
+            val focus = focusScenario
+            if (focus != null) {
+                val checks = FocusVerification.run(this, scenario = focus)
+                val coverage = if (focus == FocusVerification.Scenario.CIVIL_TIME) "civil schedule" else "focus owner"
+                result.putString("stream", "PASS: $checks isolated encrypted $coverage checks; real rules and history unchanged")
                 finish(Activity.RESULT_OK, result); return
             }
             if (historyPage) {
@@ -382,6 +396,10 @@ class AnalyticsInstrumentation : Instrumentation() {
                 finish(Activity.RESULT_OK, result)
                 return
             }
+            if (dailyBudget) {
+                result.putString("stream", DailyBudgetVerification.run(this))
+                finish(Activity.RESULT_OK, result); return
+            }
             if (historicalMigrations) {
                 result.putString("stream", HistoricalMigrationVerification.run(this))
                 finish(Activity.RESULT_OK, result); return
@@ -425,8 +443,8 @@ class AnalyticsInstrumentation : Instrumentation() {
                 result.putString("stream", SelectiveScheduleVerification.run(this))
                 finish(Activity.RESULT_OK, result); return
             }
-            if (scheduleUi) {
-                result.putString("stream", ScheduleUiVerification.run(this))
+            if (scheduleUi || presetUi) {
+                result.putString("stream", ScheduleUiVerification.run(this, presets = presetUi))
                 finish(Activity.RESULT_OK, result); return
             }
             if (scheduleLive) {
@@ -439,6 +457,10 @@ class AnalyticsInstrumentation : Instrumentation() {
             }
             if (protection) {
                 result.putString("stream", "PASS: ${ProtectionVerification.run(this)} synthetic protection codec/attached-view checks")
+                finish(Activity.RESULT_OK, result); return
+            }
+            if (budgetCoverUi) {
+                result.putString("stream", "PASS: ${ProtectionVerification.runBudgetCover(this)} synthetic localized budget cover checks")
                 finish(Activity.RESULT_OK, result); return
             }
             if (hudLive) {

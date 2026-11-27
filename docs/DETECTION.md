@@ -57,6 +57,8 @@ Package names: Instagram `com.instagram.android`; Facebook `com.facebook.katana`
 
 Support depends on app version, language and layout. Fixtures, not claims, define what is supported. A screen an adapter cannot recognise is unknown: nothing is counted and no zero is invented.
 
+For localized qualification, record the source app version, source locale and route with each sanitized capture. Include a recognized video and relevant negatives such as a feed, photo, ad or story, with expectations for that route. Check the locale in the source app. The sanitizer keeps whole labels that exactly match a known localized ad badge. A caption containing a badge word becomes a synthetic token.
+
 ## Metrics
 
 | Metric (UI label) | Definition | Source |
@@ -107,7 +109,7 @@ python tools/sanitize_fixture.py raw.xml native/reels-core/src/test/resources/fi
 python tools/android_build.py :reels-core:verifyReels
 ```
 
-The sanitiser keeps layout (classes, view IDs, bounds, flags) and generic interface labels, and replaces every human-written label with a stable synthetic token. Never commit an unsanitised dump. Fix the adapter until the fixture passes, then confirm on a real phone.
+The sanitiser keeps layout (classes, view IDs, bounds, flags) and generic interface labels, and replaces every human-written label with a stable synthetic token. A navigation tab label is retained only when it matches the known position and optional unread-count format. Never commit an unsanitised dump. Fix the adapter until the fixture passes, then confirm on a real phone.
 
 ## Adding an app
 

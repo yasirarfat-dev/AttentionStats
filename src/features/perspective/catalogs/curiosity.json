@@ -1,0 +1,270 @@
+[
+  {
+    "id": "observation",
+    "topics": [
+      "birds",
+      "insects",
+      "cloud shapes",
+      "tree bark",
+      "fallen leaves",
+      "moss",
+      "wildflowers",
+      "shadows",
+      "stone textures",
+      "seed pods"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "paused to notice a detail in {topic}",
+        "many": "paused to notice {count} details in {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "made a quick field note about {topic}",
+        "many": "made {count} quick field notes about {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "drawn a quick study of {topic}",
+        "many": "drawn {count} quick studies of {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "made a simple observation record about {topic}",
+        "many": "made {count} simple observation records about {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "looked up a question about {topic}",
+        "many": "looked up {count} questions about {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "made a comparison of two examples of {topic}",
+        "many": "made {count} comparisons of examples of {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "put together a short field entry on {topic}",
+        "many": "put together {count} short field entries on {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "made an annotated sketch of {topic}",
+        "many": "made {count} annotated sketches of {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "done a focused observation practice on {topic}",
+        "many": "done {count} focused observation practices on {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "filled a page of notes about {topic}",
+        "many": "filled {count} pages of notes about {topic}"
+      }
+    ]
+  },
+  {
+    "id": "notebooks",
+    "topics": [
+      "a project idea",
+      "a list of favorite places",
+      "a reading habit",
+      "an evening routine",
+      "a weekend plan",
+      "a skill you want to learn",
+      "a creative goal",
+      "a morning routine",
+      "a hobby",
+      "a work or study habit"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "written a one-line note about {topic}",
+        "many": "written {count} one-line notes about {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "jotted down a question about {topic}",
+        "many": "jotted down {count} questions about {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "made an idea card for {topic}",
+        "many": "made {count} idea cards for {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "listed a next step for {topic}",
+        "many": "listed {count} next steps for {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "written a short reflection on {topic}",
+        "many": "written {count} short reflections on {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "sketched a mind map around {topic}",
+        "many": "sketched {count} mind maps around {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "written a short plan for {topic}",
+        "many": "written {count} short plans for {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "worked through a journal prompt about {topic}",
+        "many": "worked through {count} journal prompts about {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "mapped out an idea for {topic}",
+        "many": "mapped out {count} ideas for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "filled a notebook page about {topic}",
+        "many": "filled {count} notebook pages about {topic}"
+      }
+    ]
+  },
+  {
+    "id": "local-discovery",
+    "topics": [
+      "a public garden",
+      "a city library",
+      "a museum",
+      "a local market",
+      "a historic street",
+      "a canal walk",
+      "a community park",
+      "a nature center",
+      "a town square",
+      "a small gallery"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "noted a question about {topic}",
+        "many": "noted {count} questions about {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "marked a point of interest near {topic}",
+        "many": "marked {count} points of interest near {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "written a visit idea for {topic}",
+        "many": "written {count} visit ideas for {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "looked up a little of the history of {topic}",
+        "many": "done {count} brief history lookups about {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "sketched a route around {topic}",
+        "many": "sketched {count} routes around {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "made a small map of the area near {topic}",
+        "many": "made {count} small maps of the area near {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "made a short guide for visiting {topic}",
+        "many": "made {count} short guides for visiting {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "planned a walking route starting near {topic}",
+        "many": "planned {count} walking routes starting near {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "put together a visit plan for {topic}",
+        "many": "put together {count} visit plans for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "worked on a local guide featuring {topic}",
+        "many": "done {count} writing blocks for a local guide featuring {topic}"
+      }
+    ]
+  },
+  {
+    "id": "reading-notes",
+    "topics": [
+      "a short essay",
+      "a biography",
+      "a travel book",
+      "a mystery novel",
+      "a poetry collection",
+      "a history book",
+      "a cookbook",
+      "a field guide",
+      "a book of letters",
+      "a memoir"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "jotted down an idea from {topic}",
+        "many": "jotted down {count} ideas from {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "noted a passage to revisit in {topic}",
+        "many": "noted {count} passages to revisit in {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "written a question about {topic}",
+        "many": "written {count} questions about {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "summarized a short passage from {topic}",
+        "many": "summarized {count} short passages from {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "connected an idea in {topic} to something you know",
+        "many": "connected {count} ideas in {topic} to things you know"
+      },
+      {
+        "minutes": 8,
+        "one": "made a reading card for {topic}",
+        "many": "made {count} reading cards for {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "outlined part of {topic}",
+        "many": "outlined {count} parts of {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "written a short response to {topic}",
+        "many": "written {count} short responses to {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "worked through a focused reading block with {topic}",
+        "many": "worked through {count} focused reading blocks with {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "filled a page of reading notes about {topic}",
+        "many": "filled {count} pages of reading notes about {topic}"
+      }
+    ]
+  }
+]

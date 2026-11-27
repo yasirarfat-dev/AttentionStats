@@ -210,10 +210,10 @@ internal object PlaybackDetailsVerification {
             expect(diary.configure(history, "playback", false, 30, 15, checkNotNull(dao.diary()).revision))
             val retained = snapshot()
             expect(row(retained).getString("completionCount") == "1")
-            render(retained, "retained", listOf("Saved playback measurements · collection is off.", "3-second watches: 1", "Observed completions: 1", "Confirmed playback: 4s"))
+            render(retained, "retained", listOf("Playback collection is off. Past measurements are still visible.", "3-second watches: 1", "Observed completions: 1", "Confirmed playback: 4s"))
             val malformed = JSONObject(retained).put("days", org.json.JSONArray()).toString()
             render(malformed, "read-error", listOf("Viewing details could not refresh. Saved history is preserved.", "Observed completions: 1"))
-            render(retained, "recovered", listOf("Saved playback measurements · collection is off.", "Observed completions: 1", "Confirmed playback: 4s"))
+            render(retained, "recovered", listOf("Playback collection is off. Past measurements are still visible.", "Observed completions: 1", "Confirmed playback: 4s"))
         } finally {
             DiaryPresentationFixture.clear()
             store?.close()

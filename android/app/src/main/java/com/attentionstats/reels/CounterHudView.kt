@@ -2,7 +2,6 @@ package com.attentionstats.reels
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.drawable.GradientDrawable
@@ -13,7 +12,10 @@ import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
+import com.attentionstats.appearance.AppearanceOwner
+import com.attentionstats.appearance.NativePalette
 import org.attentionstats.reels.PageCategory
 import com.attentionstats.R
 
@@ -22,12 +24,13 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
     onHide: () -> Unit, onAutoScroll: (() -> Unit)? = null) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
     private fun dp(value: Int) = (value * density).toInt()
-    private val iconColor = Color.rgb(216, 226, 244)
+    private val palette = AppearanceOwner.palette(context)
+    private val motion = AppearanceOwner.motion(context)
     private val header = LinearLayout(context)
     private val details = LinearLayout(context)
     private val autoScroll = TextView(context).apply {
         text = "Autoscroll"
-        textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        textSize = 14f; setTextColor(palette.accent); gravity = Gravity.CENTER
         minHeight = dp(48); setPadding(dp(12), 0, dp(12), 0)
         includeFontPadding = false
         isClickable = true; isFocusable = true; visibility = GONE
@@ -44,19 +47,19 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
     private val sessionIcon = icon("session")
     private val todayIcon = icon("today")
     private val unlockHeading = TextView(context).apply {
-        setTextColor(iconColor); textSize = 11f; text = "Session"; gravity = Gravity.CENTER
+        setTextColor(palette.muted); textSize = 11f; text = "Session"; gravity = Gravity.CENTER
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     /** Shown instead of the counts while counting is paused; tapping resumes. */
     private val pausedLabel = TextView(context).apply {
-        text = "Paused · tap to resume"; textSize = 14f; setTextColor(Color.WHITE); visibility = GONE
+        text = "Tap to resume counting"; textSize = 14f; setTextColor(palette.text); visibility = GONE
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     var onResume: () -> Unit = {}
     var paused = false
         private set
     private val periods = TextView(context).apply {
-        setTextColor(iconColor); textSize = 11f; gravity = Gravity.CENTER; maxLines = 1
+        setTextColor(palette.muted); textSize = 11f; gravity = Gravity.CENTER; maxLines = 1
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     private val categoryRows = mutableMapOf<PageCategory, Triple<LinearLayout, ScrollingCountView, ScrollingCountView>>()
@@ -73,8 +76,8 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         orientation = VERTICAL
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         background = GradientDrawable().apply {
-            setColor(Color.argb(163, 18, 24, 34)); cornerRadius = dp(24).toFloat()
-            setStroke(dp(1), Color.argb(110, 181, 205, 245))
+            setColor(palette.surface); cornerRadius = dp(24).toFloat()
+            setStroke(dp(1), ColorUtils.blendARGB(palette.border, palette.text, .24f))
         }
         elevation = dp(4).toFloat()
         clipToOutline = true
@@ -85,7 +88,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
             accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_NONE
             addView(sessionIcon, LayoutParams(dp(20), dp(20)))
             addView(visit, LayoutParams(LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(6) })
-            addView(View(context).apply { setBackgroundColor(Color.rgb(73, 85, 104)) },
+            addView(View(context).apply { setBackgroundColor(palette.border) },
                 LayoutParams(dp(1), dp(18)).apply { marginStart = dp(12); marginEnd = dp(12) })
             addView(todayIcon, LayoutParams(dp(20), dp(20)))
             addView(today, LayoutParams(LayoutParams.WRAP_CONTENT, dp(48)).apply { marginStart = dp(6) })
@@ -162,7 +165,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
                 setPadding(dp(8), 0, dp(8), 0)
                 addView(icon(symbol), LayoutParams(dp(20), dp(20)))
                 addView(TextView(context).apply {
-                    text = name; textSize = 12f; setTextColor(iconColor)
+                    text = name; textSize = 12f; setTextColor(palette.muted)
                     importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
                 }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
                 addView(sessionValue, LayoutParams(dp(COLUMN), dp(36)))
@@ -187,7 +190,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         addView(details, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
-    private fun number() = ScrollingCountView(context)
+    private fun number() = ScrollingCountView(context, palette.text, motion)
 
     fun setAutoScrollControl(visible: Boolean, running: Boolean, ready: Boolean) {
         val justStarted = running && !autoControlRunning
@@ -196,6 +199,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         if (justStarted) setExpanded(false)
         updateAutoVisibility()
         val icon = context.getDrawable(if (running) R.drawable.ic_autoscroll_pause else R.drawable.ic_autoscroll_play)
+        icon?.mutate()?.setTint(palette.accent)
         icon?.setBounds(0, 0, dp(20), dp(20))
         autoScroll.setCompoundDrawablesRelative(null, null, icon, null)
         autoScroll.contentDescription = if (running) {
@@ -217,7 +221,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         autoScroll.minHeight = height
     }
 
-    private fun icon(symbol: String) = SymbolView(context, symbol, iconColor).apply {
+    private fun icon(symbol: String) = SymbolView(context, symbol, palette).apply {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
@@ -245,7 +249,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         minimumWidth = if (value) dp(268) else 0
         details.visibility = if (value) VISIBLE else GONE
         updateAutoVisibility()
-        (background as GradientDrawable).setColor(Color.argb(if (value) 214 else 163, 18, 24, 34))
+        (background as GradientDrawable).setColor(if (value) palette.raised else palette.surface)
         header.isSelected = value
         if (android.os.Build.VERSION.SDK_INT >= 30)
             header.stateDescription = if (value) "Expanded" else "Collapsed"
@@ -285,12 +289,12 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         }
     }
 
-    private class SymbolView(context: Context, private val symbol: String, color: Int) : View(context) {
+    private class SymbolView(context: Context, private val symbol: String, private val palette: NativePalette) : View(context) {
         /** -1 hides the ring; 0..1 fills it toward the next mindful break. */
         var progress = -1f
             set(value) { if (field != value) { field = value; invalidate() } }
         private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE; strokeWidth = 2.4f; this.color = Color.argb(70, 255, 255, 255)
+            style = Paint.Style.STROKE; strokeWidth = 2.4f; color = palette.track
         }
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeWidth = 2.4f; strokeCap = Paint.Cap.ROUND
@@ -298,7 +302,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         override fun getAccessibilityClassName(): CharSequence =
             if (isClickable) android.widget.Button::class.java.name else super.getAccessibilityClassName()
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color; style = Paint.Style.STROKE; strokeWidth = 1.6f
+            color = palette.accent; style = Paint.Style.STROKE; strokeWidth = 1.6f
             strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
         override fun onDraw(canvas: Canvas) {
@@ -316,8 +320,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
             }
             when (symbol) {
                 "session" -> if (progress >= 0f) {
-                    // Ring toward the next break: mint, warming to amber in the last fifth.
-                    fill.color = if (progress >= 0.8f) Color.rgb(242, 194, 122) else Color.rgb(143, 224, 187)
+                    fill.color = if (progress >= 0.8f) palette.warn else palette.accent
                     canvas.drawCircle(12f, 12f, 10f, track)
                     canvas.drawArc(2f, 2f, 22f, 22f, -90f, 360f * progress.coerceIn(0.02f, 1f), false, fill)
                     path(12f, 7f, 12f, 12f, 15.5f, 14f)

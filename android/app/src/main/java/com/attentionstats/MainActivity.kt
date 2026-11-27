@@ -2,7 +2,9 @@ package com.attentionstats
 
 import android.os.Bundle
 import android.content.Intent
+import android.content.res.Configuration
 
+import com.attentionstats.appearance.AppearanceOwner
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultReactActivityDelegate
@@ -13,6 +15,7 @@ class MainActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
     super.onCreate(savedInstanceState)
+    AppearanceOwner.paintWindow(this)
   }
 
   override fun onNewIntent(intent: Intent) {
@@ -21,8 +24,14 @@ class MainActivity : ReactActivity() {
     super.onNewIntent(intent)
   }
 
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    AppearanceOwner.paintWindow(this)
+  }
+
   override fun onResume() {
     super.onResume()
+    runCatching { com.attentionstats.diary.WeeklyReminder.refresh(this) }
     // A backup failure must never prevent opening the app or reviewing a pending restore.
     try { com.attentionstats.backup.SystemBackupState.initialize(this) }
     catch (_: RuntimeException) { android.util.Log.w("AttentionStats", "Backup initialization deferred") }

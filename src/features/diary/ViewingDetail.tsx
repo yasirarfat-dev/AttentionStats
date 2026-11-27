@@ -1,8 +1,11 @@
+import { useMemo } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { useLanguage } from '../../localization/LanguageContext';
+import { interpolate, messages } from '../../localization/catalog';
+import { localeFormats } from '../../localization/localeFormats';
 import type { DiarySnapshot } from '../../platform/diaryStatus';
 import { Body, Card, Stat, StatDivider } from '../../ui/Kit';
-import { duration, exactCount } from '../../ui/format';
 import { viewingSummary } from './viewingSummary';
 
 /** Media type, advertising and playback are separate facets; totals must not be added together. */
@@ -19,6 +22,9 @@ export function ViewingDetail({
   loading?: boolean;
   unavailable?: boolean;
 }) {
+  const { language } = useLanguage();
+  const copy = messages(language);
+  const format = useMemo(() => localeFormats(language), [language]);
   const { width, fontScale } = useWindowDimensions();
   const stacked = width / fontScale < 330;
   const rowStyle = [styles.row, stacked && styles.stacked];
@@ -31,51 +37,53 @@ export function ViewingDetail({
     summary.visits,
   ].some(value => value !== null);
   const count = (value: string | null) =>
-    value === null ? '—' : exactCount(value);
+    value === null ? '—' : format.count(value);
   const status = unavailable
-    ? 'Viewing details could not refresh. Saved history is preserved.'
+    ? copy.viewingDetailsUnavailable
     : loading
-      ? 'Loading viewing details…'
+      ? copy.loadingViewingDetails
       : hasPlayback && measurementEnabled === false
-        ? 'Saved playback measurements · collection is off.'
+        ? copy.savedPlaybackOff
         : null;
   return (
     <>
       <Card
-        title="Viewing details"
+        title={copy.viewingDetails}
+        infoAccessibilityLabel={interpolate(copy.aboutSection, {
+          title: copy.viewingDetails,
+        })}
         scope={scope}
-        info={
-          hasPlayback
-            ? 'Encounters mean on screen, not watched. Photos and videos describe media; ads can overlap either. Saved experimental playback measurements are retained here. A watch needs 3 seconds of advancing numeric player time in one visit; an observed completion needs a continuous run from near the start to near the end. Confirmed playback is measured time. Missing signals, pauses and gaps add no time.'
-            : 'Encounters mean on screen, not watched. Photos and videos describe media; ads can overlap either. One carousel post is one encounter.'
-        }
+        info={hasPlayback ? copy.viewingPlaybackInfo : copy.viewingDetailsInfo}
       >
         {status && <Body muted>{status}</Body>}
         <View style={rowStyle}>
-          <Stat value={count(summary.photos)} label="Photos encountered" />
+          <Stat value={count(summary.photos)} label={copy.photosEncountered} />
           {!stacked && <StatDivider />}
-          <Stat value={count(summary.ads)} label="Ads encountered" />
+          <Stat value={count(summary.ads)} label={copy.adsEncountered} />
         </View>
         {hasPlayback && (
           <View style={rowStyle}>
-            <Stat value={count(summary.watches)} label="3-second watches" />
+            <Stat
+              value={count(summary.watches)}
+              label={copy.threeSecondWatches}
+            />
             {!stacked && <StatDivider />}
             <Stat
               value={count(summary.completions)}
-              label="Observed completions"
+              label={copy.observedCompletions}
             />
           </View>
         )}
         {hasPlayback && (
           <View style={rowStyle}>
             <Stat
-              value={duration(
+              value={format.duration(
                 summary.playbackMs === null ? null : Number(summary.playbackMs),
               )}
-              label="Confirmed playback"
+              label={copy.confirmedPlayback}
             />
             {!stacked && <StatDivider />}
-            <Stat value={count(summary.visits)} label="Measured visits" />
+            <Stat value={count(summary.visits)} label={copy.measuredVisits} />
           </View>
         )}
       </Card>

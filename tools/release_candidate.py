@@ -74,9 +74,10 @@ def audit_manifest(text, version_code=1, *, version_name="0.1.0", profile="legac
          app.get(ANDROID + "dataExtractionRules") is not None, "Missing backup exclusions")
     need(manifest.find("instrumentation") is None, "Test instrumentation in release")
     permissions = sorted(x.get(ANDROID + "name") for x in manifest.findall("uses-permission"))
+    reminder_permissions = {"android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED"}
     allowed_permissions = {PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", "android.permission.PACKAGE_USAGE_STATS"}
     if profile == "current":
-        allowed_permissions |= {"android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"}
+        allowed_permissions |= {"android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"} | reminder_permissions
     need("android.permission.PACKAGE_USAGE_STATS" in permissions and
          set(permissions) <= allowed_permissions,
          "Unexpected permission in release")
@@ -114,7 +115,33 @@ def audit_manifest(text, version_code=1, *, version_name="0.1.0", profile="legac
     if profile == "current":
         required.add("com.attentionstats.widget.WidgetConfigureActivity")
     profiler = "androidx.profileinstaller.ProfileInstallReceiver"
-    need(required <= exported <= required | {profiler}, "Unexpected exported components")
+    tile_services = {"com.attentionstats.reels.CounterTileService", "com.attentionstats.protection.FocusTileService"}
+    optional = {profiler} | (tile_services if profile == "current" else set())
+    need(required <= exported <= required | optional, "Unexpected exported components")
+    reminder = [x for x in app.findall("receiver")
+                if x.get(ANDROID + "name") == "com.attentionstats.diary.WeeklyReminderReceiver"]
+    if reminder or reminder_permissions.intersection(permissions):
+        need(profile == "current" and len(reminder) == 1 and reminder_permissions <= set(permissions),
+             "Incomplete weekly reminder declaration")
+        need(reminder[0].get(ANDROID + "exported") == "false", "Exported weekly reminder receiver")
+        filters = reminder[0].findall("intent-filter")
+        need(len(filters) == 1 and len(filters[0]) == 3 and all(x.tag == "action" for x in filters[0]) and
+             {x.get(ANDROID + "name") for x in filters[0]} == {"android.intent.action.BOOT_COMPLETED",
+                 "android.intent.action.TIME_SET", "android.intent.action.TIMEZONE_CHANGED"},
+             "Unexpected weekly reminder receiver intent filter")
+    for tile in tile_services:
+        tiles = [x for x in app.findall("service") if x.get(ANDROID + "name") == tile]
+        if not tiles:
+            continue
+        need(profile == "current" and len(tiles) == 1, "Unexpected Quick Settings tile")
+        entry = tiles[0]
+        need(entry.get(ANDROID + "exported") == "true" and
+             entry.get(ANDROID + "permission") == "android.permission.BIND_QUICK_SETTINGS_TILE",
+             "Unprotected Quick Settings tile")
+        filters = entry.findall("intent-filter")
+        need(len(filters) == 1 and len(filters[0]) == 1 and filters[0][0].tag == "action" and
+             filters[0][0].get(ANDROID + "name") == "android.service.quicksettings.action.QS_TILE",
+             "Unexpected Quick Settings tile intent filter")
     if profiler in exported:
         receiver = next(x for x in app.findall("receiver") if x.get(ANDROID + "name") == profiler)
         need(receiver.get(ANDROID + "permission") == "android.permission.DUMP", "Unprotected profile receiver")

@@ -12,6 +12,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import com.attentionstats.MainActivity
 import com.attentionstats.appearance.AppearanceOwner
 import com.attentionstats.detection.SnapshotReader
+import com.attentionstats.protection.ProtectionCredentials
 import com.attentionstats.protection.ScheduleOwner
 import com.attentionstats.reels.ReelsCoordinator
 import org.json.JSONObject
@@ -23,7 +24,7 @@ import java.util.concurrent.TimeUnit
 /** Real in-app editor traversal. Only task-owned rules are written; Graphite is explicitly requested. */
 @Suppress("DEPRECATION")
 internal object ScheduleUiVerification {
-    fun run(instrumentation: Instrumentation): String {
+    fun run(instrumentation: Instrumentation, presets: Boolean = false): String {
         val context = instrumentation.targetContext
         val owner = ReelsCoordinator.get(context)
         val automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
@@ -108,7 +109,34 @@ internal object ScheduleUiVerification {
         val name = "Quiet hours ${UUID.randomUUID().toString().take(6)}"
         var checks = 0
         fun expect(value: Boolean) { check(value) { "schedule UI check ${checks + 1}" }; checks++ }
+        if (presets) check(!ProtectionCredentials(context).state().enabled) { "Preset qualification requires the existing Protection Lock to be off" }
         try {
+            if (presets) {
+                open("protect/schedules")
+                act("By app groups")
+                act("+ Create app group")
+                act("Group name", name)
+                act("Search apps", "YouTube")
+                act("YouTube")
+                act("Save app group")
+                val group = plan(state()).groups.single { it.name == name && initial.groups.none { old -> old.id == it.id } }
+                expect(group.packages == setOf("com.google.android.youtube"))
+                act("Add time slot for $name")
+                act("Study")
+                act("Fri")
+                act("Sat")
+                act("Save time slot (off)")
+                val saved = plan(state())
+                val slot = saved.windows.single { it.groupId == group.id }
+                expect(slot.startMinute == 960 && slot.endMinute == 1080 && !slot.allDay)
+                expect(slot.days == 47 && !slot.enabled && !slot.allowOnly && slot.scope == org.attentionstats.protection.BlockScope.APP)
+                expect(saved.windows.filter { it.id != slot.id } == initial.windows)
+                act("By time slots")
+                act("$name, off")
+                act("Back to schedules")
+                expect(plan(state()).windows.single { it.id == slot.id } == slot)
+                return "PASS: $checks preset editor and persistence checks; Study time, edited weekdays, saved off and cancelled activation verified; task-owned rules removed"
+            }
             open("settings")
             act("Settings")
             act("Graphite")
@@ -131,7 +159,7 @@ internal object ScheduleUiVerification {
             act(name)
             act("Short videos")
             capture("slot-editor")
-            act("Save time slot · off")
+            act("Save time slot (off)")
             var windows = plan(state()).windows.filter { it.groupId == group.id }
             expect(windows.size == 1 && windows.single().startMinute == 300 && windows.single().endMinute == 660 &&
                 windows.single().scope == org.attentionstats.protection.BlockScope.SHORT_VIDEOS && !windows.single().enabled)
@@ -139,7 +167,7 @@ internal object ScheduleUiVerification {
             act(name)
             act("Whole app")
             act("Always")
-            act("Save time slot · off")
+            act("Save time slot (off)")
             windows = plan(state()).windows.filter { it.groupId == group.id }
             expect(windows.size == 2 && windows.any { it.allDay && it.startMinute == 0 && it.endMinute == 0 } && windows.none { it.enabled })
             instrumentation.sendStatus(1, Bundle().apply { putString("stream", "Custom/selective and all-day/whole-app slots saved off") })
@@ -179,6 +207,7 @@ internal object ScheduleUiVerification {
                 owner.saveSchedules(ScheduleOwner.encode(next).toString(), latest.getString("revision").toLong(),
                     { success = true; done.countDown() }, { done.countDown() })
                 check(done.await(15, TimeUnit.SECONDS) && success) { "task rule cleanup failed" }
+                if (presets) check(plan(state()) == next) { "task rule cleanup did not round trip" }
             }
         }
     }

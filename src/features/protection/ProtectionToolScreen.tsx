@@ -10,6 +10,7 @@ import {
 import { AppIcon } from '../../ui/Charts';
 import {
   Body,
+  Button,
   Card,
   Divider,
   Segmented,
@@ -23,22 +24,29 @@ import { useReels } from '../sources';
 type BlockMode = 'off' | 'limit' | 'always';
 /** Native contract: count 1000 means "always block"; 1..999 is a daily limit. */
 const ALWAYS = 1000;
+const SUGGESTED_VIDEOS = 30;
+const SUGGESTED_MINUTES = 15;
 
-export type ProtectionTool = 'Breaks' | 'Blocks' | 'Counter';
+export type ProtectionTool =
+  'Breaks' | 'Blocks' | 'Counter' | 'Budget' | 'EntryPause';
 const titles: Record<ProtectionTool, string> = {
   Breaks: 'Mindful Breaks',
   Blocks: 'Short-video blocks',
   Counter: 'Live Counter',
+  Budget: 'Daily video budget',
+  EntryPause: 'Pause before opening',
 };
 
 export function ProtectionToolScreen({
   tool,
   onBack,
   onSchedules,
+  suggestedBreak = false,
 }: {
   tool: ProtectionTool;
   onBack: () => void;
   onSchedules: (packageName?: string) => void;
+  suggestedBreak?: boolean;
 }) {
   const diary = useDiary(1);
   const reels = useReels();
@@ -49,6 +57,8 @@ export function ProtectionToolScreen({
   const [count, setCount] = useState(30);
   const [minutes, setMinutes] = useState(15);
   const [seconds, setSeconds] = useState(3);
+  const [breakReview, setBreakReview] = useState<string>();
+  const [breakApplied, setBreakApplied] = useState(false);
   const [limits, setLimits] = useState<Partial<Record<ReelsSourceKey, number>>>(
     {},
   );
@@ -112,6 +122,66 @@ export function ProtectionToolScreen({
     >
       {tool === 'Breaks' && (
         <>
+          {suggestedBreak && (
+            <Card title="Suggestion from weekly reflection">
+              {breakApplied ? (
+                <Body>Mindful breaks are on at 30 videos or 15 minutes.</Body>
+              ) : snapshot?.reminderEnabled ? (
+                <Body>
+                  Mindful breaks are already on at your chosen settings.
+                </Body>
+              ) : (
+                <>
+                  <Body>
+                    Try a mindful break after {SUGGESTED_VIDEOS} videos or{' '}
+                    {SUGGESTED_MINUTES} minutes in a session.
+                  </Body>
+                  {breakReview ? (
+                    <>
+                      <Body>
+                        Apply turns mindful breaks on with these thresholds.
+                        Protection Lock approval applies if enabled.
+                      </Body>
+                      {diary.error && <Body>{diary.error}</Body>}
+                      <Button
+                        label="Apply suggested break"
+                        disabled={
+                          diary.busy || snapshot?.revision !== breakReview
+                        }
+                        onPress={async () => {
+                          if (
+                            await diary.configure(
+                              'reminder',
+                              true,
+                              SUGGESTED_VIDEOS,
+                              SUGGESTED_MINUTES,
+                              breakReview,
+                            )
+                          ) {
+                            setBreakReview(undefined);
+                            setBreakApplied(true);
+                          }
+                        }}
+                      />
+                      <Button
+                        label="Close review"
+                        variant="tonal"
+                        disabled={diary.busy}
+                        onPress={() => setBreakReview(undefined)}
+                      />
+                    </>
+                  ) : (
+                    <Button
+                      label="Review suggested break"
+                      variant="tonal"
+                      disabled={!snapshot || diary.busy}
+                      onPress={() => setBreakReview(snapshot?.revision)}
+                    />
+                  )}
+                </>
+              )}
+            </Card>
+          )}
           <Card
             title="When to offer a break"
             info="A gentle pause after the video count or minutes you choose; you can always keep watching. A run resets on lock or after five minutes away. After a break, the next run begins. If playback cannot be safely paused, a compact reminder keeps player controls available and skips the wait."
@@ -262,6 +332,11 @@ export function ProtectionToolScreen({
               onChange={value => reels.setOverlay(value)}
               disabled={!reels.snapshot}
             />
+            <Body muted>
+              For quick access, edit your phone’s Quick Settings panel and add
+              Live counter. The tile changes this display setting only; enabled
+              sources and Accessibility are still required to show the counter.
+            </Body>
             <ToggleRow
               icon="layers"
               title="Today’s total across all apps"

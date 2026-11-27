@@ -28,7 +28,7 @@ class WidgetGalleryActivity : ComponentActivity() {
             page.text(style.title, 21f)
             val frame = FrameLayout(this)
             val views = WidgetRenderer.views(this, WidgetConfiguration.defaults(style), WidgetData.example(), width, 230, interactive = false)
-            views.setTextViewText(com.attentionstats.R.id.widget_detail, "Example data · Attention Stats")
+            views.setTextViewText(com.attentionstats.R.id.widget_detail, "Example data")
             frame.addView(views.apply(this, frame), FrameLayout.LayoutParams((width * resources.displayMetrics.density).toInt(), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
             page.custom(frame, 230)
             page.button("Add ${style.title}", filled = true) {

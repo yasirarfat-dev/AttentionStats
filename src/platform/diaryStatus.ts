@@ -31,7 +31,7 @@ const app = z.strictObject({
 });
 const schema = z
   .strictObject({
-    contractVersion: z.union([z.literal(2), z.literal(3)]),
+    contractVersion: z.union([z.literal(2), z.literal(3), z.literal(4)]),
     revision: count,
     usageEnabled: z.boolean(),
     usageGranted: z.boolean(),
@@ -55,6 +55,15 @@ const schema = z
     breakSeconds: z.number().int().min(0).max(120),
     measurePlayback: z.boolean().default(false),
     countPhotos: z.boolean().default(true),
+    budget: z
+      .strictObject({
+        enabled: z.boolean(),
+        count: z.number().int().min(1).max(1000),
+        todayCount: count,
+        day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        available: z.boolean(),
+      })
+      .optional(),
     blockers: z
       .array(
         z.strictObject({
@@ -80,6 +89,7 @@ const schema = z
   })
   .refine(
     value =>
+      (value.contractVersion !== 4 || value.budget !== undefined) &&
       new Set(value.days.map(day => day.day)).size === value.days.length &&
       new Set(value.blockers.map(item => item.app)).size ===
         socialKeys.length &&

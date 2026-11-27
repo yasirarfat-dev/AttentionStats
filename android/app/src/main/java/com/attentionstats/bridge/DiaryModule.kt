@@ -1,8 +1,12 @@
 package com.attentionstats.bridge
 
+import android.app.DatePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.util.TypedValue
+import com.attentionstats.appearance.AppearanceOwner
+import com.attentionstats.localization.AppLanguage
 import com.attentionstats.reels.ReelsCoordinator
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -11,6 +15,13 @@ import com.facebook.react.module.annotations.ReactModule
 @ReactModule(name = DiaryModule.NAME)
 class DiaryModule(private val context: ReactApplicationContext) : NativeDiarySpec(context) {
     override fun getName() = NAME
+    override fun getAppLanguage(promise: Promise) {
+        promise.resolve(AppLanguage.read(context))
+    }
+    override fun setAppLanguage(language: String, promise: Promise) {
+        try { promise.resolve(AppLanguage.save(context, language)) }
+        catch (_: RuntimeException) { failure(promise, "LANGUAGE_UNSAVED") }
+    }
     override fun configureAppearance(document: String, promise: Promise) {
         try {
             val result = com.attentionstats.appearance.AppearanceOwner.configure(context, document)
@@ -35,20 +46,28 @@ class DiaryModule(private val context: ReactApplicationContext) : NativeDiarySpe
     private fun repaintWindow() {
         val activity = context.currentActivity ?: return
         activity.runOnUiThread {
-            runCatching {
-                val canvas = com.attentionstats.appearance.AppearanceOwner.palette(activity).canvas
-                activity.window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(canvas))
-                if (android.os.Build.VERSION.SDK_INT >= 30) {
-                    val flags = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                        android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                    activity.window.insetsController?.setSystemBarsAppearance(
-                        if (androidx.core.graphics.ColorUtils.calculateLuminance(canvas) < .179) 0 else flags, flags)
-                }
-            }
+            runCatching { AppearanceOwner.paintWindow(activity) }
         }
     }
     private val coordinator get() = ReelsCoordinator.get(context)
     private fun failure(promise: Promise, code: String) = promise.reject(code, "Diary operation unavailable; saved history preserved")
+    override fun getParentSummary(promise: Promise) =
+        coordinator.parentSummary({ promise.resolve(it) }, { failure(promise, it) })
+
+    override fun configureAccessibilityNote(enabled: Boolean, promise: Promise) =
+        coordinator.configureAccessibilityNote(enabled, { promise.resolve(true) }, { failure(promise, it) })
+
+    override fun getWeeklyReminder(promise: Promise) {
+        val reminder = com.attentionstats.diary.WeeklyReminder
+        promise.resolve(org.json.JSONObject().put("enabled", reminder.enabled(context))
+            .put("available", reminder.available(context)).toString())
+    }
+
+    override fun configureWeeklyReminder(enabled: Boolean, promise: Promise) {
+        try { promise.resolve(com.attentionstats.diary.WeeklyReminder.configure(context, enabled)) }
+        catch (_: RuntimeException) { failure(promise, "REMINDER_UNAVAILABLE") }
+    }
+
     override fun getSnapshot(days: Double, promise: Promise) {
         if (days !in listOf(1.0, 7.0, 30.0, 31.0)) { failure(promise, "INVALID_ARGUMENT"); return }
         coordinator.diarySnapshot(days.toInt(), { promise.resolve(com.attentionstats.diary.DiaryPresentationFixture.apply(it)) }, { failure(promise, it) })
@@ -75,7 +94,10 @@ class DiaryModule(private val context: ReactApplicationContext) : NativeDiarySpe
             val first = java.time.LocalDate.parse(minimum); val last = java.time.LocalDate.parse(maximum)
             require(!first.isAfter(last) && !date.isBefore(first) && !date.isAfter(last) && label.length <= 60)
             activity.runOnUiThread {
-                val dialog = android.app.DatePickerDialog(activity, { _, year, month, day ->
+                // The default calendar dialog theme can suppress the title supplied by Insights.
+                val theme = TypedValue()
+                activity.theme.resolveAttribute(android.R.attr.alertDialogTheme, theme, true)
+                val dialog = DatePickerDialog(activity, theme.resourceId, { _, year, month, day ->
                     promise.resolve(java.time.LocalDate.of(year, month + 1, day).toString())
                 }, date.year, date.monthValue - 1, date.dayOfMonth)
                 fun millis(day: java.time.LocalDate) = day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -86,7 +108,7 @@ class DiaryModule(private val context: ReactApplicationContext) : NativeDiarySpe
     }
     override fun configure(action: String, enabled: Boolean, count: Double, minutes: Double, expectedRevision: String, promise: Promise) {
         val revision = expectedRevision.toLongOrNull()
-        if (action !in (setOf("usage", "reminder", "onboarding", "ads", "break", "playback", "photos") + org.attentionstats.reels.ReelApp.entries.map { "block.${it.key}" }) || revision == null || revision < 0 ||
+        if (action !in (setOf("usage", "reminder", "onboarding", "ads", "break", "playback", "photos", "budget") + org.attentionstats.reels.ReelApp.entries.map { "block.${it.key}" }) || revision == null || revision < 0 ||
             !count.isFinite() || count % 1 != 0.0 || count !in (if (action == "break") 0.0 else 1.0)..1000.0 ||
             !minutes.isFinite() || minutes % 1 != 0.0 || minutes !in 1.0..240.0) {
             failure(promise, "INVALID_ARGUMENT"); return
@@ -136,6 +158,12 @@ class DiaryModule(private val context: ReactApplicationContext) : NativeDiarySpe
         val revision = expectedRevision.toLongOrNull()
         if (revision == null || revision < 0) { failure(promise, "INVALID_ARGUMENT"); return }
         coordinator.saveSchedules(document, revision,
+            { coordinator.scheduleSnapshot({ promise.resolve(it) }, { failure(promise, it) }) }, { failure(promise, it) })
+    }
+    override fun configureEntryPauses(document: String, expectedRevision: String, promise: Promise) {
+        val revision = expectedRevision.toLongOrNull()
+        if (revision == null || revision < 0 || document.length > 4096) { failure(promise, "INVALID_ARGUMENT"); return }
+        coordinator.configureEntryPauses(document, revision,
             { coordinator.scheduleSnapshot({ promise.resolve(it) }, { failure(promise, it) }) }, { failure(promise, it) })
     }
     override fun startFocusMode(packages: com.facebook.react.bridge.ReadableArray, minutes: Double, expectedRevision: String, allowOnly: Boolean, promise: Promise) {

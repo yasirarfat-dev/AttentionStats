@@ -1,13 +1,33 @@
+import { useEffect, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import { Text, View } from 'react-native';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { Icon } from '../../ui/Icon';
-import { Card } from '../../ui/Kit';
+import { StyleSheet } from 'react-native-unistyles';
+import { Card, Divider, Row } from '../../ui/Kit';
 import { duration } from '../../ui/format';
 import {
   distancePerspective,
-  PERSPECTIVE_ASSUMPTIONS,
   achievements,
+  SWIPE_CM,
+  WORDS_PER_MINUTE,
 } from './perspective';
+
+const explanation = [
+  {
+    title: 'Time on screen',
+    detail:
+      'Comparisons use recorded short-video time and example activity lengths. They estimate what could fit in that time.',
+  },
+  {
+    title: 'Reading',
+    detail: `Books and pages use roughly ${WORDS_PER_MINUTE} words per minute. Reading speed and editions vary.`,
+  },
+  {
+    title: 'Thumb travel',
+    detail: `Distance assumes one ${SWIPE_CM} cm swipe for each counted video. Actual gestures can vary.`,
+  },
+];
+
+const newVisitSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 export function PerspectiveCard({
   ms,
@@ -22,29 +42,52 @@ export function PerspectiveCard({
   title?: string;
   rangeLabel?: string;
 }) {
-  const { theme } = useUnistyles();
-  const times = achievements(ms, 4, seed);
+  const focused = useIsFocused();
+  const [visitSeed, setVisitSeed] = useState(newVisitSeed);
+  useEffect(() => {
+    // Pick the next set while the screen is hidden to avoid changing a visible card.
+    if (!focused) setVisitSeed(newVisitSeed);
+  }, [focused]);
+  const times = achievements(ms, 4, seed ^ visitSeed);
   const distance = distancePerspective(videos);
   if (!times.length && !distance) return null;
+  const rows = distance ? [...times, distance] : times;
   return (
-    <Card title={title} info={PERSPECTIVE_ASSUMPTIONS} scope={rangeLabel}>
+    <Card
+      title={title}
+      scope={rangeLabel}
+      padded={false}
+      info={
+        <View style={styles.explanation}>
+          {explanation.map(({ title: heading, detail }) => (
+            <View key={heading} style={styles.explanationItem}>
+              <Text accessibilityRole="header" style={styles.heading}>
+                {heading}
+              </Text>
+              <Text style={styles.detail}>{detail}</Text>
+            </View>
+          ))}
+        </View>
+      }
+    >
       {times.length > 0 && (
-        <Text textBreakStrategy="balanced" style={styles.lead}>
-          {duration(ms)} of short videos.{'\n'}In that time you could have:
+        <Text
+          textBreakStrategy="balanced"
+          style={[styles.detail, styles.intro]}
+        >
+          In {duration(ms)} of recorded short-video time, you could have…
         </Text>
       )}
       <View style={styles.rows}>
-        {[...times, ...(distance ? [distance] : [])].map(item => (
-          <View
-            key={item.key}
-            style={styles.row}
-            accessible
-            accessibilityLabel={item.accessibilityLabel}
-          >
-            <Icon name={item.icon} color={theme.accent} />
-            <Text textBreakStrategy="balanced" style={styles.text}>
-              {item.text}
-            </Text>
+        {rows.map((item, index) => (
+          <View key={item.key}>
+            {index > 0 && <Divider />}
+            <Row
+              icon={item.icon}
+              title={item.text}
+              detail={item.detail}
+              accessibilityLabel={item.accessibilityLabel}
+            />
           </View>
         ))}
       </View>
@@ -53,12 +96,13 @@ export function PerspectiveCard({
 }
 
 const styles = StyleSheet.create(theme => ({
-  lead: { color: theme.muted, fontSize: 14 },
-  rows: { gap: theme.spacing / 2 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: theme.spacing / 2,
+  explanation: { gap: 12, paddingVertical: 2 },
+  explanationItem: { gap: 3 },
+  heading: { color: theme.text, fontSize: 14, fontWeight: '700' },
+  detail: { color: theme.muted, fontSize: 14, lineHeight: 20 },
+  intro: { paddingHorizontal: 12, paddingTop: 2, paddingBottom: 8 },
+  rows: {
+    backgroundColor: theme.surfaceAlt,
+    borderRadius: Math.max(0, theme.corners - 6),
   },
-  text: { color: theme.text, fontSize: 16, flex: 1, flexShrink: 1 },
 }));

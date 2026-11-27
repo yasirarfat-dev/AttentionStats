@@ -6,6 +6,7 @@ import androidx.room3.PooledConnection
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import com.attentionstats.storage.HistoryStore
+import com.attentionstats.storage.LOCAL_ACCESSIBILITY_NOTE
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.ByteArrayInputStream
@@ -14,7 +15,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.StringReader
 
-/** Explicit schema-9 snapshot; stable fact IDs/origins survive replacement and re-export. */
+/** Schema-10 snapshot with schema-9 import; stable fact IDs/origins survive replacement and re-export. */
 internal object LogicalArchive {
     class LimitExceeded : IllegalArgumentException()
     val tables = listOf("SourceConfiguration", "LiveOverlayConfiguration", "ConsentRecord", "SurfaceEpisode",
@@ -47,18 +48,20 @@ internal object LogicalArchive {
         }
         val counts = JSONObject()
         var total = 0L
-        for (table in tables) usePrepared("SELECT COUNT(*) FROM `$table`") { statement ->
+        val coverageFilter = "WHERE id <> '$LOCAL_ACCESSIBILITY_NOTE' AND sourceId <> '$LOCAL_ACCESSIBILITY_NOTE'"
+        for (table in tables) usePrepared("SELECT COUNT(*) FROM `$table` ${if (table == "CoverageInterval") coverageFilter else ""}") { statement ->
             check(statement.step()); val count = statement.getLong(0)
             total = Math.addExact(total, count); if (total > MAX_ROWS) throw LimitExceeded()
             counts.put(table, count.toString())
         }
         val localOrigin = checkNotNull(history.database.data().metadata()).installationEpoch
-        record(1, JSONObject().put("format", "attention-stats-history").put("version", "2").put("schema", "9")
+        record(1, JSONObject().put("format", "attention-stats-history").put("version", "2").put("schema", "10")
             .put("createdAtMs", System.currentTimeMillis().toString()).put("entities", counts).put("rows", total.toString()))
         for (table in tables) {
             val columns = columns(this, table)
             val facts = table in factTables
-            val query = if (facts) "SELECT t.*, o.originId FROM `$table` t LEFT JOIN FactOrigin o ON o.tableName = '$table' AND o.recordId = t.id ORDER BY t.id"
+            val localFilter = if (table == "CoverageInterval") "WHERE t.id <> '$LOCAL_ACCESSIBILITY_NOTE' AND t.sourceId <> '$LOCAL_ACCESSIBILITY_NOTE'" else ""
+            val query = if (facts) "SELECT t.*, o.originId FROM `$table` t LEFT JOIN FactOrigin o ON o.tableName = '$table' AND o.recordId = t.id $localFilter ORDER BY t.id"
                 else "SELECT * FROM `$table` ORDER BY `${columns.first().name}`"
             usePrepared(query) { statement ->
                 while (statement.step()) {
@@ -98,7 +101,8 @@ internal object LogicalArchive {
             }
             val manifest = record(1)
             exact(manifest, setOf("format", "version", "schema", "createdAtMs", "entities", "rows"))
-            require(manifest.getString("format") == "attention-stats-history" && manifest.getString("version") == "2" && manifest.getString("schema") == "9")
+            require(manifest.getString("format") == "attention-stats-history" && manifest.getString("version") == "2" && manifest.getString("schema") in setOf("9", "10"))
+            val legacy = manifest.getString("schema") == "9"
             val expectedRows = decimal(manifest, "rows"); require(expectedRows in 0..MAX_ROWS)
             val createdAt = decimal(manifest, "createdAtMs"); require(createdAt >= 0)
             val counts = manifest.getJSONObject("entities"); exact(counts, tables.toSet())
@@ -111,11 +115,18 @@ internal object LogicalArchive {
                 require(index >= lastTable && index >= 0); lastTable = index
                 exact(row, if (table in factTables) setOf("table", "values", "originId") else setOf("table", "values"))
                 val values = row.getJSONObject("values"); val definition = columns.getValue(table)
-                exact(values, definition.map { it.name }.toSet())
+                val namesInSchema = definition.map { it.name }.toSet()
+                if (table == "CoverageInterval") require(values.getString("id") != LOCAL_ACCESSIBILITY_NOTE &&
+                    values.getString("sourceId") != LOCAL_ACCESSIBILITY_NOTE)
+                if (legacy && table == "DiaryConfiguration") {
+                    exact(values, namesInSchema - setOf("budgetEnabled", "budgetCount"))
+                    values.put("budgetEnabled", "0").put("budgetCount", "100")
+                } else exact(values, namesInSchema)
                 if (table in setOf("DiaryConfiguration", "LiveOverlayConfiguration", "ProtectionConfiguration")) require(values.getString("id") == "1")
                 val flags = setOf("enabled", "paused", "showIcons", "allAppsToday", "revisit", "usageEnabled", "grantLost", "reminderEnabled",
-                    "onboardingSeen", "includeRecognizedAds", "measurePlayback", "countPhotos", "qualifiedWatch", "observedCompletion")
+                    "onboardingSeen", "includeRecognizedAds", "measurePlayback", "countPhotos", "qualifiedWatch", "observedCompletion", "budgetEnabled")
                 definition.filter { it.name in flags }.forEach { require(decimal(values, it.name) in 0..1) }
+                if (table == "DiaryConfiguration") require(decimal(values, "budgetCount") in 1..1000)
                 if (table == "Exposure") {
                     require(values.getString("category") in setOf("reel", "photo", "post", "ad", "unclassified"))
                     require(values.getString("mediaKind") in setOf("video", "photo", "unknown"))

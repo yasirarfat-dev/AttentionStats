@@ -2,14 +2,17 @@ package com.attentionstats.appearance
 
 import android.app.Activity
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -20,6 +23,7 @@ import android.widget.TextView
 internal class NativePage(private val activity: Activity) {
     private val density = activity.resources.displayMetrics.density
     private fun dp(value: Int) = (value * density).toInt()
+    private fun gutter(width: Int) = (width - dp(716)).coerceAtLeast(0) / 2 + dp(18)
     private val bindings = mutableListOf<(NativePalette) -> Unit>()
     private val content = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
@@ -43,14 +47,19 @@ internal class NativePage(private val activity: Activity) {
                 val opened = keyboard > 0 && params != null && params.bottomMargin != keyboard
                 // Both bars pad the clipped scroll view, so content never shows through either of them.
                 root.setPadding(0, bars.top, 0, if (keyboard > 0) 0 else bars.bottom)
-                content.setPadding(dp(18) + bars.left, dp(16), dp(18) + bars.right, dp(32))
+                val side = gutter(root.width - bars.left - bars.right)
+                content.setPadding(side + bars.left, dp(16), side + bars.right, dp(32))
                 if (params != null && params.bottomMargin != keyboard) { params.bottomMargin = keyboard; root.layoutParams = params }
                 if (opened) root.post { root.post { revealFocused() } }
             } else {
                 root.setPadding(0, insets.systemWindowInsetTop, 0, insets.systemWindowInsetBottom)
-                content.setPadding(dp(18), dp(16), dp(18), dp(32))
+                val side = gutter(root.width)
+                content.setPadding(side, dp(16), side, dp(32))
             }
             insets
+        }
+        root.addOnLayoutChangeListener { view, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if (right - left != oldRight - oldLeft) view.requestApplyInsets()
         }
         activity.setContentView(root)
         refresh()
@@ -79,11 +88,18 @@ internal class NativePage(private val activity: Activity) {
             }
         }
         content.addView(link, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(2) })
-        bind { link.setTextColor(it.accent) }
+        bind {
+            link.setTextColor(it.accent)
+            link.background = feedback(it, shape(Color.TRANSPARENT, Color.TRANSPARENT))
+        }
     }
     private fun shape(fill: Int, border: Int, radius: Int = 24) = GradientDrawable().apply {
         cornerRadius = dp(radius).toFloat(); setColor(fill); setStroke(dp(1), border)
     }
+    private fun feedback(palette: NativePalette, background: GradientDrawable) = RippleDrawable(
+        ColorStateList.valueOf(androidx.core.graphics.ColorUtils.setAlphaComponent(palette.text, 32)),
+        background, shape(Color.WHITE, Color.WHITE, 24),
+    )
     private fun add(view: View, parent: LinearLayout = group ?: content, gap: Int = 12) {
         parent.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(gap) })
     }
@@ -104,7 +120,8 @@ internal class NativePage(private val activity: Activity) {
             group = null
             return TextView(activity).apply {
             breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE;
-                text = titleCase(value); textSize = 32f; typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                text = titleCase(value); textSize = 34f; letterSpacing = -.025f
+                typeface = Typeface.create("sans-serif", Typeface.BOLD)
                 if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
                 add(this, content, 22); bind { setTextColor(it.text) }
             }
@@ -113,7 +130,7 @@ internal class NativePage(private val activity: Activity) {
             group = null
             val heading = TextView(activity).apply {
             breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE;
-                text = titleCase(value); textSize = 13f; letterSpacing = .06f
+                text = titleCase(value); textSize = 13f; letterSpacing = .015f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setPadding(dp(4), dp(10), 0, dp(2))
                 if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
             }
@@ -139,15 +156,17 @@ internal class NativePage(private val activity: Activity) {
             }
         }
         add(button, ensureGroup())
-        bind { button.background = shape(if (filled) it.accentFill else it.accentSoft, it.border, 26); button.setTextColor(if (filled) it.onAccent else it.accent) }
+        bind {
+            button.background = feedback(it, shape(if (filled) it.accentFill else it.accentSoft, Color.TRANSPARENT, 28))
+            button.setTextColor(if (filled) it.onAccent else it.accent)
+        }
     }
     fun toggle(view: Switch) {
         view.text = titleCase(view.text.toString()); view.textSize = 16f; view.minHeight = dp(56); view.setPadding(0, dp(8), 0, dp(8))
         add(view, ensureGroup())
         bind {
             view.setTextColor(it.text)
-            view.trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(it.accentFill, it.track))
-            view.thumbTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(it.onAccent, it.muted))
+            styleSwitch(view, it)
         }
     }
     /** Card-owned help. Opening it never changes the underlying draft or preferences. */
@@ -192,12 +211,13 @@ internal class NativePage(private val activity: Activity) {
         val card = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(18), dp(20), dp(18))
             isClickable = true; isFocusable = true; isSelected = selected
-            contentDescription = "$title${if (selected) ". Selected" else ""}"
+            contentDescription = title
+            isSelected = selected
             setOnClickListener { action() }
         }
-        help(card, if (selected) "$title · Selected" else title, detail)
+        help(card, if (selected) "$title (selected)" else title, detail)
         add(card, content, 10)
-        bind { card.background = shape(if (selected) it.accentSoft else it.surface, if (selected) it.accent else it.border) }
+        bind { card.background = feedback(it, shape(if (selected) it.accentSoft else it.surface, if (selected) it.accent else it.border)) }
     }
     fun custom(view: View, heightDp: Int) {
         group = null
@@ -210,11 +230,28 @@ internal class NativePage(private val activity: Activity) {
     fun refresh() {
         val palette = AppearanceOwner.palette(activity)
         root.setBackgroundColor(palette.canvas)
-        activity.window.decorView.setBackgroundColor(palette.canvas)
-        if (Build.VERSION.SDK_INT >= 30) {
-            val flags = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            activity.window.insetsController?.setSystemBarsAppearance(if (androidx.core.graphics.ColorUtils.calculateLuminance(palette.canvas) < .179) 0 else flags, flags)
-        }
+        AppearanceOwner.paintWindow(activity, palette.canvas)
         bindings.forEach { it(palette) }
     }
+}
+
+internal fun styleSwitch(view: Switch, palette: NativePalette) {
+    val density = view.resources.displayMetrics.density
+    fun dp(value: Int) = (value * density).toInt()
+    fun capsule(width: Int, height: Int, fill: Int) = GradientDrawable().apply {
+        setSize(dp(width), dp(height))
+        cornerRadius = dp(height) / 2f
+        setColor(fill)
+    }
+    view.trackTintList = null
+    view.thumbTintList = null
+    view.switchMinWidth = dp(50)
+    view.splitTrack = false
+    view.trackDrawable = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_checked), capsule(50, 30, palette.accentFill))
+        addState(intArrayOf(), capsule(50, 30, palette.track))
+    }
+    view.thumbDrawable = InsetDrawable(capsule(24, 24, Color.WHITE).apply {
+        setStroke(dp(1).coerceAtLeast(1), palette.border)
+    }, dp(3))
 }

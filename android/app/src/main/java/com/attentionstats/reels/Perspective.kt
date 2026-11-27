@@ -96,6 +96,6 @@ internal object Perspective {
             else -> "over half the $dimension of ${landmark.phrase}"
         }
         val travelled = if (metres >= 1_000) "${quantity(metres / 1_000)} km" else "${quantity(metres)} m"
-        return Line(landmark.key, "$travelled of thumb scrolling · $comparison")
+        return Line(landmark.key, "$travelled of thumb scrolling today,\n$comparison")
     }
 }

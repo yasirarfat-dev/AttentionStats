@@ -39,6 +39,8 @@ internal class DiaryEngine(private val context: Context, private val installatio
     @Volatile var blockLimits: Map<ReelApp, Int> = emptyMap()
         private set
     val blockedApps: Set<ReelApp> get() = blockLimits.keys
+    @Volatile var budget = org.attentionstats.protection.DailyVideoBudget()
+        private set
     @Volatile var breakSeconds = 3
         private set
     @Volatile var includeRecognizedAds = true
@@ -55,6 +57,7 @@ internal class DiaryEngine(private val context: Context, private val installatio
         measurePlayback = config.measurePlayback
         countPhotos = config.countPhotos
         breakSeconds = config.breakSeconds
+        budget = org.attentionstats.protection.DailyVideoBudget(config.budgetEnabled, config.budgetCount)
     }
     val fence = AtomicLong()
     @Volatile var reminder: Reminder? = null
@@ -100,6 +103,10 @@ internal class DiaryEngine(private val context: Context, private val installatio
                         effectiveAtMs = now, queryThroughMs = now, grantLost = false)
                 }
                 "reminder" -> config.copy(reminderEnabled = enabled, reminderCount = count, reminderMinutes = minutes)
+                "budget" -> {
+                    org.attentionstats.protection.DailyVideoBudget(enabled, count)
+                    config.copy(budgetEnabled = enabled, budgetCount = count)
+                }
                 "onboarding" -> config.copy(onboardingSeen = true)
                 "ads" -> config.copy(includeRecognizedAds = enabled)
                 "playback", "photos" -> {
@@ -332,7 +339,15 @@ internal class DiaryEngine(private val context: Context, private val installatio
             rows.put(JSONObject().put("day", day.toString()).put("apps", apps).put("hours", hours)
                 .put("interventions", interventions))
         }
-        return JSONObject().put("contractVersion", 3).put("revision", config.revision.toString())
+        val todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val todayEnd = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val budgetTotal = ReelApp.entries.sumOf { source ->
+            dao.dayCategories(source.key, todayStart, todayEnd).filter {
+                val category = org.attentionstats.reels.PageCategory.byKey(it.category)
+                category.video || (category == org.attentionstats.reels.PageCategory.AD && config.includeRecognizedAds)
+            }.sumOf { it.count }
+        }
+        return JSONObject().put("contractVersion", 4).put("revision", config.revision.toString())
             .put("usageEnabled", config.usageEnabled).put("usageGranted", usageGranted())
             .put("batteryOptimized", !context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName))
             .put("backgroundRestricted", if (Build.VERSION.SDK_INT >= 28) context.getSystemService(ActivityManager::class.java).isBackgroundRestricted else JSONObject.NULL)
@@ -343,10 +358,27 @@ internal class DiaryEngine(private val context: Context, private val installatio
             .put("includeRecognizedAds", config.includeRecognizedAds)
             .put("breakSeconds", config.breakSeconds)
             .put("measurePlayback", config.measurePlayback).put("countPhotos", config.countPhotos)
+            .put("budget", JSONObject().put("enabled", config.budgetEnabled).put("count", config.budgetCount)
+                .put("todayCount", budgetTotal.toString()).put("day", today.toString())
+                .put("available", ReelApp.entries.any(blockingAvailable)))
             .put("blockers", JSONArray(ReelApp.entries.map { app -> JSONObject().put("app", app.key)
                 .put("enabled", app in blockedApps).put("dailyLimit", blockLimits[app] ?: 0)
                 .put("available", blockingAvailable(app)) }))
             .put("zone", zone.id).put("days", rows).toString()
+    }
+
+    suspend fun completedWeekSummary(history: HistoryStore): JSONObject {
+        val zone = ZoneId.systemDefault()
+        val today = java.time.LocalDate.now(zone)
+        val nextMonday = today.minusDays(today.dayOfWeek.value.toLong() - 1)
+        val start = nextMonday.minusWeeks(1)
+        val from = start.atStartOfDay(zone).toInstant().toEpochMilli()
+        val until = nextMonday.atStartOfDay(zone).toInstant().toEpochMilli()
+        val counts = history.database.data().videoTotals(from, until).associate { it.appId to it.count }
+        val videos = ReelApp.entries.sumOf { counts[it.key] ?: 0L }
+        return JSONObject().put("start", start.toString()).put("end", nextMonday.minusDays(1).toString())
+            .put("videos", videos.toString())
+            .put("sinceInstallation", installationTime() > from)
     }
 
     /** Fixed-size SQL aggregates plus one bounded date page; never materialize lifetime events. */

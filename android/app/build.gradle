@@ -9,6 +9,26 @@ def verifyPaletteTokens = tasks.register("verifyPaletteTokens", Exec) {
 }
 tasks.named("preBuild").configure { dependsOn(verifyPaletteTokens) }
 
+def localizationAssets = file("../../src/localization/assets")
+def languageReleaseFile = layout.projectDirectory.file("../../src/localization/release.json")
+def languageRelease = new groovy.json.JsonSlurper().parseText(
+    providers.fileContents(languageReleaseFile).asText.get()
+)
+def generateLocalization = tasks.register("generateLocalizationCatalogs", Exec) {
+    workingDir(rootProject.projectDir.parentFile)
+    commandLine("node", "tools/generate_localization.cjs")
+    inputs.dir(localizationAssets)
+    inputs.file("../../tools/generate_localization.cjs")
+    outputs.file("../../src/localization/generated/catalogs.ts")
+}
+tasks.named("preBuild").configure { dependsOn(generateLocalization) }
+tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
+    dependsOn(generateLocalization)
+    inputs.dir(localizationAssets)
+    inputs.file(languageReleaseFile)
+    inputs.file("../../tools/generate_localization.cjs")
+}
+
 kotlin {
     compilerOptions { allWarningsAsErrors.set(true) }
 }
@@ -76,11 +96,6 @@ react {
 }
 
 /**
- * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
- */
-def enableProguardInReleaseBuilds = false
-
-/**
  * The preferred build flavor of JavaScriptCore (JSC)
  *
  * For example, to use the international variant, you can use:
@@ -104,12 +119,14 @@ android {
         coreLibraryDesugaringEnabled true
     }
     sourceSets {
+        main.assets.srcDir(localizationAssets)
         androidTest.assets.srcDir('schemas')
         androidTest.java.srcDir('../../native/analytics-core/src/test/kotlin')
         androidTest.java.srcDir('../../native/reels-core/src/test/kotlin')
     }
     defaultConfig {
         applicationId "attention.stats"
+        buildConfigField "boolean", "ADDITIONAL_LANGUAGES_ENABLED", languageRelease.additionalLanguagesEnabled.toString()
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 11
@@ -144,7 +161,7 @@ android {
             if (System.getenv('ATTENTION_UPLOAD_KEYSTORE')) {
                 signingConfig signingConfigs.upload
             }
-            minifyEnabled enableProguardInReleaseBuilds
+            minifyEnabled true
             // Native symbol tables travel inside the bundle so Play can symbolicate native crashes.
             ndk { debugSymbolLevel 'SYMBOL_TABLE' }
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

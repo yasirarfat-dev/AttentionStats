@@ -38,7 +38,7 @@ internal object HistoricalMigrationVerification {
             "com.attentionstats.storage.AttentionDatabase/$version.json").bufferedReader().use {
             JSONObject(it.readText()).getJSONObject("database")
         }
-        val current = schema(9).getJSONArray("entities").objects().associateBy { it.getString("tableName") }
+        val current = schema(10).getJSONArray("entities").objects().associateBy { it.getString("tableName") }
         suspend fun rows(store: HistoryStore, table: String, columns: List<String>): List<List<String?>> =
             store.database.withReadTransaction {
                 usePrepared("SELECT ${columns.joinToString(",") { "`$it`" }} FROM `$table` ORDER BY ${columns.indices.joinToString(",") { (it + 1).toString() }}") { query ->
@@ -56,14 +56,14 @@ internal object HistoricalMigrationVerification {
             var fresh = HistoryStore.open(freshContext, freshAlias).also { stores.add(it) }
             val defaults = checkNotNull(fresh.database.data().diary())
             expect(!defaults.countPhotos && !defaults.measurePlayback && !defaults.usageEnabled &&
-                !defaults.reminderEnabled && defaults.breakSeconds == 3, "fresh choices and timing defaults")
+                !defaults.reminderEnabled && !defaults.budgetEnabled && defaults.budgetCount == 100 && defaults.breakSeconds == 3, "fresh choices and timing defaults")
             expect(fresh.database.data().configurations().all { !it.enabled }, "fresh sources disabled")
             val freshCommitted = snapshot(fresh)
             fresh.close(); stores.remove(fresh)
             fresh = HistoryStore.open(freshContext, freshAlias).also { stores.add(it) }
             expect(snapshot(fresh) == freshCommitted, "fresh every-table reopen")
             fresh.close(); stores.remove(fresh)
-            for (version in 1..9) {
+            for (version in 1..10) {
                 val folder = File(root, "v$version").also { check(it.mkdir()) }
                 val context = object : ContextWrapper(target) { override fun getNoBackupFilesDir() = folder }
                 val alias = "attentionstats.historical-migrations.${UUID.randomUUID()}".also { aliases.add(it) }
@@ -116,7 +116,8 @@ internal object HistoricalMigrationVerification {
                                             "observedZoneId" -> "Asia/Dhaka"
                                             "observedOffsetSeconds" -> 21600
                                             "enabled", "usageEnabled", "measurePlayback", "reminderEnabled",
-                                            "showIcons", "allAppsToday", "includeRecognizedAds", "countPhotos" -> 0
+                                            "showIcons", "allAppsToday", "includeRecognizedAds", "countPhotos", "budgetEnabled" -> 0
+                                            "budgetCount" -> 75
                                             "paused", "grantLost", "onboardingSeen" -> 1
                                             "category" -> if (index == 0) "reel" else "photo"
                                             "surface" -> "viewer"
@@ -178,6 +179,7 @@ internal object HistoricalMigrationVerification {
                 expect(diary.breakSeconds == (if (version < 4) 3 else if (version < 6) 10 else 7), "v$version break choice/default")
                 expect(data.configurations().all { !it.enabled && it.paused }, "v$version source choices retained")
                 expect(data.blockers().all { !it.enabled }, "v$version blockers remain disabled")
+                expect(!diary.budgetEnabled && diary.budgetCount == (if (version < 10) 100 else 75), "v$version budget choice/default")
                 expect(data.metadata()?.generation == keys.generation && data.metadata()?.installationEpoch == keys.installationEpoch, "v$version key identity")
                 val committed = snapshot(store)
                 store.close(); stores.remove(store)
@@ -185,7 +187,7 @@ internal object HistoricalMigrationVerification {
                 expect(snapshot(store) == committed, "v$version every-table reopen")
                 store.close(); stores.remove(store)
             }
-            "PASS: $checks isolated historical migration checks; populated versions 1..9 to production schema 9 and fresh defaults; original columns, added defaults, queries, keys and every-table reopen; no real history changes"
+            "PASS: $checks isolated historical migration checks; populated versions 1..10 to development schema 10 and fresh defaults; original columns, added defaults, queries, keys and every-table reopen; no real history changes"
         } finally {
             stores.asReversed().forEach { it.close() }
             aliases.forEach { if (keystore.containsAlias(it)) keystore.deleteEntry(it) }

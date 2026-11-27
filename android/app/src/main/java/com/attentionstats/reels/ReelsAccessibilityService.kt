@@ -22,6 +22,10 @@ import android.view.accessibility.AccessibilityEvent
 import com.attentionstats.MainActivity
 import com.attentionstats.autoscroll.AutoScrollSession
 import com.attentionstats.detection.SnapshotReader
+import com.attentionstats.localization.AppLanguage
+import com.attentionstats.localization.BudgetCoverCopy
+import com.attentionstats.localization.OpeningPauseCopy
+import org.attentionstats.protection.EntryPauseGate
 import org.attentionstats.detection.AdapterFrame
 import org.attentionstats.detection.AdapterRegistry
 import org.attentionstats.detection.LayoutBounds
@@ -84,7 +88,8 @@ class ReelsAccessibilityService : AccessibilityService() {
     @Volatile private var foregroundPackage: String? = null
     private var interventionApp: ReelApp? = null
     private var interventionReceipt: org.attentionstats.protection.InterventionOutcome? = null
-    @Volatile private var block: ReelsCoordinator.BlockDecision? = null
+    private data class PendingBlock(val decision: ReelsCoordinator.BlockDecision, val budgetCopy: BudgetCoverCopy?)
+    @Volatile private var block: PendingBlock? = null
     private var blockActedAt = 0L
     private var blockRetried = false
     private var focusRequest: AudioFocusRequest? = null
@@ -96,11 +101,22 @@ class ReelsAccessibilityService : AccessibilityService() {
     @Volatile private var scheduledPackage: String? = null
     private var scheduleOverlay: InterventionOverlay? = null
     private var scheduleOverlayPackage: String? = null
+    private val entryGate = EntryPauseGate()
+    private data class PendingEntry(val waiting: EntryPauseGate.Waiting, val copy: OpeningPauseCopy?)
+    @Volatile private var pendingEntry: PendingEntry? = null
+    private var entryOverlay: InterventionOverlay? = null
+    private var entryOverlayDeadline: Long? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF -> { scheduledPackage = null; coordinator.resetUnlockSession(); outside(true) }
+                Intent.ACTION_SCREEN_OFF -> {
+                    scheduledPackage = null
+                    pendingEntry = null
+                    entryGate.clear()
+                    coordinator.resetUnlockSession()
+                    outside(true)
+                }
                 Intent.ACTION_USER_PRESENT -> schedule(0)
             }
         }
@@ -123,6 +139,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         coordinator.acquisitionStatus = "read_failed"
         foregroundPackage = null
         scheduledPackage = null
+        pendingEntry = null
         outside(false, transient = true)
         1_000L
     }
@@ -134,7 +151,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         com.attentionstats.protection.ProtectionLock.approvalListener = { approving ->
             if (!destroyed) { renderOverlays(); if (!approving) schedule(0) }
         }
-        coordinator.serviceConnected = true
+        coordinator.accessibilityConnectionChanged(true)
         coordinator.addListener(listener)
         val filter = IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -153,7 +170,7 @@ class ReelsAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || destroyed) return
         val foreground = event.packageName?.toString() ?: return
-        if (foreground in coordinator.schedules.targets()) schedule(60)
+        if (foreground in coordinator.schedules.targets() || coordinator.schedules.plan.entryPauses.any { it.packageName == foreground }) schedule(60)
         val app = ReelApp.byPackage(foreground) ?: return
         if (!coordinator.allowed(app)) { if (coordinator.pausedSource(app)) schedule(300); return }
         when (event.eventType) {
@@ -203,18 +220,32 @@ class ReelsAccessibilityService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastScan < 180) return 180 - (now - lastScan)
         lastScan = now
-        if (!interactive()) { coordinator.acquisitionStatus = "not_interactive"; foregroundPackage = null; scheduledPackage = null; outside(true); return null }
-        val root = providerRoot() ?: run { coordinator.acquisitionStatus = "no_active_root"; foregroundPackage = null; scheduledPackage = null; outside(false, transient = true); return 1_000L }
+        if (!interactive()) { coordinator.acquisitionStatus = "not_interactive"; foregroundPackage = null; scheduledPackage = null; pendingEntry = null; entryGate.clear(); outside(true); return null }
+        val root = providerRoot() ?: run { coordinator.acquisitionStatus = "no_active_root"; foregroundPackage = null; scheduledPackage = null; pendingEntry = null; outside(false, transient = true); return 1_000L }
         try {
             val foreground = root.packageName?.toString()
             foregroundPackage = foreground
             coordinator.acquisitionStatus = "root_obtained"
             // Whole-app schedules read package ownership only. No labels/nodes of arbitrary apps.
             val targeted = foreground != null && foreground in coordinator.schedules.targets()
+            val entryChoices = coordinator.schedules.plan.entryPauses.associate { it.packageName to it.seconds }
+            val application = if (entryChoices.isEmpty()) null else
+                windows.firstOrNull { it.id == root.windowId && it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }?.let { foreground }
+            val entry = entryGate.observe(application, now, entryChoices)
             scheduledPackage = foreground?.takeIf { coordinator.schedules.decision(it, now).isNotEmpty() }
+            pendingEntry = entry?.takeIf { scheduledPackage == null && coordinator.grantEnabled() }?.let { waiting ->
+                val current = pendingEntry
+                if (current != null && current.waiting.packageName == waiting.packageName &&
+                    current.waiting.deadline == waiting.deadline && current.waiting.seconds == waiting.seconds) current
+                else PendingEntry(waiting, AppLanguage.openingPauseCopy(this))
+            }
             if (scheduledPackage != null) {
                 outside(true)
                 main.post { AutoScrollSession.suspendActions("app_schedule"); renderOverlays() }
+                return 500L
+            }
+            if (pendingEntry != null) {
+                outside(true)
                 return 500L
             }
             visitHudVisibility.foreground(foreground)
@@ -230,7 +261,7 @@ class ReelsAccessibilityService : AccessibilityService() {
             if (app == null || !coordinator.allowed(app)) {
                 // System UI (notification shade, volume) is not a departure.
                 outside(foreground != "com.android.systemui")
-                return if (targeted || foreground == "com.android.systemui") 1_000L else null
+                return if (targeted || foreground in entryChoices || foreground == "com.android.systemui") 1_000L else null
             }
             if (currentApp != null && currentApp != app) outside(true)
             if (currentApp != app) coordinator.pauseDiarySurface()
@@ -257,7 +288,15 @@ class ReelsAccessibilityService : AccessibilityService() {
             lastFrame = frame
 
             val decision = coordinator.blockDecision(app, frame, foreground.orEmpty())
-            block = decision
+            val previousBlock = block
+            block = when {
+                decision == null -> null
+                previousBlock?.decision == decision -> previousBlock
+                decision.kind != "budget" -> PendingBlock(decision, null)
+                previousBlock?.decision?.kind == "budget" && previousBlock.decision.app == app ->
+                    PendingBlock(decision, previousBlock.budgetCopy)
+                else -> PendingBlock(decision, AppLanguage.budgetCoverCopy(this))
+            }
             val counted = if (decision != null || breakCoversPlayer) frame.copy(surface = Surface.EXCLUDED) else frame
             val item = ItemFrame(now, counted.surface, counted.route, counted.identity, counted.keys, counted.category,
                 scrollSequence.getOrPut(app) { AtomicLong() }.get(), sameSlot, counted.slotKey)
@@ -268,7 +307,7 @@ class ReelsAccessibilityService : AccessibilityService() {
             coordinator.observe(app, counted, item, snapshot.windowId, capturedEpoch)
             // Time slots retain their cover and immediate allowance inside the chosen viewer.
             // Navigating Back here races the renderer and removes the schedule explanation.
-            if (decision != null && decision.kind != "schedule") main.post { enforceBlock(decision) }
+            if (decision != null && decision.kind !in setOf("schedule", "budget")) main.post { enforceBlock(decision) }
             feedAutoScroll(app, frame, snapshot.windowId, capturedEpoch, now)
             main.post { renderOverlays() }
             if (com.attentionstats.BuildConfig.DEBUG) onPlaybackAcquisitionDiagnostic?.invoke(this,
@@ -314,14 +353,65 @@ class ReelsAccessibilityService : AccessibilityService() {
 
     private fun renderOverlays() {
         if (destroyed) return
-        if (com.attentionstats.protection.ProtectionLock.approving) { removeSchedule(); removeIntervention(); removeHud(); return }
+        if (com.attentionstats.protection.ProtectionLock.approving) { removeSchedule(); removeEntry(); removeIntervention(); removeHud(); return }
         renderSchedule()
         // Watchdog: while any cover is up, keep re-checking the screen even if no app sends events,
         // so a cover that is no longer wanted can never linger until the screen is locked.
-        if (scheduleOverlay != null) { removeIntervention(); removeHud(); schedule(1_500); return }
+        if (scheduleOverlay != null) { removeEntry(); removeIntervention(); removeHud(); schedule(1_500); return }
+        renderEntry()
+        if (entryOverlay != null) { removeIntervention(); removeHud(); schedule(500); return }
         renderIntervention()
         renderHud()
         if (intervention != null) schedule(1_500)
+    }
+
+    private fun renderEntry() {
+        val pending = pendingEntry?.takeIf { request ->
+            val waiting = request.waiting
+            interactive() && coordinator.grantEnabled() && foregroundPackage == waiting.packageName &&
+                coordinator.schedules.plan.entryPauses.any { choice -> choice.packageName == waiting.packageName && choice.seconds == waiting.seconds }
+        }
+        if (pending != null && entryOverlayDeadline == pending.waiting.deadline && entryOverlay != null) return
+        removeEntry()
+        if (pending == null) return
+        val entry = pending.waiting
+        val app = ReelApp.byPackage(entry.packageName) ?: return
+        val remaining = (entry.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0)
+        val copy = pending.copy
+        val view = InterventionOverlay(this, InterventionOverlay.Mode.ENTRY, copy?.title ?: "Take a breath",
+            copy?.detail?.replace("{app}", app.displayName) ?: "A short pause before opening ${app.displayName}.",
+            ((remaining + 999) / 1000).toInt(), copy?.home ?: "Go home", copy?.proceed ?: "Open anyway",
+            {
+                pendingEntry = null
+                removeEntry()
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                schedule(0)
+            },
+            {
+                if (pendingEntry?.waiting?.deadline == entry.deadline && interactive() &&
+                    coordinator.grantEnabled() && foregroundPackage == entry.packageName &&
+                    entryGate.continueVisit(entry.packageName, SystemClock.elapsedRealtime())) {
+                    pendingEntry = null
+                    removeEntry()
+                }
+                schedule(0)
+            }, openingCopy = copy)
+        val params = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
+        fitBetweenBars(params)
+        try {
+            getSystemService(WindowManager::class.java).addView(view, params)
+            entryOverlay = view
+            entryOverlayDeadline = entry.deadline
+        } catch (_: RuntimeException) { view.finish() }
+    }
+
+    private fun removeEntry() {
+        val view = entryOverlay ?: return
+        view.finish()
+        try { getSystemService(WindowManager::class.java).removeView(view) } catch (_: RuntimeException) { }
+        entryOverlay = null
+        entryOverlayDeadline = null
     }
 
     private fun renderSchedule() {
@@ -356,12 +446,13 @@ class ReelsAccessibilityService : AccessibilityService() {
 
     private fun renderIntervention() {
         val app = currentApp
-        val decision = block
+        val pending = block
+        val decision = pending?.decision
         val reminder = coordinator.reminder
         val wanted: String? = when {
             app == null || !app.owns(foregroundPackage) || !interactive() -> null
             decision != null && decision.app == app -> decision.kind
-            interventionKind != null && interventionKind !in setOf("break", "schedule") && interventionApp == app -> interventionKind // Stay until chosen.
+            interventionKind != null && interventionKind !in setOf("break", "schedule", "budget") && interventionApp == app -> interventionKind // Stay until chosen.
             !breakDismissPending && reminder != null && reminder.app == app && displayEligible -> "break"
             !breakDismissPending && reminder != null && lastFrame == null && interventionKind == "break" && interventionApp == app -> "break"
             else -> null
@@ -378,11 +469,12 @@ class ReelsAccessibilityService : AccessibilityService() {
         AutoScrollSession.suspendActions("intervention")
         val session = coordinator.liveOverlay?.visit ?: reminder?.count?.toLong() ?: 0
         val minutes = ((reminder?.durationMs ?: 0) / 60_000).toInt()
+        val budgetCopy = pending?.budgetCopy.takeIf { wanted == "budget" }
         val view = when (wanted) {
             "break" -> InterventionOverlay(this, InterventionOverlay.Mode.BREAK, "Time for something real?",
                 buildString {
                     append("$session short videos")
-                    if (minutes > 0) append(" · $minutes min")
+                    if (minutes > 0) append(" and $minutes min of video time")
                     append(" since you unlocked.")
                     if (compactBreak) append("\nPause the video when you're ready for a quiet moment.")
                 }, coordinator.breakSeconds, "I'm done for now", "Keep watching",
@@ -390,20 +482,25 @@ class ReelsAccessibilityService : AccessibilityService() {
                 { dismissBreak("continued") }, compact = compactBreak,
                 stats = InterventionOverlay.Stats(session, coordinator.liveOverlay?.today ?: 0, minutes))
             else -> InterventionOverlay(this, InterventionOverlay.Mode.BLOCK,
-                if (wanted == "limit") "Daily limit reached" else if (wanted == "schedule") "Short videos are on a pause" else "${current.observationLabel} are off",
+                if (wanted == "budget") budgetCopy?.title ?: "Daily video budget reached"
+                else if (wanted == "limit") "Daily limit reached" else if (wanted == "schedule") "Short videos are on a pause" else "${current.observationLabel} are off",
                 if (wanted == "schedule") "A time slot you chose is active. Everything else in ${current.displayName} still works."
+                else if (wanted == "budget") budgetCopy?.let {
+                    it.detail.replace("{count}", java.text.NumberFormat.getIntegerInstance(it.locale).format(checkNotNull(decision).limit))
+                } ?: "You chose ${decision?.limit} short videos a day across all supported sources.\nEverything else in this app still works."
                 else if (wanted == "limit") "You chose ${decision?.limit} short videos a day on ${current.displayName}.\n" +
                     "Everything else in the app still works." else
                     "You chose to turn them off.\nEverything else in ${current.displayName} still works.",
-                coordinator.breakSeconds, "Okay", "Allow more time",
+                coordinator.breakSeconds, budgetCopy?.okay ?: "Okay", "Allow more time",
                 {
                     decide("left"); blockActedAt = 0; removeIntervention()
-                    if (wanted == "schedule") performGlobalAction(GLOBAL_ACTION_BACK)
+                    if (wanted == "schedule" || wanted == "budget") performGlobalAction(GLOBAL_ACTION_BACK)
                 },
                 {},
                 stats = InterventionOverlay.Stats(coordinator.liveOverlay?.visit ?: 0, coordinator.liveOverlay?.today ?: 0, 0),
                 onChoice = { decide("left"); blockActedAt = 0; removeIntervention(); performGlobalAction(GLOBAL_ACTION_HOME) },
-                onAllow = { minutes -> coordinator.allowFor(current, minutes) { decide("allowed"); removeIntervention(); schedule(0) } })
+                onAllow = { minutes -> coordinator.allowFor(current, minutes) { decide("allowed"); removeIntervention(); schedule(0) } },
+                budgetCopy = budgetCopy)
         }
         // Not focusable: system Back/Home/Recents always reach Android, so the screen never traps anyone.
         val params = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
@@ -812,6 +909,7 @@ class ReelsAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         removeSchedule()
+        removeEntry()
         destroyed = true
         removeIntervention()
         removeHud()
@@ -823,7 +921,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         AutoScrollSession.clear()
         sampling.close()
         main.removeCallbacksAndMessages(null)
-        coordinator.serviceConnected = false
+        coordinator.accessibilityConnectionChanged(false)
         coordinator.removeListener(listener)
         super.onDestroy()
     }

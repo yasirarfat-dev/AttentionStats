@@ -2,6 +2,12 @@ import type { TurboModule } from 'react-native';
 import { TurboModuleRegistry } from 'react-native';
 
 export interface Spec extends TurboModule {
+  getAppLanguage(): Promise<string>;
+  setAppLanguage(language: string): Promise<boolean>;
+  getParentSummary(): Promise<string>;
+  configureAccessibilityNote(enabled: boolean): Promise<boolean>;
+  getWeeklyReminder(): Promise<string>;
+  configureWeeklyReminder(enabled: boolean): Promise<boolean>;
   getSnapshot(days: number): Promise<string>;
   getHistoryPage(endDay: string): Promise<string>;
   getHistoryRange(
@@ -33,6 +39,10 @@ export interface Spec extends TurboModule {
   openAppSchedule(packageName: string): Promise<boolean>;
   getAppSchedules(): Promise<string>;
   saveAppSchedules(document: string, expectedRevision: string): Promise<string>;
+  configureEntryPauses(
+    document: string,
+    expectedRevision: string,
+  ): Promise<string>;
   startFocus(
     packages: string[],
     minutes: number,

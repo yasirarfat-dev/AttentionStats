@@ -6,13 +6,10 @@ import {
   type NavigatorScreenParams,
 } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { AccessibilityInfo, AppState, StatusBar, View } from 'react-native';
+import { AppState, StatusBar, View } from 'react-native';
 import { clearHistoryCache, warmHistory } from '../features/diary';
 import { useEffect, useState } from 'react';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import NativeDiary from '../platform/specs/NativeDiary';
 import { parseDiarySnapshot } from '../platform/diaryStatus';
 import { TodayScreen } from '../features/today';
@@ -24,11 +21,19 @@ import {
 import { SettingsScreen } from '../features/settings';
 import { WelcomeScreen } from '../features/onboarding';
 import { NavIcon, type NavSymbol } from '../ui/NavIcon';
-import { applyAppearance, useAppearance } from '../ui/theme';
+import { applyAppearance, DEFAULT_ACCENT } from '../ui/theme';
+import { MotionProvider, useMotion } from '../ui/Motion';
 import { loadAppearance } from '../platform/appearance';
 import { luminance } from '../ui/customPalette';
 import { useUnistyles } from 'react-native-unistyles';
 import { ResponsiveTabBar } from './ResponsiveTabBar';
+import { LanguageContext, useLanguage } from '../localization/LanguageContext';
+import {
+  languages,
+  messages,
+  readLanguage,
+  type AppLanguage,
+} from '../localization/catalog';
 
 type Tabs = {
   Today: undefined;
@@ -52,6 +57,8 @@ const linking: LinkingOptions<Tabs> = {
           Breaks: 'breaks',
           Blocks: 'blocks',
           Counter: 'counter',
+          Budget: 'budget',
+          EntryPause: 'entry-pause',
         },
       },
       Settings: { path: 'settings', alias: ['convenience', 'reels'] },
@@ -66,6 +73,14 @@ const icons: Record<keyof Tabs, NavSymbol> = {
 };
 
 function MainTabs({ onWelcome }: { onWelcome: () => void }) {
+  const { language } = useLanguage();
+  const copy = messages(language);
+  const labels: Record<keyof Tabs, string> = {
+    Today: copy.today,
+    Insights: copy.insights,
+    Protect: copy.protect,
+    Settings: copy.settings,
+  };
   useEffect(() => {
     void warmHistory();
     const listener = AppState.addEventListener('change', state => {
@@ -76,18 +91,7 @@ function MainTabs({ onWelcome }: { onWelcome: () => void }) {
     });
     return () => listener.remove();
   }, []);
-  const insets = useSafeAreaInsets();
-  const { theme: colors } = useUnistyles();
-  const appearance = useAppearance();
-  const [reduceMotion, setReduceMotion] = useState(true);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
-    const listener = AccessibilityInfo.addEventListener(
-      'reduceMotionChanged',
-      setReduceMotion,
-    );
-    return () => listener.remove();
-  }, []);
+  const motion = useMotion();
   return (
     <Tab.Navigator
       tabBar={props => <ResponsiveTabBar {...props} />}
@@ -95,17 +99,9 @@ function MainTabs({ onWelcome }: { onWelcome: () => void }) {
       backBehavior="history"
       screenOptions={({ route }) => ({
         headerShown: false,
-        animation: appearance.motion && !reduceMotion ? 'fade' : 'none',
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 66 + insets.bottom,
-          paddingBottom: insets.bottom + 6,
-          paddingTop: 8,
-        },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+        title: labels[route.name],
+        tabBarAccessibilityLabel: labels[route.name],
+        animation: motion ? 'fade' : 'none',
         tabBarIcon: ({ color, size }) => (
           <NavIcon name={icons[route.name]} color={color} size={size} />
         ),
@@ -136,7 +132,19 @@ function MainTabs({ onWelcome }: { onWelcome: () => void }) {
           />
         )}
       </Tab.Screen>
-      <Tab.Screen name="Insights" component={InsightsScreen} />
+      <Tab.Screen name="Insights">
+        {({ navigation }) => (
+          <InsightsScreen
+            onBreaks={() =>
+              navigation.navigate('Protect', {
+                screen: 'Breaks',
+                params: { suggestedBreak: true },
+                initial: false,
+              })
+            }
+          />
+        )}
+      </Tab.Screen>
       <Tab.Screen name="Protect" component={ProtectionNavigator} />
       <Tab.Screen name="Settings">
         {() => <SettingsScreen onWelcome={onWelcome} />}
@@ -146,11 +154,37 @@ function MainTabs({ onWelcome }: { onWelcome: () => void }) {
 }
 
 export default function App() {
+  const [language, setLanguage] = useState<AppLanguage | null>(
+    languages.length === 1 ? 'en' : null,
+  );
   const [welcome, setWelcome] = useState<boolean | null>(null);
   const [appearanceLoaded, setAppearanceLoaded] = useState(false);
   useEffect(() => {
+    if (languages.length === 1) return;
+    let current = true;
+    async function loadLanguage() {
+      let saved: AppLanguage = 'en';
+      try {
+        if (NativeDiary)
+          saved = readLanguage(await NativeDiary.getAppLanguage());
+      } catch {
+        // Keep the app available if the device-local preference cannot be read.
+      }
+      if (current) setLanguage(saved);
+    }
+    void loadLanguage();
+    return () => {
+      current = false;
+    };
+  }, []);
+  async function chooseLanguage(next: AppLanguage) {
+    if (!(await NativeDiary?.setAppLanguage(next)))
+      throw new Error('App language was not saved');
+    setLanguage(next);
+  }
+  useEffect(() => {
     let active = true;
-    loadAppearance()
+    loadAppearance(DEFAULT_ACCENT)
       .then(value => {
         if (active) applyAppearance(value);
       })
@@ -182,30 +216,36 @@ export default function App() {
   const dark = luminance(colors.canvas) < 0.179;
   const base = dark ? DarkTheme : DefaultTheme;
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
-      <NavigationContainer
-        linking={linking}
-        theme={{
-          ...base,
-          colors: {
-            ...base.colors,
-            background: colors.canvas,
-            card: colors.surface,
-            text: colors.text,
-            primary: colors.accent,
-            border: colors.border,
-          },
-        }}
-      >
-        {welcome === null || !appearanceLoaded ? (
-          <View style={{ flex: 1, backgroundColor: colors.canvas }} />
-        ) : welcome ? (
-          <WelcomeScreen onDone={() => setWelcome(false)} />
-        ) : (
-          <MainTabs onWelcome={() => setWelcome(true)} />
-        )}
-      </NavigationContainer>
-    </SafeAreaProvider>
+    <LanguageContext.Provider
+      value={{ language: language ?? 'en', chooseLanguage }}
+    >
+      <SafeAreaProvider>
+        <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
+        <NavigationContainer
+          linking={linking}
+          theme={{
+            ...base,
+            colors: {
+              ...base.colors,
+              background: colors.canvas,
+              card: colors.surface,
+              text: colors.text,
+              primary: colors.accent,
+              border: colors.border,
+            },
+          }}
+        >
+          <MotionProvider>
+            {welcome === null || !appearanceLoaded || language === null ? (
+              <View style={{ flex: 1, backgroundColor: colors.canvas }} />
+            ) : welcome ? (
+              <WelcomeScreen onDone={() => setWelcome(false)} />
+            ) : (
+              <MainTabs onWelcome={() => setWelcome(true)} />
+            )}
+          </MotionProvider>
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </LanguageContext.Provider>
   );
 }

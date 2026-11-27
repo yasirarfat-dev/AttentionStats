@@ -191,34 +191,34 @@ internal object HistoryNavigationVerification {
             awaitReady { has("${date(today.minusDays(89))} – ${date(today.minusDays(60))}") }
             seekClick("By day", up = false)
             phase = "calendar-cancel"
-            seekClick("Choose Day · ${date(today.minusDays(60))}")
+            seekClick("Choose Day (${date(today.minusDays(60))})")
             // Calendar-mode DatePickerDialog does not render setTitle on every Android build.
             awaitReady { visit { it.className == "android.widget.DatePicker" } && has("Cancel") && has("OK") }
             expect(click("Cancel"))
-            awaitReady { has("Choose Day · ${date(today.minusDays(60))}") }
+            awaitReady { has("Choose Day (${date(today.minusDays(60))})") }
             phase = "calendar-selection"
             val originalDay = today.minusDays(60)
             val chosenDay = originalDay.plusDays(if (originalDay.dayOfMonth > 1) -1 else 1)
-            seekClick("Choose Day · ${date(originalDay)}")
+            seekClick("Choose Day (${date(originalDay)})")
             awaitReady { visit { it.className == "android.widget.DatePicker" } && has("OK") }
             expect(click(chosenDay.dayOfMonth.toString()))
             expect(click("OK"))
-            awaitReady { has("Choose Day · ${date(chosenDay)}") }
+            awaitReady { has("Choose Day (${date(chosenDay)})") }
             capture("calendar-selection")
             seekClick(if (chosenDay.isBefore(originalDay)) "Next day" else "Previous day")
-            awaitReady { visit { matches(it, "Choose Day · ${date(originalDay)}") } }
-            seekVisible("Choose Day · ${date(originalDay)}", up = false)
+            awaitReady { visit { matches(it, "Choose Day (${date(originalDay)})") } }
+            seekVisible("Choose Day (${date(originalDay)})", up = false)
             // Cross the lower edge of the currently loaded page through the actual day controls.
             phase = "day-boundary"
             repeat(30) { offset ->
                 seekClick("Previous day")
                 // The selected-date control is above the day-navigation buttons.
-                awaitReady { visit { matches(it, "Choose Day · ${date(today.minusDays(61L + offset))}") } }
+                awaitReady { visit { matches(it, "Choose Day (${date(today.minusDays(61L + offset))})") } }
             }
-            seekVisible("Choose Day · ${date(today.minusDays(90))}", up = false)
+            seekVisible("Choose Day (${date(today.minusDays(90))})", up = false)
             seekClick("Next day")
-            awaitReady { visit { matches(it, "Choose Day · ${date(today.minusDays(89))}") } }
-            seekVisible("Choose Day · ${date(today.minusDays(89))}", up = false)
+            awaitReady { visit { matches(it, "Choose Day (${date(today.minusDays(89))})") } }
+            seekVisible("Choose Day (${date(today.minusDays(89))})", up = false)
             capture("cross-page")
             phase = "month-return"
             seekClick("Month", up = false)

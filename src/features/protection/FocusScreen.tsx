@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { useLanguage } from '../../localization/LanguageContext';
+import { messages } from '../../localization/catalog';
 import {
   Body,
   Button,
@@ -27,6 +29,8 @@ export function FocusScreen({
   onSchedules: () => void;
   quickStart?: QuickFocusRequest;
 }) {
+  const { language } = useLanguage();
+  const copy = messages(language);
   const schedules = useSchedules();
   const { snapshot, apps, busy, error, refresh } = schedules;
   const focused = useIsFocused();
@@ -86,10 +90,19 @@ export function FocusScreen({
 
   return (
     <Screen
-      title="Focus session"
-      subtitle="A little space for what you choose"
-      back={{ label: 'Back to Protect', onPress: onBack }}
+      title={copy.focusSessionTitle}
+      subtitle={copy.focusSessionSubtitle}
+      back={{
+        label: copy.backToProtect,
+        destination: copy.protect,
+        onPress: onBack,
+      }}
     >
+      <Body muted>
+        Add Focus session in your phone’s Quick Settings editor to open this
+        page quickly. Review apps and duration before starting; an active
+        session stays in place until you end it or its timer finishes.
+      </Body>
       {shortcutNotice && <Body muted>{shortcutNotice}</Body>}
       {error && (
         <Card tone="warn">
@@ -111,23 +124,25 @@ export function FocusScreen({
         <>
           <Card
             tone="soft"
-            title="Active focus"
-            info="The selected app rule lasts until this session ends. You can end early or allow a short visit (5, 10 or 15 minutes) from the cover. Ending focus leaves other schedules and video limits unchanged. Closing this screen does not end the session."
+            title={copy.focusActiveHeading}
+            info={copy.focusSessionRules}
           >
             <FocusClock
               remainingMs={active.remainingMs}
               durationMs={active.durationMs}
             />
-            <Body>{active.allowOnly ? 'Allow only' : 'Block apps'}</Body>
+            <Body>
+              {active.allowOnly ? copy.focusAllowOnly : copy.focusBlockApps}
+            </Body>
             <AppIdentityList packages={active.packages} apps={apps} />
             <Body muted>
               {snapshot.accessibility
-                ? 'Accessibility is connected. Blocking is best effort.'
-                : 'Blocking is unavailable while Accessibility is disconnected. The timer continues.'}
+                ? copy.focusServiceConnected
+                : copy.focusServiceDisconnected}
             </Body>
           </Card>
           <Button
-            label={busy ? 'Ending…' : 'End focus now'}
+            label={busy ? copy.focusEnding : copy.focusEndNow}
             disabled={busy}
             onPress={() => void schedules.focus(null)}
           />
@@ -189,7 +204,7 @@ export function FocusScreen({
               if (value === 'slots') onSchedules();
             }}
           />
-          <Explanation title="Focus session">
+          <Explanation title={copy.focusSessionTitle}>
             Choose app groups or individual apps, then review before starting.
             Selected apps are frozen for this session; later group edits do not
             change it. End whenever you need. Block apps targets the selected

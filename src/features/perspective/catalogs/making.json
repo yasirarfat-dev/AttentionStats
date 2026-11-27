@@ -1,0 +1,270 @@
+[
+  {
+    "id": "drawing",
+    "topics": [
+      "a houseplant",
+      "a doorway",
+      "a pair of shoes",
+      "a teacup",
+      "a street corner",
+      "a desk lamp",
+      "a chair",
+      "a bicycle",
+      "a tree",
+      "a folded jacket"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "traced an outline of {topic}",
+        "many": "traced {count} outlines of {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "made a gesture sketch of {topic}",
+        "many": "made {count} gesture sketches of {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "blocked in the main shapes of {topic} on a sketch",
+        "many": "blocked in the main shapes of {topic} on {count} sketches"
+      },
+      {
+        "minutes": 5,
+        "one": "tried a contour drawing of {topic}",
+        "many": "tried {count} contour drawings of {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "sketched {topic} from a new angle",
+        "many": "sketched {topic} from {count} angles"
+      },
+      {
+        "minutes": 8,
+        "one": "shaded a study of {topic}",
+        "many": "shaded {count} studies of {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "made a monochrome study of {topic}",
+        "many": "made {count} monochrome studies of {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "explored a color palette for a drawing of {topic}",
+        "many": "explored {count} color palettes for a drawing of {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "worked through a perspective sketch of {topic}",
+        "many": "worked through {count} perspective sketches of {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "finished a small sketch of {topic}",
+        "many": "finished {count} small sketches of {topic}"
+      }
+    ]
+  },
+  {
+    "id": "photography",
+    "topics": [
+      "window light",
+      "street signs",
+      "reflections",
+      "clouds",
+      "doorways",
+      "shadows",
+      "leaves",
+      "brickwork",
+      "stairs",
+      "everyday objects"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "framed a test photo of {topic}",
+        "many": "framed {count} test photos of {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "made a close-up study of {topic}",
+        "many": "made {count} close-up studies of {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "tried a new angle for a photo of {topic}",
+        "many": "tried {count} new angles for photos of {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "compared a light and dark exposure of {topic}",
+        "many": "compared {count} pairs of exposures of {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "edited the crop on a photo of {topic}",
+        "many": "edited the crops on {count} photos of {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "made a black-and-white edit of {topic}",
+        "many": "made {count} black-and-white edits of {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "planned a short photo series on {topic}",
+        "many": "planned {count} short photo series on {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "sorted a group of photos of {topic}",
+        "many": "sorted {count} groups of photos of {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "curated a set of photos of {topic}",
+        "many": "curated {count} sets of photos of {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "completed a photo exercise around {topic}",
+        "many": "completed {count} photo exercises around {topic}"
+      }
+    ]
+  },
+  {
+    "id": "creative-writing",
+    "topics": [
+      "a short story",
+      "a poem",
+      "a family sketch",
+      "a travel piece",
+      "a letter to your future self",
+      "a nature essay",
+      "a childhood memory",
+      "a neighborhood profile",
+      "a personal essay",
+      "a fictional scene"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "jotted down an image for {topic}",
+        "many": "jotted down {count} images for {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "drafted a title for {topic}",
+        "many": "drafted {count} titles for {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "tried an opening line for {topic}",
+        "many": "tried {count} opening lines for {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "made a sensory note for {topic}",
+        "many": "made {count} sensory notes for {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "outlined a possible ending for {topic}",
+        "many": "outlined {count} possible endings for {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "read a draft of {topic} aloud",
+        "many": "read {count} drafts of {topic} aloud"
+      },
+      {
+        "minutes": 10,
+        "one": "written a rough passage for {topic}",
+        "many": "written {count} rough passages for {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "revised a passage from {topic}",
+        "many": "revised {count} passages from {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "freewritten a draft for {topic}",
+        "many": "freewritten {count} drafts for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "done a focused edit of {topic}",
+        "many": "done {count} focused edits of {topic}"
+      }
+    ]
+  },
+  {
+    "id": "music",
+    "topics": [
+      "piano",
+      "guitar",
+      "ukulele",
+      "violin",
+      "cello",
+      "flute",
+      "clarinet",
+      "trumpet",
+      "saxophone",
+      "harmonica"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "warmed up slowly on the {topic}",
+        "many": "done {count} short warm-ups on the {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "rehearsed a short phrase on the {topic}",
+        "many": "rehearsed {count} short phrases on the {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "played a rhythm exercise on the {topic}",
+        "many": "played {count} rhythm exercises on the {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "worked through a scale on the {topic}",
+        "many": "worked through {count} scales on the {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "practised a difficult transition on the {topic}",
+        "many": "practised {count} difficult transitions on the {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "recorded a short take on the {topic}",
+        "many": "recorded {count} short takes on the {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "worked through a sight-reading drill on the {topic}",
+        "many": "worked through {count} sight-reading drills on the {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "improvised a short phrase study on the {topic}",
+        "many": "improvised {count} short phrase studies on the {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "polished a passage on the {topic}",
+        "many": "polished {count} passages on the {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "done a focused practice block on the {topic}",
+        "many": "done {count} focused practice blocks on the {topic}"
+      }
+    ]
+  }
+]

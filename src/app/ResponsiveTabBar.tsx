@@ -1,93 +1,121 @@
 import { CommonActions } from '@react-navigation/native';
-import {
-  BottomTabBar,
-  type BottomTabBarProps,
-} from '@react-navigation/bottom-tabs';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { useUnistyles } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-/** Keep full tab names at large text sizes without reducing system scaling. */
+/** An inset tab bar that reflows when the available width cannot fit four labels. */
 export function ResponsiveTabBar(props: BottomTabBarProps) {
   const { width, fontScale } = useWindowDimensions();
-  const { theme } = useUnistyles();
-  if ((width - props.insets.left - props.insets.right) / fontScale >= 300)
-    return <BottomTabBar {...props} />;
-
   const { state, descriptors, navigation, insets } = props;
+  const { theme } = useUnistyles();
+  const barWidth = Math.max(
+    0,
+    Math.min(560, width - insets.left - insets.right - 24),
+  );
+  const wrap = barWidth / fontScale < 295;
   return (
     <View
-      style={{
-        backgroundColor: theme.surface,
-        borderTopColor: theme.border,
-        borderTopWidth: 1,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
-        paddingBottom: insets.bottom + 6,
-        paddingTop: 6,
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-      }}
+      style={[
+        styles.safe,
+        {
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+          paddingBottom: Math.max(insets.bottom, 8),
+        },
+      ]}
     >
-      {state.routes.map((route, index) => {
-        const focused = index === state.index;
-        const descriptor = descriptors[route.key];
-        if (!descriptor) return null;
-        const { options } = descriptor;
-        const color = focused ? theme.accent : theme.muted;
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityLabel={options.tabBarAccessibilityLabel ?? route.name}
-            accessibilityState={{ selected: focused }}
-            testID={options.tabBarButtonTestID}
-            onPress={() => {
-              const event = navigation.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-                data: {
-                  behavior: {
-                    scrollToTop:
-                      focused &&
-                      options.tabBarRepeatedPressBehavior?.scrollToTop !==
-                        false,
-                    popToTop:
-                      focused &&
-                      options.tabBarRepeatedPressBehavior?.popToTop !== false,
+      <View style={[styles.bar, { width: barWidth }]}>
+        {state.routes.map((route, index) => {
+          const focused = index === state.index;
+          const descriptor = descriptors[route.key];
+          if (!descriptor) return null;
+          const { options } = descriptor;
+          const color = focused ? theme.accent : theme.muted;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityLabel={
+                options.tabBarAccessibilityLabel ?? options.title ?? route.name
+              }
+              accessibilityState={{ selected: focused }}
+              testID={options.tabBarButtonTestID}
+              onPress={() => {
+                const event = navigation.emit({
+                  type: 'tabPress',
+                  target: route.key,
+                  canPreventDefault: true,
+                  data: {
+                    behavior: {
+                      scrollToTop:
+                        focused &&
+                        options.tabBarRepeatedPressBehavior?.scrollToTop !==
+                          false,
+                      popToTop:
+                        focused &&
+                        options.tabBarRepeatedPressBehavior?.popToTop !== false,
+                    },
                   },
-                },
-              });
-              if (!focused && !event.defaultPrevented)
-                navigation.dispatch({
-                  ...CommonActions.navigate(route.name, route.params),
-                  target: state.key,
                 });
-            }}
-            onLongPress={() =>
-              navigation.emit({ type: 'tabLongPress', target: route.key })
-            }
-            style={({ pressed }) => ({
-              width: '50%',
-              minHeight: 48,
-              paddingHorizontal: 8,
-              paddingVertical: 8,
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 4,
-              opacity: pressed ? 0.65 : 1,
-            })}
-          >
-            {options.tabBarIcon?.({ focused, color, size: 24 })}
-            <Text
-              textBreakStrategy="balanced"
-              style={{ color, fontSize: 12, fontWeight: '700' }}
+                if (!focused && !event.defaultPrevented)
+                  navigation.dispatch({
+                    ...CommonActions.navigate(route.name, route.params),
+                    target: state.key,
+                  });
+              }}
+              onLongPress={() =>
+                navigation.emit({ type: 'tabLongPress', target: route.key })
+              }
+              style={({ pressed }) => [
+                styles.tab,
+                wrap && styles.tabWide,
+                focused && styles.selected,
+                pressed && styles.pressed,
+              ]}
             >
-              {route.name}
-            </Text>
-          </Pressable>
-        );
-      })}
+              {options.tabBarIcon?.({ focused, color, size: 24 })}
+              <Text
+                textBreakStrategy="balanced"
+                style={[
+                  styles.label,
+                  { color },
+                  focused && styles.labelSelected,
+                ]}
+              >
+                {options.title ?? route.name}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create(theme => ({
+  safe: { backgroundColor: theme.canvas, paddingTop: 4, alignItems: 'center' },
+  bar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    backgroundColor: theme.raised,
+    borderColor: theme.border,
+    borderWidth: 1,
+    borderRadius: 30,
+    padding: 4,
+  },
+  tab: {
+    width: '25%',
+    minHeight: 54,
+    paddingHorizontal: 4,
+    paddingVertical: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 24,
+    gap: 2,
+  },
+  tabWide: { width: '50%' },
+  selected: { backgroundColor: theme.accentSoft },
+  pressed: { opacity: 0.65 },
+  label: { fontSize: 11, fontWeight: '500', textAlign: 'center' },
+  labelSelected: { fontWeight: '700' },
+}));

@@ -1,6 +1,6 @@
 # Features
 
-What the app does in 1.1.0 and the rules it follows. For how counting works see [DETECTION](DETECTION.md); for verification status see [STATUS](STATUS.md).
+What the app does in 1.1.0 and the rules it follows, with explicitly marked development additions. For how counting works see [DETECTION](DETECTION.md); for verification status see [STATUS](STATUS.md).
 
 ## Design principles
 
@@ -17,14 +17,14 @@ Four tabs (ADR-083): **Today**, **Insights**, **Protect**, **Settings**. New fea
 ## Today
 
 - **Hero:** This session (encounters since unlock), On screen (video time), Breaks; then Reels apps, Screen time and App launches for the day.
-- **Per source:** encounters, video time, photos and ads per supported app, and app time (marked "(incomplete)" while Usage Access lags behind).
+- **Per source** shows encounters, video time, photos, ads and observed opens when available. Compact icons identify the metrics. App time is marked “(incomplete)” while Usage Access lags behind.
 - **Apps:** screen time and opens for every app when Usage Access is on.
 - **Quick Actions** (top-right menu): Focus Now, Breaks, Blocks, Schedules.
 - A banner shows when the accessibility service is disconnected, with a button to reconnect.
 
 ## Perspective
 
-Today and Insights include a **Perspective** card (ADR-115) that turns short-video time into measurable real-life achievements: a named book read in that time (by its length at 250 words a minute) or pages read, kilometres walked (with steps), kilometres cycled, 5 km runs, workouts, language lessons, course hours, meditation and instrument practice, plus thumb travel compared with landmarks (11 cm per counted video). The first line is always reading; the others rotate daily. Assumptions are listed behind the card's information button; these are possibilities, not measurements.
+Today and Insights include a **Perspective** card (ADR-115, ADR-143). The first line is a reading estimate, followed by comparisons drawn from learning, making, movement, home activities, connection and exploration. Six JSON collections provide 2,400 themed activity comparisons, alongside examples such as walking distance, runs and lessons. Visiting either tab draws a new set for the displayed day or date range. The thumb travel row shows the distance above its analogy. The information button explains how recorded short-video time, reading pace and swipe distance shape the estimates.
 
 ## Insights
 
@@ -32,6 +32,8 @@ Today and Insights include a **Perspective** card (ADR-115) that turns short-vid
 - **Explore a Day:** one grouped view of a selected date (encounters, video time, app time, opens, breaks, hourly encounters); All Time uses a calendar picker.
 - **Explore an App:** searchable per-app history with daily rows and sorting.
 - Ranges are prewarmed in memory; nothing is cached to disk. Dates use DD/MM/YYYY.
+
+Expand **Weekly reflection** in Insights to see the last completed Monday–Sunday's recorded video encounters and surface time. The same card shows the previous week's recorded video count and comparison when available, with leading sources and peak media hours grouped below, including ties. Calendar availability does not prove collection coverage. Missing time remains unknown. **Review mindful breaks** opens settings. If breaks are off, a separate review offers to apply a break after 30 videos or 15 minutes, using the existing parent approval when enabled (ADR-130). Reflection runs only when expanded (ADR-126, ADR-145). The opt-in at the bottom of the card can show a private Sunday-evening notification that opens Insights (ADR-131).
 
 ## Live counter
 
@@ -41,6 +43,8 @@ An optional floating button drawn by the accessibility service over supported sh
 - Tap to expand local statistics; drag anywhere; hide for this visit. Hiding never pauses counting.
 - Numbers change with a short vertical page animation (instant with reduced motion).
 - It disappears on unknown, private, typing, locked or foreign screens.
+
+Development addition (ADR-126): add **Live counter** when editing Android’s Quick Settings panel to change the display preference. The tile does not enable counting or protection, grant consent or turn on Accessibility. Its on state means the display preference is on; a supported enabled source and connected service are still required. Phone unlock is required when using it from the lock screen.
 
 ## Mindful breaks
 
@@ -61,6 +65,14 @@ An optional floating button drawn by the accessibility service over supported sh
 | Covers | A full-screen cover explains which rule applies and offers "Open Attention Stats" and one "− Allow 5 min +" control: minus, plus or a sideways swipe change the minutes (5, 10 or 15) and tapping allows them (ADR-122). Covers fit any screen height without scrolling. Android Settings, Home, keyboards, the dialer and system UI are never covered |
 
 Whole-app rules check only which app is in the foreground, never its screen content. Short-video rules apply only on recognised players; an unknown screen releases them rather than blocking the whole app. Overlapping rules show one cover with all reasons.
+
+Development addition (ADR-125): new time slots offer **Bedtime** (10 PM–7 AM daily, ending the next day), **Study** (4–6 PM weekdays), and **Work** (9 AM–5 PM weekdays). Tapping a preset fills only days and times; choose apps and the rule separately, edit anything, then save off and enable through the existing review. Presets do not change existing slots or activate protection.
+
+Development additions (ADR-127): **Protect → Daily video budget** offers one optional daily encounter limit across supported sources, initially off. Photos are excluded; the ad-count choice still applies. Editing stays in a draft until Review and Save, with parent approval when configured. Today shows recorded progress and explains collection gaps. At the limit, existing short-video block and temporary-visit controls apply; other app screens remain available. The total resets at local midnight, not when a visit is allowed. **Focus session** can be added to Android Quick Settings; it opens the existing review or active-session page after unlock and changes no rule by itself.
+
+**Pause before opening** (ADR-128) lets you review selected supported apps and a 1–30 second pause for each. The cover offers Go home immediately and Open anyway after the timer. It checks foreground app ownership and keeps no opening history. Counting consent is separate, and continuing leaves other protection rules in effect.
+
+**Parent summary** (ADR-129) opens from Protect with Protection Lock approval and shows recorded video encounters from the last completed week. A separate choice records the most recent Accessibility disconnection the app observed on this phone. Android lifecycle events can cause disconnections, and some disconnections are missed. Today and Insights remain available.
 
 ## Protection Lock
 
@@ -86,14 +98,19 @@ Optional parental lock (ADR-111, ADR-113, ADR-117, ADR-120, ADR-121), under **Pr
 
 ## Settings
 
+The next release uses English for app copy (ADR-144). Android system screens follow the device language. Counting support depends on the language and version of each source app.
+
 | Group | Contents |
 |---|---|
 | Counting | Per-app sources (each asks for consent), Pause all counting, Count ads as videos |
 | Permissions | Accessibility (with connection state), Usage Access, battery guidance (opens Android's app settings; never changes them) |
 | Display & experience | Live counter content and icons, photo encounters, legacy playback switch (disable only), auto-scroll, built-in auto-scroll guidance, Skip Ads, home-screen widgets |
-| Data & privacy | Backup & restore, Erase history (three confirmations; turns automatic backup off), privacy policy, source code, open-source licenses (offline: every bundled component, its license text and NOTICE) |
-| Appearance | Templates (Light/Dark/System; Graphite, Blue, Teal, Violet accents) and Customization (full-spectrum text, background and accent colours with hex/RGB; card corners, spacing, statistic size); gentle animations |
+| Data & privacy | Permission activity, Backup & restore, Erase history (three confirmations; turns automatic backup off), privacy policy |
+| Appearance | System follows the device by default. Light uses white and Dark uses black, with Blue as the default accent and Graphite, Teal and Violet available. Customization includes text, background and accent colours with hex/RGB, plus card corners, spacing and statistic size. Inset tabs reflow at large text sizes. Navigation, sheets and button motion follow the app and Android motion settings. |
 | Help & feedback | Report a problem (email or GitHub issue draft with phone model and app versions only), Suggest an idea (the app's listing on VibeCodedProjects (vibedprojects.com), a GitHub issue or email; nothing attached), share, rate, welcome tour |
+| About | App version, creator and publisher, source code, and offline open-source licenses for bundled components |
+
+**Permission activity** opens Android's privacy settings. The Privacy Dashboard on Android 12 and later shows which apps used permissions and when, with durations where Android reports them. The guide also explains how to tap Android's live camera and microphone indicator. Android controls the history and indicator (ADR-146).
 
 Templates (theme mode and accent presets) apply as soon as they are tapped; custom colours and layout are previewed and saved explicitly. Choosing a theme mode clears custom text/background colours; accent choices stay (ADR-104, ADR-119).
 

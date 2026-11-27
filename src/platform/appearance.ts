@@ -22,9 +22,15 @@ const schema = z.strictObject({
   numberSize: z.number().int().min(24).max(40).default(30),
 });
 export type AppearancePreference = Zod.infer<typeof schema>;
-export async function loadAppearance(): Promise<AppearancePreference> {
+export async function loadAppearance(
+  defaultAccent: AppearancePreference['accent'],
+): Promise<AppearancePreference> {
   if (!NativeDiary)
-    return schema.parse({ mode: 'system', accent: 'graphite', motion: true });
+    return schema.parse({
+      mode: 'system',
+      accent: defaultAccent,
+      motion: true,
+    });
   return schema.parse(JSON.parse(await NativeDiary.getAppearance()));
 }
 export async function saveAppearance(

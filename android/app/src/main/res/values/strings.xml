@@ -1,7 +1,17 @@
 <resources>
+    <string name="focus_tile_label">Focus session</string>
+    <string name="focus_tile_description">Open focus to review apps and duration, or view your active session. Opening does not start or end focus.</string>
+    <string name="focus_tile_review">Review in app</string>
     <string name="app_name">Attention Stats</string>
+    <string name="counter_tile_label">Live counter</string>
+    <string name="counter_tile_on">Display on</string>
+    <string name="counter_tile_off">Display off</string>
+    <string name="counter_tile_enabled">Live counter display on. Tap to hide. Counting and protection are separate.</string>
+    <string name="counter_tile_hidden">Live counter display off. Tap to show in enabled supported sources.</string>
+    <string name="counter_tile_unavailable">Live counter setting unavailable. Open Attention Stats to review.</string>
+    <string name="counter_tile_retry">Open app to review</string>
     <string name="reels_accessibility_label">Attention Stats: Digital Wellbeing &amp; BrainRot Shield</string>
-    <string name="reels_accessibility_description">Attention Stats records estimated video and photo encounters in your enabled Instagram, Facebook, YouTube, TikTok and Snapchat sources. An encounter is not a watch. Optional numeric playback measurement records advancing player time, 3-second watches and observed completions only where supported.\n\nFor these enabled sources only, screen layout and labels are read in memory, fingerprinted and discarded. Captions, authors, messages, typed input, screenshots, audio and video are never saved. Other apps are not read for content. Optional app schedules check only the foreground package of apps you selected.\n\nOnly when you choose them, the service shows counters, break screens or app-schedule covers, pauses the video just before a break screen with one tap on a visible Pause button, or on TikTok and YouTube one tap on the video confirmed by stopped progress (never Play), presses Back to leave a blocked short-video player, or swipes for auto-scroll. System navigation and recovery remain available.\n\nHistory stays encrypted locally. Android-managed backup is on unless you turn it off and may copy a logical history file to your device backup account. Manual export transfers a file only to a destination you choose; that provider may upload it. No developer server, account or telemetry. Pause, change your choices or delete local history in Attention Stats.</string>
+    <string name="reels_accessibility_description">Attention Stats records estimated video and photo encounters in your enabled Instagram, Facebook, YouTube, TikTok and Snapchat sources. An encounter is not a watch. Optional numeric playback measurement records advancing player time, 3-second watches and observed completions only where supported.\n\nFor these enabled sources only, screen layout and labels are read in memory, fingerprinted and discarded. Captions, authors, messages, typed input, screenshots, audio and video are never saved. Other apps are not read for content. Optional app schedules and pauses before opening check only the foreground package. Opening pauses are separate from counting and save no opening history. With separate parent consent, the app can keep the latest Accessibility disconnection it observes. Android lifecycle can cause one, and some disconnections are missed. This note stays on this phone.\n\nOnly when you choose them, the service shows counters, break screens or app-schedule covers, pauses the video just before a break screen with one tap on a visible Pause button, or on TikTok and YouTube one tap on the video confirmed by stopped progress (never Play), presses Back to leave a short-video player blocked by a limit you chose for one source or your daily video budget across sources, or swipes for auto-scroll. System navigation and recovery remain available.\n\nHistory stays encrypted locally. Android-managed backup is on unless you turn it off and may copy a logical history file to your device backup account. Manual export transfers a file only to a destination you choose; that provider may upload it. No developer server, account or telemetry. Pause, change your choices or delete local history in Attention Stats.</string>
     <string name="widget_title">Today Overview</string>
     <string name="widget_empty">Open Attention Stats to start</string>
     <string name="widget_description">Adaptive styles, charts and the stats you choose</string>
@@ -29,7 +39,7 @@
     <string name="widget_preview_12am_6am_12pm_6pm">&quot;12AM              6AM              12PM              6PM&quot;</string>
     <string name="widget_preview_4h_0m">4h 0m</string>
     <string name="widget_preview_recorded_screen_time">Recorded Screen Time</string>
-    <string name="widget_preview_reels_apps_1h_30m_whole_app_time">&quot;Reels Apps  1h 30m · Whole-App Time&quot;</string>
+    <string name="widget_preview_reels_apps_1h_30m_whole_app_time">1h 30m in Reels apps</string>
     <string name="widget_preview_128">128</string>
     <string name="widget_preview_short_videos">Short Videos</string>
     <string name="widget_preview_12">12</string>

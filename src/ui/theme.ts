@@ -14,6 +14,7 @@ export type Appearance = {
   spacing: number;
   numberSize: number;
 };
+export const DEFAULT_ACCENT = tokens.defaultAccent as Appearance['accent'];
 /** Preference-led palettes; no promise of a psychological or medical effect. */
 const base = tokens.base;
 export type AppTheme = typeof base.light & {
@@ -38,8 +39,8 @@ function palette(
   };
 }
 export const themes = {
-  light: palette('light', 'graphite'),
-  dark: palette('dark', 'graphite'),
+  light: palette('light', DEFAULT_ACCENT),
+  dark: palette('dark', DEFAULT_ACCENT),
 };
 type AppThemes = typeof themes;
 declare module 'react-native-unistyles' {
@@ -48,7 +49,7 @@ declare module 'react-native-unistyles' {
 StyleSheet.configure({ themes, settings: { adaptiveThemes: true } });
 let appearance: Appearance = {
   mode: 'system',
-  accent: 'graphite',
+  accent: DEFAULT_ACCENT,
   motion: true,
   customColor: '',
   foregroundColor: '',

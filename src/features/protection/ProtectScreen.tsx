@@ -9,16 +9,22 @@ import { Body, Button, Card, Divider, Row } from '../../ui/Kit';
 import { Screen } from '../../ui/Screen';
 import type { ProtectionTool } from './ProtectionToolScreen';
 import { useSchedules } from './useSchedules';
+import { useLanguage } from '../../localization/LanguageContext';
+import { messages } from '../../localization/catalog';
 
 export function ProtectScreen({
   onFocus,
   onSchedules,
   onTool,
+  onParentSummary,
 }: {
   onFocus: () => void;
   onSchedules: (view?: 'groups' | 'slots') => void;
   onTool: (tool: ProtectionTool) => void;
+  onParentSummary: () => void;
 }) {
+  const { language } = useLanguage();
+  const copy = messages(language);
   const { snapshot, refresh, focus, busy, error } = useSchedules(false);
   const focused = useIsFocused();
   useEffect(() => {
@@ -33,7 +39,7 @@ export function ProtectScreen({
   const [quick, setQuick] = useState(true);
   const [chooser, setChooser] = useState(false);
   return (
-    <Screen title="Protect" subtitle="Gentle tools you choose">
+    <Screen title={copy.protect}>
       <Card
         tone="soft"
         title="Focus"
@@ -42,7 +48,9 @@ export function ProtectScreen({
         <Row
           icon="clock"
           title="Focus sessions"
-          detail={active ? 'Session active' : 'On the fly or on a schedule'}
+          detail={
+            active ? copy.focusSessionActive : 'On the fly or on a schedule'
+          }
           expanded={quick}
           onPress={() => setQuick(!quick)}
         />
@@ -70,8 +78,8 @@ export function ProtectScreen({
       {active && (
         <Card
           tone="soft"
-          title="Active focus"
-          info="The timer is native-authoritative. Blocking is best effort; system navigation and emergency recovery remain available. Ending early requires parent authorization when Protection Lock is on."
+          title={copy.focusActiveHeading}
+          info={copy.focusProtectRules}
         >
           <FocusClock
             remainingMs={active.remainingMs}
@@ -79,16 +87,16 @@ export function ProtectScreen({
           />
           <Body muted>
             {snapshot.accessibility
-              ? 'Accessibility is connected. Blocking is best effort.'
-              : 'Blocking is unavailable while Accessibility is disconnected. The timer continues.'}
+              ? copy.focusServiceConnected
+              : copy.focusServiceDisconnected}
           </Body>
           <Button
-            label="View focus session"
+            label={copy.focusViewSession}
             variant="tonal"
             onPress={onFocus}
           />
           <Button
-            label="End focus now"
+            label={copy.focusEndNow}
             onPress={() => void focus(null)}
             disabled={busy}
           />
@@ -116,7 +124,8 @@ export function ProtectScreen({
               snapshot.groups.find(group => group.id === slot.groupId)?.name ??
               'Time slot'
             }
-            detail={`${slotLabel(slot)} · ${daysLabel(slot.days)} · ${slot.enabled ? 'On' : 'Off'}`}
+            detail={`${slotLabel(slot)}, ${daysLabel(slot.days)}`}
+            value={slot.enabled ? 'On' : 'Off'}
             onPress={() => onSchedules('slots')}
           />
         ))}
@@ -140,6 +149,20 @@ export function ProtectScreen({
         />
         <Divider />
         <Row
+          icon="sun"
+          title={copy.dailyBudget}
+          detail={copy.budgetAcrossSources}
+          onPress={() => onTool('Budget')}
+        />
+        <Divider />
+        <Row
+          icon="clock"
+          title={copy.entryPause}
+          detail={copy.entryPauseShortcut}
+          onPress={() => onTool('EntryPause')}
+        />
+        <Divider />
+        <Row
           icon="block"
           title="Short-video blocks"
           detail="Daily limits or a full block"
@@ -159,6 +182,13 @@ export function ProtectScreen({
             if (!(await NativeDiary?.openProtectionLock()))
               Alert.alert('Protection Lock unavailable', 'Please try again.');
           }}
+        />
+        <Divider />
+        <Row
+          icon="lock"
+          title={copy.parentSummary}
+          detail={copy.parentSummaryLink}
+          onPress={onParentSummary}
         />
       </Card>
       <FocusChooser

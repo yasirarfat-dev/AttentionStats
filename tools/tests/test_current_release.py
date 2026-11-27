@@ -2,6 +2,7 @@
 from pathlib import Path
 import io
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 import xml.etree.ElementTree as ET
 import zipfile
@@ -41,6 +42,44 @@ def audit(text=CURRENT, **kwargs):
 
 
 class CurrentReleaseTests(unittest.TestCase):
+    def test_weekly_reminder_permissions_require_a_private_receiver(self):
+        receiver = ('<receiver android:name="com.attentionstats.diary.WeeklyReminderReceiver" android:exported="false">'
+                    '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/>'
+                    '<action android:name="android.intent.action.TIME_SET"/>'
+                    '<action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>')
+        permissions = ('<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>'
+                       '<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>')
+        declared = CURRENT.replace('</application>', receiver + '</application>').replace('</manifest>', permissions + '</manifest>')
+        self.assertIn('android.permission.POST_NOTIFICATIONS', audit(declared)['permissions'])
+        for change in [declared.replace(receiver, ''), declared.replace(permissions, ''),
+                       declared.replace(receiver, receiver.replace('exported="false"', 'exported="true"')),
+                       declared.replace('action.TIME_SET', 'action.PACKAGE_ADDED')]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                audit(change)
+
+    def test_tiles_are_optional_and_system_protected(self):
+        for service in ('com.attentionstats.reels.CounterTileService', 'com.attentionstats.protection.FocusTileService'):
+            with self.subTest(service=service):
+                self.check_tile(service)
+
+    def check_tile(self, service):
+        tile = (f'<service android:name="{service}" android:exported="true" '
+                'android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">'
+                '<intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>')
+        with_tile = CURRENT.replace('</application>', tile + '</application>')
+        self.assertIn(service, audit(with_tile)['exportedComponents'])
+        for changed in [
+            tile.replace('BIND_QUICK_SETTINGS_TILE', 'INTERNET'),
+            tile.replace('android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"', ''),
+            tile.replace('exported="true"', 'exported="false"'),
+            tile.replace('action.QS_TILE', 'action.OTHER'),
+            tile.replace('</intent-filter>', '<action android:name="example.OTHER"/></intent-filter>'),
+            tile.replace('<intent-filter>', '<intent-filter/><intent-filter>'),
+            tile + tile,
+        ]:
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                audit(CURRENT.replace('</application>', changed + '</application>'))
+
     def test_current_identity_and_legacy_stay_distinct(self):
         result = audit()
         self.assertEqual((result['versionName'], result['versionCode'], result['backupDisabled']), ('1.0.0', 10, False))
@@ -153,6 +192,23 @@ class CurrentReleaseTests(unittest.TestCase):
         service.append(ET.fromstring(ET.tostring(metadata)))
         with self.assertRaises(ValueError):
             current.service_resource_reference(app)
+
+    def test_r8_mapping_matches_the_bundle_and_rejects_missing_or_stale_files(self):
+        with TemporaryDirectory() as directory:
+            mapping = Path(directory) / "mapping.txt"
+            mapping.write_bytes(b"original mapping")
+            for contents in (b"original mapping", b"different mapping", b"", None):
+                with self.subTest(contents=contents):
+                    stream = io.BytesIO()
+                    with zipfile.ZipFile(stream, "w") as bundle:
+                        if contents is not None:
+                            bundle.writestr(current.R8_MAPPING_ENTRY, contents)
+                    with zipfile.ZipFile(stream) as bundle:
+                        if contents == mapping.read_bytes():
+                            self.assertEqual(current.compare_r8_mapping(bundle, mapping), release.digest(mapping))
+                        else:
+                            with self.assertRaisesRegex(ValueError, "R8 mapping"):
+                                current.compare_r8_mapping(bundle, mapping)
 
     def test_assets_and_baseline_profiles_are_compared_in_both_formats(self):
         def archive(entries):

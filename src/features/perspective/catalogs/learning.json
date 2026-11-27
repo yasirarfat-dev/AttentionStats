@@ -1,0 +1,270 @@
+[
+  {
+    "id": "languages",
+    "topics": [
+      "Bengali",
+      "Spanish",
+      "French",
+      "Japanese",
+      "Korean",
+      "Arabic",
+      "Hindi",
+      "Portuguese",
+      "Italian",
+      "German"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "practised a greeting in {topic}",
+        "many": "practised {count} greetings in {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "reviewed a flashcard for {topic}",
+        "many": "reviewed {count} flashcards for {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "written a practice sentence in {topic}",
+        "many": "written {count} practice sentences in {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "looked up and practised a phrase in {topic}",
+        "many": "looked up and practised {count} phrases in {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "recorded a short pronunciation exercise in {topic}",
+        "many": "recorded {count} short pronunciation exercises in {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "rehearsed a short dialogue in {topic}",
+        "many": "rehearsed {count} short dialogues in {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "worked through a listening drill in {topic}",
+        "many": "worked through {count} listening drills in {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "made a vocabulary list for {topic}",
+        "many": "made {count} vocabulary lists for {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "completed a short lesson in {topic}",
+        "many": "completed {count} short lessons in {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "revised a draft translation into {topic}",
+        "many": "revised {count} draft translations into {topic}"
+      }
+    ]
+  },
+  {
+    "id": "number-skills",
+    "topics": [
+      "fractions",
+      "ratios",
+      "percentages",
+      "mental arithmetic",
+      "basic algebra",
+      "geometry",
+      "probability",
+      "estimation",
+      "graphs",
+      "unit conversions"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "written a revision prompt on {topic}",
+        "many": "written {count} revision prompts on {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "checked a worked example on {topic}",
+        "many": "checked {count} worked examples on {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "found a real-world example of {topic}",
+        "many": "found {count} real-world examples of {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "solved a practice problem on {topic}",
+        "many": "solved {count} practice problems on {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "explained an idea from {topic} in your own words",
+        "many": "explained {count} ideas from {topic} in your own words"
+      },
+      {
+        "minutes": 7,
+        "one": "written a quick-reference card on {topic}",
+        "many": "written {count} quick-reference cards on {topic}"
+      },
+      {
+        "minutes": 9,
+        "one": "rewritten a mistaken solution on {topic}",
+        "many": "rewritten {count} mistaken solutions on {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "made a miniature quiz on {topic}",
+        "many": "made {count} miniature quizzes on {topic}"
+      },
+      {
+        "minutes": 13,
+        "one": "compared two approaches to a problem on {topic}",
+        "many": "compared approaches to {count} problems on {topic}"
+      },
+      {
+        "minutes": 18,
+        "one": "worked through a short lesson on {topic}",
+        "many": "worked through {count} short lessons on {topic}"
+      }
+    ]
+  },
+  {
+    "id": "code-practice",
+    "topics": [
+      "an HTML page",
+      "a CSS layout",
+      "a Python script",
+      "a tiny calculator",
+      "a command-line tool",
+      "a personal dashboard",
+      "a budget spreadsheet",
+      "a task list",
+      "a timer",
+      "a small game"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "written a next-step note for {topic}",
+        "many": "written {count} next-step notes for {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "sketched a sample input for {topic}",
+        "many": "sketched {count} sample inputs for {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "documented a behavior in {topic}",
+        "many": "documented {count} behaviors in {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "listed an edge case for {topic}",
+        "many": "listed {count} edge cases for {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "drafted a test for {topic}",
+        "many": "drafted {count} tests for {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "reproduced a small glitch in {topic}",
+        "many": "reproduced {count} small glitches in {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "cleaned up a small section of {topic}",
+        "many": "cleaned up {count} small sections of {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "tried a simple improvement to {topic}",
+        "many": "tried {count} simple improvements to {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "sketched an alternative design for {topic}",
+        "many": "sketched {count} alternative designs for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "reviewed a small update to {topic}",
+        "many": "reviewed {count} small updates to {topic}"
+      }
+    ]
+  },
+  {
+    "id": "study-topics",
+    "topics": [
+      "architecture",
+      "astronomy",
+      "ecology",
+      "geography",
+      "design history",
+      "linguistics",
+      "weather",
+      "art history",
+      "music theory",
+      "local history"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "written a question about {topic}",
+        "many": "written {count} questions about {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "looked up a term from {topic}",
+        "many": "looked up {count} terms from {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "summarized a concept from {topic} in one sentence",
+        "many": "summarized {count} concepts from {topic} in one sentence each"
+      },
+      {
+        "minutes": 5,
+        "one": "made a study card about {topic}",
+        "many": "made {count} study cards about {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "connected an example to an idea in {topic}",
+        "many": "connected {count} examples to ideas in {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "drawn a small concept map for {topic}",
+        "many": "drawn {count} small concept maps for {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "taken notes on a short reading about {topic}",
+        "many": "taken notes on {count} short readings about {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "made a self-quiz about {topic}",
+        "many": "made {count} self-quizzes about {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "compared two explanations of an idea in {topic}",
+        "many": "compared pairs of explanations for {count} ideas in {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "completed a focused study block on {topic}",
+        "many": "completed {count} focused study blocks on {topic}"
+      }
+    ]
+  }
+]

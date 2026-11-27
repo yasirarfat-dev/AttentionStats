@@ -67,8 +67,9 @@ export function FocusQuickActions({
             durationMs={active.durationMs}
           />
           <Body muted>
-            {active.allowOnly ? 'Allow only' : 'Block apps'} ·{' '}
-            {active.packages.length} chosen apps
+            {active.allowOnly ? 'Allowing only' : 'Blocking'}{' '}
+            {active.packages.length}{' '}
+            {active.packages.length === 1 ? 'app' : 'apps'}
           </Body>
           <Button
             label="End focus now"
@@ -95,6 +96,7 @@ export function FocusQuickActions({
             ]}
           />
           <ScrollView
+            nestedScrollEnabled
             style={{ maxHeight: 216, flexShrink: 1 }}
             contentContainerStyle={{ gap: 0 }}
           >
@@ -105,7 +107,7 @@ export function FocusQuickActions({
                 <CheckRow
                   compact
                   key={choice.kind + choice.id}
-                  title={`${choice.name} · ${choice.packages.length} ${choice.packages.length === 1 ? 'app' : 'apps'}`}
+                  title={`${choice.name} (${choice.packages.length} ${choice.packages.length === 1 ? 'app' : 'apps'})`}
                   value={selected.includes(choice.kind + choice.id)}
                   disabled={busy}
                   onChange={enabled => {

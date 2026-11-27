@@ -7,6 +7,7 @@ android/**/.cxx/
 android/**/build/
 dist/
 coverage/
+src/localization/generated/
 .cache/
 test-results/
 playwright-report/

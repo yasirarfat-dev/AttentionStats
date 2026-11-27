@@ -1,43 +1,20 @@
 import type { IconName } from '../../ui/Icon';
+import { activityCatalogs } from './catalogs';
+import { activities, books, landmarks } from './catalogs/references.json';
 
 export type Perspective = {
   key: string;
   icon: IconName;
   text: string;
+  detail?: string;
   accessibilityLabel: string;
 };
 
-// Keep the books, assumptions and selection aligned with Perspective.kt.
-const BOOKS: readonly [string, number][] = [
-  ['The Little Prince', 17000],
-  ['The Old Man and the Sea', 27000],
-  ['Animal Farm', 30000],
-  ['The Alchemist', 39000],
-  ['The Great Gatsby', 47000],
-  ["Harry Potter and the Philosopher's Stone", 77000],
-  ['Nineteen Eighty-Four', 89000],
-  ['The Hobbit', 95000],
-  ['To Kill a Mockingbird', 100000],
-  ['Pride and Prejudice', 122000],
-];
-
-const LANDMARKS: readonly [string, number, string][] = [
-  ['bus', 12, 'a city bus'],
-  ['whale', 30, 'a blue whale'],
-  ['liberty', 93, 'the Statue of Liberty'],
-  ['pitch', 105, 'a football pitch'],
-  ['eiffel', 330, 'the Eiffel Tower'],
-  ['empire', 443, 'the Empire State Building'],
-  ['burj', 828, 'the Burj Khalifa'],
-  ['marathon', 42195, 'a marathon'],
-  ['everest', 8849, 'Mount Everest'],
-];
-
-/** Landmarks compared by length rather than height. */
-const LENGTHS = new Set(['bus', 'whale', 'pitch', 'marathon']);
-
-export const PERSPECTIVE_ASSUMPTIONS =
-  "These are estimates of possibilities, not measured activities: reading at 250 words per minute, 275 words per book page (1.1 min per page). Approximate book word counts: The Little Prince 17,000; The Old Man and the Sea 27,000; Animal Farm 30,000; The Alchemist 39,000; The Great Gatsby 47,000; Harry Potter and the Philosopher's Stone 77,000; Nineteen Eighty-Four 89,000; The Hobbit 95,000; To Kill a Mockingbird 100,000; Pride and Prejudice 122,000. Reading minutes = words / 250. Walking at 5 km/h (12 min per km), 1,300 steps per km; cycling at 16 km/h (3.75 min per km); 30 min per 5 km run; 20 min per workout; 15 min per language lesson; 60 min per hour of online course; 10 min per meditation; 30 min per instrument practice. Thumb travel assumes one 11 cm swipe per counted short video; actual swipes vary. Landmark estimates: city bus 12 m, blue whale 30 m, Statue of Liberty 93 m, football pitch 105 m, Eiffel Tower 330 m, Empire State Building 443 m, Burj Khalifa 828 m, marathon 42,195 m and Mount Everest 8,849 m. Recorded short-video time is on-screen time, not confirmed watching.";
+export const WORDS_PER_MINUTE = 250;
+const WORDS_PER_PAGE = 275;
+export const SWIPE_CM = 11;
+const booksBySize = [...books].sort((a, b) => b.words - a.words);
+const landmarksBySize = [...landmarks].sort((a, b) => b.metres - a.metres);
 
 export function quantity(q: number): string {
   if (q < 0.3) return 'a quarter of';
@@ -49,13 +26,20 @@ export function quantity(q: number): string {
   return Math.round(q).toLocaleString('en-US');
 }
 
-// Achievement quantities are numeric; distance retains its existing fraction wording.
-function achievementQuantity(q: number): string {
-  return q < 10 ? String(Math.round(q * 10) / 10) : integer(Math.round(q));
-}
-
 function integer(n: number): string {
   return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+}
+
+/** Stable across renders and independent of the device's random state. */
+function randomIndex(seed: number) {
+  let state = seed | 0;
+  return (length: number) => {
+    // Mulberry32 mixes nearby civil-day seeds before choosing a catalog entry.
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
+    return Math.floor((((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32) * length);
+  };
 }
 
 export function achievements(
@@ -63,126 +47,102 @@ export function achievements(
   count: number,
   seed: number,
 ): Perspective[] {
-  if (!Number.isFinite(ms) || ms < 300_000 || count < 1) return [];
+  if (
+    !Number.isFinite(ms) ||
+    ms < 300_000 ||
+    !Number.isFinite(count) ||
+    count < 1
+  )
+    return [];
   const minutes = ms / 60_000;
+  const pick = randomIndex(seed);
   const line = (key: string, icon: IconName, text: string): Perspective => ({
     key,
     icon,
     text,
     accessibilityLabel: `In that time you could have ${text}.`,
   });
-  const book =
-    minutes >= 30
-      ? BOOKS.filter(([, words]) => minutes / (words / 250) >= 0.85).slice(
-          -1,
-        )[0]
-      : undefined;
-  let first: Perspective;
-  if (book) {
-    const [title, words] = book;
-    const ratio = minutes / (words / 250);
-    first = line(
-      'book',
-      'layers',
-      ratio < 1.15
-        ? `read all of ${title}`
-        : ratio < 3
-          ? `read ${title} ${achievementQuantity(ratio)} times`
-          : `read ${integer(Math.floor(ratio))} books the length of ${title}`,
-    );
-  } else {
-    first = line(
-      'pages',
-      'layers',
-      `read ${integer(Math.round(minutes / 1.1))} pages`,
-    );
-  }
-  const candidates: Perspective[] = [];
-  const km = minutes / 12;
-  if (km >= 0.5)
-    candidates.push(
-      line(
-        'walk',
-        'sun',
-        `walked ${achievementQuantity(km)} km (about ${integer(Math.round((km * 1300) / 100) * 100)} steps)`,
-      ),
-    );
-  const cycleKm = minutes / 3.75;
-  if (cycleKm >= 1)
-    candidates.push(
-      line('cycle', 'bolt', `cycled ${achievementQuantity(cycleKm)} km`),
-    );
-  const add = (
-    key: string,
-    icon: IconName,
-    unitMinutes: number,
-    singular: string,
-    plural: (q: string) => string,
-  ) => {
-    const n = minutes / unitMinutes;
-    if (n >= 0.85)
-      candidates.push(
-        line(key, icon, n < 1.15 ? singular : plural(achievementQuantity(n))),
+  const words = minutes * WORDS_PER_MINUTE;
+  const fittingBooks = booksBySize
+    .filter(book => book.words <= words)
+    .slice(0, 3);
+  const book = fittingBooks[pick(fittingBooks.length)];
+  const copies = book ? Math.floor(words / book.words) : 0;
+  const result = [
+    book
+      ? line(
+          'book',
+          'layers',
+          copies === 1
+            ? `read all of ${book.title}`
+            : `read ${integer(copies)} books the length of ${book.title}`,
+        )
+      : line(
+          'pages',
+          'layers',
+          `read ${integer(Math.floor(words / WORDS_PER_PAGE))} pages`,
+        ),
+  ];
+  // Favour longer units as the history window grows. A card draws once per category.
+  const minimum = Math.min(12, minutes / 12);
+  const choices = activityCatalogs
+    .map(({ icon, families }) => ({
+      icon,
+      families: families.flatMap(({ id, topics, tasks }) => {
+        const fitting = tasks.filter(
+          task => task.minutes >= minimum && task.minutes <= minutes,
+        );
+        return fitting.length ? [{ id, topics, tasks: fitting }] : [];
+      }),
+    }))
+    .filter(catalog => catalog.families.length)
+    .map(({ icon, families }) => () => {
+      const { id, topics, tasks } = families[pick(families.length)]!;
+      const task = tasks[pick(tasks.length)]!;
+      const units = Math.floor(minutes / task.minutes);
+      const topic = topics[pick(topics.length)]!;
+      const text = (units === 1 ? task.one : task.many)
+        .replaceAll('{topic}', topic)
+        .replaceAll('{count}', integer(units));
+      return line(id, icon, text);
+    });
+  const fittingActivities = activities.filter(
+    activity => activity.minutes <= minutes,
+  );
+  if (fittingActivities.length) {
+    choices.push(() => {
+      const activity = fittingActivities[pick(fittingActivities.length)]!;
+      const ratio = minutes / activity.minutes;
+      const units =
+        activity.distance && ratio < 10
+          ? Math.floor(ratio * 10) / 10
+          : Math.floor(ratio);
+      return line(
+        activity.id,
+        activity.distance ? 'sun' : 'spark',
+        units === 1
+          ? activity.one
+          : activity.many.replace(
+              '{count}',
+              units < 10 ? String(units) : integer(units),
+            ),
       );
-  };
-  add('run', 'bolt', 30, 'run a full 5 km', q => `run ${q} × 5 km`);
-  add(
-    'workout',
-    'heart',
-    20,
-    'done a 20-minute workout',
-    q => `done ${q} 20-minute workouts`,
-  );
-  add(
-    'language',
-    'code',
-    15,
-    'taken a language lesson',
-    q => `taken ${q} language lessons`,
-  );
-  add(
-    'course',
-    'chart',
-    60,
-    'finished an hour of an online course',
-    q => `finished ${q} hours of an online course`,
-  );
-  add(
-    'meditate',
-    'spark',
-    10,
-    'meditated for 10 minutes',
-    q => `meditated ${q} times for 10 minutes`,
-  );
-  add(
-    'instrument',
-    'play',
-    30,
-    'practised an instrument for half an hour',
-    q => `practised an instrument ${q} times`,
-  );
-  // Pages are already first when no book qualifies; never repeat them or pair them with a book.
-  const size = candidates.length;
-  const start = Number.isFinite(seed)
-    ? ((Math.trunc(seed) % size) + size) % size
-    : 0;
-  return [
-    first,
-    ...candidates.slice(start),
-    ...candidates.slice(0, start),
-  ].slice(0, Math.floor(count));
+    });
+  }
+  while (result.length < Math.floor(count) && choices.length) {
+    const [choose] = choices.splice(pick(choices.length), 1);
+    result.push(choose!());
+  }
+  return result;
 }
 
 export function distancePerspective(videos: number): Perspective | null {
-  const metres = videos * 0.11;
+  const metres = videos * (SWIPE_CM / 100);
   if (!Number.isFinite(metres) || metres < 6) return null;
-  const landmark = LANDMARKS.filter(([, size]) => metres >= 0.5 * size).sort(
-    (a, b) => b[1] - a[1],
-  )[0];
+  const landmark = landmarksBySize.find(item => metres >= 0.5 * item.metres);
   if (!landmark) return null;
-  const [key, size, phrase] = landmark;
+  const { key, metres: size, phrase, length: long } = landmark;
   const ratio = metres / size;
-  const long = LENGTHS.has(key);
   const dimension = long ? 'length' : 'height';
   const comparison =
     ratio >= 1.15
@@ -194,11 +154,13 @@ export function distancePerspective(videos: number): Perspective | null {
         : `over half the ${dimension} of ${phrase}`;
   const travelled =
     metres >= 1000 ? `${quantity(metres / 1000)} km` : `${quantity(metres)} m`;
-  const text = `${travelled} of thumb scrolling · ${comparison}`;
+  const text = `${travelled} of thumb scrolling`;
+  const detail = comparison.charAt(0).toUpperCase() + comparison.slice(1);
   return {
     key,
     icon: 'phone',
     text,
-    accessibilityLabel: `Estimated thumb travel: ${text}.`,
+    detail,
+    accessibilityLabel: `Estimated thumb travel was ${travelled}, ${comparison}.`,
   };
 }

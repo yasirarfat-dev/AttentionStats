@@ -3,10 +3,12 @@ import { Alert, Linking, Modal, Text } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { Card, Divider, Row, SectionTitle } from '../../ui/Kit';
 import { Screen } from '../../ui/Screen';
+import { useMotion } from '../../ui/Motion';
 import components from './licenses.json';
 import texts from './licenseTexts.json';
 
 export function LicensesScreen({ onBack }: { onBack: () => void }) {
+  const motion = useMotion();
   const [document, setDocument] = useState<string | null>(null);
   const groups = [
     ...new Set(components.map(component => component.license)),
@@ -53,7 +55,7 @@ export function LicensesScreen({ onBack }: { onBack: () => void }) {
       <Modal
         visible={document !== null}
         onRequestClose={() => setDocument(null)}
-        animationType="none"
+        animationType={motion ? 'slide' : 'none'}
       >
         <Screen
           key={document}
@@ -77,7 +79,7 @@ function CardRow({ component }: { component: (typeof components)[number] }) {
       <Divider />
       <Row
         title={component.name}
-        detail={`${component.version} · ${component.license}`}
+        detail={`Version ${component.version} (${component.license})`}
         accessibilityLabel={`${component.name}, ${component.version}, ${component.license}. Open project website`}
         onPress={() => {
           Linking.openURL(component.url).catch(() =>

@@ -15,10 +15,10 @@ export const daysLabel = (days: number) =>
 export const slotLabel = (slot: TimeSlot) =>
   slot.allDay
     ? 'All day'
-    : `${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}${slot.startMinute > slot.endMinute ? ' · next day' : ''}`;
+    : `${timeLabel(slot.startMinute)} – ${timeLabel(slot.endMinute)}${slot.startMinute > slot.endMinute ? ' (next day)' : ''}`;
 export const scopeLabel = (slot: TimeSlot) =>
   slot.allowOnly
-    ? 'Allow only · other apps blocked'
+    ? 'Allow only (other apps blocked)'
     : slot.scope === 'app'
       ? 'Whole app'
       : 'Short videos only';

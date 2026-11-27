@@ -26,6 +26,7 @@ import android.widget.TextView
 import com.attentionstats.R
 import com.attentionstats.appearance.AppearanceOwner
 import com.attentionstats.appearance.NativePage
+import com.attentionstats.appearance.styleSwitch
 import org.attentionstats.protection.ParentSecretRules
 
 /** Native secret-entry building blocks for Protection Lock pages, using the app's generated palette. */
@@ -337,12 +338,12 @@ internal class ProtectionForm(private val activity: Activity, private val page: 
     /** The segmented track shared by [tabs] and [segmented], matching the React Native Segmented control. */
     private fun track() = LinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL; setPadding(dp(4), dp(4), dp(4), dp(4))
-        background = shape(palette.surfaceAlt, palette.surfaceAlt, 0, radius = 16)
+        background = shape(palette.surfaceAlt, palette.surfaceAlt, 0, radius = 14)
     }
     private fun segmentParams(i: Int) = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(4) }
     private fun paintSegment(item: View, on: Boolean) {
         item.isSelected = on
-        item.background = shape(if (on) palette.accentSoft else palette.surfaceAlt, if (on) palette.accent else palette.surfaceAlt, 1, radius = 12)
+        item.background = shape(if (on) palette.raised else palette.surfaceAlt, if (on) palette.border else palette.surfaceAlt, 1, radius = 10)
         if (Build.VERSION.SDK_INT >= 30) item.stateDescription = if (on) "Selected" else "Not selected"
     }
 
@@ -361,7 +362,7 @@ internal class ProtectionForm(private val activity: Activity, private val page: 
                 addView(ImageView(activity).apply { setImageResource(icon); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
                     LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(6) })
                 addView(TextView(activity).apply {
-                    text = label; textSize = 14f; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                    text = label; textSize = 14f
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 })
                 if (i == active) addView(View(activity).apply {
@@ -427,8 +428,7 @@ internal class ProtectionForm(private val activity: Activity, private val page: 
         val switch = Switch(activity).apply {
             text = title; textSize = 16f; minHeight = dp(52); isChecked = checked && enabled; isEnabled = enabled
             setTextColor(palette.text)
-            trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(palette.accentFill, palette.track))
-            thumbTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(palette.onAccent, palette.muted))
+            styleSwitch(this, palette)
         }
         val group = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         parent.addView(group, params())

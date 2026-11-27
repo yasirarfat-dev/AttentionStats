@@ -100,13 +100,13 @@ class WidgetConfigureActivity : ComponentActivity() {
                     })
                 }
                 page.custom(slider, 56)
-                page.button("Theme · ${if (draft.theme == "app") "Match app" else draft.theme}") { navigate("theme") }
-                page.button("Accent · ${if (draft.accent == "app") "Match app" else draft.accent}") { navigate("accent") }
+                page.button("Theme (${if (draft.theme == "app") "Match app" else draft.theme})") { navigate("theme") }
+                page.button("Accent (${if (draft.accent == "app") "Match app" else draft.accent})") { navigate("accent") }
                 page.button(if (moreAppearance) "Fewer options" else "More options") { moreAppearance = !moreAppearance; show() }
                 if (moreAppearance) {
                     page.section("Display options", "Show Update Time adds freshness. Show App Names identifies actual sources; turn it off to hide labels. Each widget keeps its own draft until Save.")
-                    page.button("Corner shape · ${draft.corners}") { navigate("corners") }
-                    page.button("Number size · ${draft.numberSize}") { navigate("numbers") }
+                    page.button("Corner shape (${draft.corners})") { navigate("corners") }
+                    page.button("Number size (${draft.numberSize})") { navigate("numbers") }
                     page.toggle(Switch(this).apply { text = "Show update time"; isChecked = draft.timestamp; setOnCheckedChangeListener { _, value -> draft = draft.copy(timestamp = value) } })
                     val names = Switch(this).apply { text = "Show app names"; isChecked = draft.names; setOnCheckedChangeListener { _, value -> draft = draft.copy(names = value) } }
                     page.toggle(names)
@@ -129,11 +129,11 @@ class WidgetConfigureActivity : ComponentActivity() {
                 val frame = FrameLayout(this); preview = frame
                 page.custom(frame, previewDimensions().second); updatePreview()
                 page.button(if (livePreview) "Show example stats" else "Preview my stats") { livePreview = !livePreview; show() }
-                page.button("Preview size · ${listOf("Small", "Medium", "Large")[previewSize]}") { previewSize = (previewSize + 1) % 3; show() }
-                page.button("Style · ${draft.style.title}") { navigate("style") }
-                page.button("Stats · ${draft.stats.size} Selected") { navigate("stats") }
+                page.button("Preview size (${listOf("Small", "Medium", "Large")[previewSize]})") { previewSize = (previewSize + 1) % 3; show() }
+                page.button("Style (${draft.style.title})") { navigate("style") }
+                page.button("Stats (${draft.stats.size} selected)") { navigate("stats") }
                 if (draft.stats.size > 1) page.button("Arrange stats") { navigate("order") }
-                page.button("Appearance · ${if (draft.theme == "app") "Match app" else draft.theme}") { navigate("appearance") }
+                page.button("Appearance (${if (draft.theme == "app") "Match app" else draft.theme})") { navigate("appearance") }
                 page.button("Save widget", filled = true) { save() }
                 page.button("Cancel") { finish() }
             }
@@ -149,7 +149,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         val frame = preview ?: return
         val (width, height) = previewDimensions()
         val views = WidgetRenderer.views(this, draft, if (livePreview) TodayWidget.latest else WidgetData.example(), width, height, interactive = false)
-        if (!livePreview) views.setTextViewText(com.attentionstats.R.id.widget_detail, "Example data · Attention Stats")
+        if (!livePreview) views.setTextViewText(com.attentionstats.R.id.widget_detail, "Example data")
         val content = views.apply(this, frame)
         frame.removeAllViews()
         frame.addView(content, FrameLayout.LayoutParams((width * resources.displayMetrics.density).toInt(), ViewGroup.LayoutParams.MATCH_PARENT, android.view.Gravity.CENTER))

@@ -13,6 +13,8 @@ export type IconName =
   | 'chevron'
   | 'clock'
   | 'play'
+  | 'image'
+  | 'launch'
   | 'pause'
   | 'bell'
   | 'block'
@@ -96,6 +98,19 @@ export function Icon({
         </>
       )}
       {name === 'play' && <Path d="M8 5.5v13l10.5-6.5L8 5.5z" {...stroke} />}
+      {name === 'image' && (
+        <>
+          <Rect x={3} y={4} width={18} height={16} rx={3} {...stroke} />
+          <Circle cx={8.5} cy={9} r={1.25} {...stroke} />
+          <Path d="m4 17 4-4 3 3 4.5-5 4.5 5" {...stroke} />
+        </>
+      )}
+      {name === 'launch' && (
+        <Path
+          d="M13 4h7v7M20 4l-9 9M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"
+          {...stroke}
+        />
+      )}
       {name === 'pause' && <Path d="M9 6v12M15 6v12" {...stroke} />}
       {name === 'bell' && (
         <Path

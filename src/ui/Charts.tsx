@@ -31,7 +31,7 @@ export function BarChart({
       <Svg
         width="100%"
         height={height}
-        viewBox={`0 0 ${values.length * 10} ${height}`}
+        viewBox={`0 0 ${Math.max(1, values.length) * 10} ${height}`}
         preserveAspectRatio="none"
       >
         {values.map((value, index) => {
@@ -60,7 +60,6 @@ export function BarChart({
             textBreakStrategy="balanced"
             key={index}
             style={styles.axisLabel}
-            numberOfLines={1}
           >
             {label}
           </Text>
@@ -153,6 +152,7 @@ const styles = StyleSheet.create(theme => ({
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   axisLabel: {
     color: theme.faint,
+    flexShrink: 1,
     fontSize: 11,
     fontVariant: ['tabular-nums'],
   },

@@ -16,7 +16,11 @@ import {
   Stepper,
   ToggleRow,
 } from '../../ui/Kit';
-import { appearancePreview, type Appearance } from '../../ui/theme';
+import {
+  appearancePreview,
+  DEFAULT_ACCENT,
+  type Appearance,
+} from '../../ui/theme';
 import { ColorCanvas } from './ColorCanvas';
 
 export function AppearanceEditor({
@@ -109,8 +113,8 @@ export function AppearanceEditor({
           label="Accent presets"
           value={draft.accent}
           options={[
-            { value: 'graphite', label: 'Graphite' },
             { value: 'blue', label: 'Blue' },
+            { value: 'graphite', label: 'Graphite' },
             { value: 'teal', label: 'Teal' },
             { value: 'violet', label: 'Violet' },
           ]}
@@ -199,13 +203,13 @@ export function AppearanceEditor({
             textBreakStrategy="balanced"
             style={{ color: preview.muted, fontSize: 14 }}
           >
-            Recorded surface time · 6h 51m
+            6h 51m of recorded surface time
           </Text>
           <Text
             textBreakStrategy="balanced"
             style={{ color: preview.accent, fontSize: 16, fontWeight: '600' }}
           >
-            Accent preview · View details
+            Accent color
           </Text>
         </View>
         {
@@ -287,9 +291,12 @@ export function AppearanceEditor({
             min={24}
             max={40}
             step={2}
-            suffix="sp · follows system text size"
+            suffix="sp"
             onChange={numberSize => setDraft({ ...draft, numberSize })}
           />
+          <Body muted>
+            The statistic size scales with your system text size.
+          </Body>
         </>
       )}
       <ToggleRow
@@ -321,7 +328,7 @@ export function AppearanceEditor({
         onPress={() => {
           const next: Appearance = {
             mode: 'system',
-            accent: 'graphite',
+            accent: DEFAULT_ACCENT,
             motion: true,
             customColor: '',
             foregroundColor: '',
@@ -405,9 +412,12 @@ function ColorChannel({
   const [width, setWidth] = useState(1);
   return (
     <View style={styles.channel}>
-      <Text textBreakStrategy="balanced" style={styles.channelLabel}>
-        {label} · {value}
-      </Text>
+      <View style={styles.channelHeading}>
+        <Text textBreakStrategy="balanced" style={styles.channelLabel}>
+          {label}
+        </Text>
+        <Text style={styles.channelLabel}>{value}</Text>
+      </View>
       <View
         accessibilityRole="adjustable"
         accessibilityLabel={label}
@@ -507,6 +517,12 @@ const styles = StyleSheet.create(theme => ({
     borderColor: theme.border,
   },
   channel: { gap: 4 },
+  channelHeading: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 4,
+  },
   channelLabel: { color: theme.muted, fontSize: 14 },
   channelTouch: {
     minHeight: 48,

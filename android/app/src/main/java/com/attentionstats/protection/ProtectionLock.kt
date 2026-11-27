@@ -26,11 +26,15 @@ internal object ProtectionLock {
      */
     var approvalListener: ((Boolean) -> Unit)? = null
     val approving: Boolean get() = pending.isNotEmpty()
-    fun request(context: Context, label: String, failure: (String) -> Unit, credentials: ProtectionCredentials = ProtectionCredentials(context), success: (String, Long) -> Unit) {
+    fun request(context: Context, label: String, failure: (String) -> Unit, credentials: ProtectionCredentials = ProtectionCredentials(context), requireEnabled: Boolean = false, success: (String, Long) -> Unit) {
         worker.execute {
             try {
                 val state = credentials.state()
-                if (!state.enabled) { success(state.revision, SystemClock.elapsedRealtime() + 120_000); return@execute }
+                if (!state.enabled) {
+                    if (requireEnabled) failure("LOCK_REQUIRED")
+                    else success(state.revision, SystemClock.elapsedRealtime() + 120_000)
+                    return@execute
+                }
                 val token = UUID.randomUUID().toString()
                 main.post {
                     if (pending.isNotEmpty()) { failure("AUTH_BUSY"); return@post }
@@ -53,11 +57,13 @@ internal object ProtectionLock {
         if (verifiedRevision == request.revision && SystemClock.elapsedRealtime() < request.expires) request.success(verifiedRevision, request.expires)
         else request.failure("AUTH_CANCELLED")
     }
-    suspend fun execute(context: Context, revision: String, expires: Long, operation: suspend () -> Unit) = execute(ProtectionCredentials(context), revision, expires, operation)
-    suspend fun execute(credentials: ProtectionCredentials, revision: String, expires: Long, operation: suspend () -> Unit) = changes.withLock {
+    suspend fun execute(context: Context, revision: String, expires: Long, operation: suspend () -> Unit) =
+        execute(ProtectionCredentials(context), revision, expires, operation = operation)
+    suspend fun execute(credentials: ProtectionCredentials, revision: String, expires: Long, requireEnabled: Boolean = false, operation: suspend () -> Unit) = changes.withLock {
         if (SystemClock.elapsedRealtime() >= expires) throw ProtectionCredentials.Denied("AUTH_EXPIRED")
         val current = try { credentials.state() }
             catch (_: Exception) { throw ProtectionCredentials.Denied("PROTECTION_LOCK_UNAVAILABLE") }
+        if (requireEnabled && !current.enabled) throw ProtectionCredentials.Denied("LOCK_REQUIRED")
         if (current.revision != revision) throw ProtectionCredentials.Denied("AUTH_STALE")
         operation()
     }

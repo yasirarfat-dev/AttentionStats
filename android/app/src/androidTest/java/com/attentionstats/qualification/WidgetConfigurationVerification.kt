@@ -73,8 +73,8 @@ internal object WidgetConfigurationVerification {
                 activity = instrumentation.startActivitySync(Intent(context, WidgetConfigureActivity::class.java)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 instrumentation.waitForIdleSync()
-                action("Style ·"); action("Screen time")
-                action("Stats ·")
+                action("Style ("); action("Screen time")
+                action("Stats (")
                 ui {
                     val options = children(activity.window.decorView).filterIsInstance<Switch>()
                     val selected = options.filter { it.isChecked }
@@ -84,7 +84,7 @@ internal object WidgetConfigurationVerification {
                     choice.performClick()
                     expect(choice.isChecked != before)
                 }
-                action("Done"); action("Appearance ·")
+                action("Done"); action("Appearance (")
                 fun capture(name: String) {
                     if (expected != "adaptive") return
                     ui {
@@ -104,10 +104,10 @@ internal object WidgetConfigurationVerification {
                     expect(slider.onKeyDown(android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_LEFT)))
                     expect(slider.progress < 100)
                 }
-                action("More Options"); capture("widget-config-more-review.png"); action("Corner Shape ·"); action("Soft Corners")
-                action("Number Size ·"); action("Large Numbers")
-                action("Theme ·"); action("Light"); action("Accent ·"); action("Teal"); action("Back to Widget")
-                action("Preview Size ·"); action("Preview Size ·")
+                action("More Options"); capture("widget-config-more-review.png"); action("Corner Shape ("); action("Soft Corners")
+                action("Number Size ("); action("Large Numbers")
+                action("Theme ("); action("Light"); action("Accent ("); action("Teal"); action("Back to Widget")
+                action("Preview Size ("); action("Preview Size (")
                 ui { expect(children(activity.window.decorView).any { it.id == com.attentionstats.R.id.widget_root }) }
                 action("Cancel")
                 expect(context.getSharedPreferences("widgets", 0).getString("config_$id", null) == saved)

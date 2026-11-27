@@ -39,18 +39,15 @@ export function readable(
 }
 export function customPalette(color: string, dark: boolean) {
   if (!/^#[0-9a-f]{6}$/i.test(color)) return {};
-  const soft = blend(color, dark ? '#141518' : '#ffffff', dark ? 0.83 : 0.92);
+  const base = tokens.base[dark ? 'dark' : 'light'];
+  const soft = blend(color, base.surface, dark ? 0.83 : 0.92);
   const accent = readable(
     color,
-    [
-      soft,
-      tokens.base[dark ? 'dark' : 'light'].surfaceAlt,
-      tokens.base[dark ? 'dark' : 'light'].surface,
-    ],
+    [soft, base.surfaceAlt, base.surface, base.raised, base.canvas],
     dark ? '#ffffff' : '#000000',
   );
   const fill = readable(color, '#ffffff', '#000000');
-  const hero = blend(fill, '#08090b', 0.45);
+  const hero = blend(fill, tokens.base.dark.canvas, 0.45);
   return {
     accent,
     accentFill: fill,

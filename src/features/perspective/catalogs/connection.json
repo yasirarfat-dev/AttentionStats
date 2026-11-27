@@ -1,0 +1,270 @@
+[
+  {
+    "id": "messages",
+    "topics": [
+      "a friend",
+      "a cousin",
+      "a teammate",
+      "a former classmate",
+      "a sibling",
+      "a neighbor",
+      "a mentor",
+      "a former colleague",
+      "a parent",
+      "a grandparent"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "written a hello to {topic}",
+        "many": "written {count} short hellos to {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "drafted a brief thank-you for {topic}",
+        "many": "drafted {count} brief thank-yous for {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "written a question you want to ask {topic}",
+        "many": "written {count} questions you want to ask {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "written a check-in to {topic}",
+        "many": "written {count} check-ins to {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "chosen a memory to share with {topic}",
+        "many": "chosen {count} memories to share with {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "described a recent moment in a note to {topic}",
+        "many": "described {count} recent moments in notes to {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "drafted an invitation for {topic}",
+        "many": "drafted {count} invitations for {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "made a short update for {topic}",
+        "many": "made {count} short updates for {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "written a thoughtful note to {topic}",
+        "many": "written {count} thoughtful notes to {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "drafted a longer letter to {topic}",
+        "many": "drafted {count} longer letters to {topic}"
+      }
+    ]
+  },
+  {
+    "id": "shared-play",
+    "topics": [
+      "chess",
+      "checkers",
+      "backgammon",
+      "dominoes",
+      "go",
+      "reversi",
+      "cribbage",
+      "a favorite board game",
+      "a word game",
+      "a simple card game"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "set up the first turn of {topic}",
+        "many": "set up {count} opening turns of {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "checked a rule for {topic}",
+        "many": "checked {count} rules for {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "explained a rule of {topic} to someone",
+        "many": "explained {count} rules of {topic} to someone"
+      },
+      {
+        "minutes": 5,
+        "one": "planned a practice turn in {topic}",
+        "many": "planned {count} practice turns in {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "walked through a sample turn of {topic}",
+        "many": "walked through {count} sample turns of {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "worked through a position or hand in {topic}",
+        "many": "worked through {count} positions or hands in {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "made a quick-start note for {topic}",
+        "many": "made {count} quick-start notes for {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "tried a short practice round of {topic}",
+        "many": "tried {count} short practice rounds of {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "shown someone the basics of {topic}",
+        "many": "spent {count} blocks showing someone the basics of {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "spent a practice session on {topic}",
+        "many": "spent {count} practice sessions on {topic}"
+      }
+    ]
+  },
+  {
+    "id": "shared-plans",
+    "topics": [
+      "a picnic",
+      "a library visit",
+      "a walk together",
+      "a family meal",
+      "a neighborhood cleanup",
+      "a study session",
+      "a game night",
+      "a craft session",
+      "a shared cooking afternoon",
+      "a book exchange"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "written down a possible time for {topic}",
+        "many": "written down {count} possible times for {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "written down one thing to bring to {topic}",
+        "many": "written down {count} things to bring to {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "found a meeting spot for {topic}",
+        "many": "found {count} possible meeting spots for {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "drafted a simple invitation for {topic}",
+        "many": "drafted {count} simple invitations for {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "written a backup idea for {topic}",
+        "many": "written {count} backup ideas for {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "made a checklist for {topic}",
+        "many": "made {count} checklists for {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "worked out the basics of getting to {topic}",
+        "many": "worked out {count} ways of getting to {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "put together an outline for {topic}",
+        "many": "put together {count} outlines for {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "worked through the details for {topic}",
+        "many": "done {count} planning blocks for {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "put together a shareable plan for {topic}",
+        "many": "put together {count} shareable plans for {topic}"
+      }
+    ]
+  },
+  {
+    "id": "remembering",
+    "topics": [
+      "a school story",
+      "a childhood trip",
+      "a first job",
+      "a family recipe",
+      "a favorite teacher",
+      "a neighborhood tradition",
+      "a holiday memory",
+      "a favorite game",
+      "a friendship",
+      "a memorable meal"
+    ],
+    "tasks": [
+      {
+        "minutes": 2,
+        "one": "scribbled down a detail about {topic}",
+        "many": "scribbled down {count} details about {topic}"
+      },
+      {
+        "minutes": 3,
+        "one": "written down a question about {topic}",
+        "many": "written down {count} questions about {topic}"
+      },
+      {
+        "minutes": 4,
+        "one": "marked an image connected to {topic}",
+        "many": "marked {count} images connected to {topic}"
+      },
+      {
+        "minutes": 5,
+        "one": "written a short memory about {topic}",
+        "many": "written {count} short memories about {topic}"
+      },
+      {
+        "minutes": 6,
+        "one": "recorded a brief voice note about {topic}",
+        "many": "recorded {count} brief voice notes about {topic}"
+      },
+      {
+        "minutes": 8,
+        "one": "outlined a story about {topic}",
+        "many": "outlined {count} stories about {topic}"
+      },
+      {
+        "minutes": 10,
+        "one": "talked through a memory about {topic}",
+        "many": "talked through {count} memories about {topic}"
+      },
+      {
+        "minutes": 12,
+        "one": "made a short timeline for {topic}",
+        "many": "made {count} short timelines for {topic}"
+      },
+      {
+        "minutes": 15,
+        "one": "put together a journal entry about {topic}",
+        "many": "put together {count} journal entries about {topic}"
+      },
+      {
+        "minutes": 20,
+        "one": "worked on a memory page about {topic}",
+        "many": "worked on {count} memory pages about {topic}"
+      }
+    ]
+  }
+]

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { useLanguage } from '../../localization/LanguageContext';
+import { messages } from '../../localization/catalog';
 import NativeDiary from '../../platform/specs/NativeDiary';
 import type { ReelsSourceKey } from '../../platform/reelsSources';
 import {
@@ -8,9 +10,12 @@ import {
   type DiarySnapshot,
 } from '../../platform/diaryStatus';
 
+type DiaryError = 'diaryRefreshError' | 'diaryBusyError' | 'diarySaveError';
+
 export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
+  const { language } = useLanguage();
   const [snapshot, setSnapshot] = useState<DiarySnapshot | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [errorKey, setError] = useState<DiaryError | null>(null);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const live = useRef(true);
@@ -35,7 +40,7 @@ export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
       }
     } catch {
       if (live.current && latestDays.current === days)
-        setError('History is unavailable. Saved data is preserved.');
+        setError('diaryRefreshError');
     } finally {
       pending.current = false;
       if (live.current) setBusy(false);
@@ -77,14 +82,16 @@ export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
       | 'break'
       | 'playback'
       | 'photos'
+      | 'budget'
       | `block.${ReelsSourceKey}`,
     enabled: boolean,
     count = snapshot?.reminderCount ?? 30,
     minutes = snapshot?.reminderMinutes ?? 15,
+    expectedRevision?: string,
   ) {
     if (!NativeDiary || !snapshot) return false;
     if (pending.current) {
-      setError('Refreshing usage. Try your change again in a moment.');
+      setError('diaryBusyError');
       return false;
     }
     pending.current = true;
@@ -93,9 +100,11 @@ export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
       // Separate Settings cards can hold different revisions. Read a fresh base
       // for independent switches; reminder drafts retain their conflict check.
       const current =
-        action === 'reminder'
-          ? snapshot
-          : parseDiarySnapshot(await NativeDiary.getSnapshot(1));
+        expectedRevision !== undefined
+          ? { ...snapshot, revision: expectedRevision }
+          : action === 'reminder'
+            ? snapshot
+            : parseDiarySnapshot(await NativeDiary.getSnapshot(1));
       const saved = parseDiarySnapshot(
         await NativeDiary.configure(
           action,
@@ -115,7 +124,7 @@ export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
       }
       return true;
     } catch {
-      if (live.current) setError('Could not save. Refresh and try again.');
+      if (live.current) setError('diarySaveError');
       return false;
     } finally {
       pending.current = false;
@@ -126,5 +135,12 @@ export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
       }
     }
   }
-  return { snapshot, error, busy, refresh, configure, native: NativeDiary };
+  return {
+    snapshot,
+    error: errorKey ? messages(language)[errorKey] : null,
+    busy,
+    refresh,
+    configure,
+    native: NativeDiary,
+  };
 }

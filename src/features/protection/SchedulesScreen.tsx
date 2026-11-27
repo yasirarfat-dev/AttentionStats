@@ -159,7 +159,7 @@ export function SchedulesScreen({
                 {slotLabel(slot)}
               </Text>
               <Body>
-                {daysLabel(slot.days)} · {scopeLabel(slot)}
+                {daysLabel(slot.days)}, {scopeLabel(slot)}
               </Body>
             </>
           )}
@@ -313,7 +313,7 @@ export function SchedulesScreen({
                 <ToggleRow
                   icon="clock"
                   title={group?.name ?? 'App group'}
-                  detail={`${daysLabel(slot.days)} · ${scopeLabel(slot)}`}
+                  detail={`${daysLabel(slot.days)}, ${scopeLabel(slot)}`}
                   value={slot.enabled}
                   disabled={busy}
                   onChange={enabled => {
@@ -406,7 +406,8 @@ export function SchedulesScreen({
                     key={slot.id}
                     title={slotLabel(slot)}
                     accessibilityLabel={`Edit time slot for ${group.name}: ${slotLabel(slot)}, ${daysLabel(slot.days)}, ${slot.enabled ? 'On' : 'Off'}`}
-                    detail={`${daysLabel(slot.days)} · ${slot.enabled ? 'On' : 'Off'}`}
+                    detail={daysLabel(slot.days)}
+                    value={slot.enabled ? 'On' : 'Off'}
                     onPress={() =>
                       setDraft({ kind: 'slot', base: snapshot, slot })
                     }

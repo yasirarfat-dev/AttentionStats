@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AppState, Text, View } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { useLanguage } from '../../localization/LanguageContext';
+import { interpolate, messages } from '../../localization/catalog';
+import { localeFormats } from '../../localization/localeFormats';
 const monotonicNow = () =>
   (
     globalThis as unknown as { performance: { now: () => number } }
@@ -16,6 +19,9 @@ export function FocusClock({
   durationMs?: string;
 }) {
   const { theme } = useUnistyles();
+  const { language } = useLanguage();
+  const copy = messages(language);
+  const format = useMemo(() => localeFormats(language), [language]);
   const [sample, setSample] = useState({
     at: monotonicNow(),
     remaining: Number(remainingMs),
@@ -37,7 +43,9 @@ export function FocusClock({
     <View
       style={styles.clock}
       accessible
-      accessibilityLabel={`${Math.ceil(left / 60_000)} minutes remaining. End whenever you need.`}
+      accessibilityLabel={interpolate(copy.focusClockSpoken, {
+        duration: format.duration(Math.ceil(left / 60_000) * 60_000),
+      })}
     >
       <Svg width={180} height={180} viewBox="0 0 180 180" accessible={false}>
         <Circle
@@ -77,10 +85,10 @@ export function FocusClock({
       </Svg>
       <View style={styles.face}>
         <Text textBreakStrategy="balanced" style={styles.time}>
-          {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+          {format.countdown(seconds)}
         </Text>
         <Text textBreakStrategy="balanced" style={styles.label}>
-          Remaining
+          {copy.focusClockRemaining}
         </Text>
       </View>
     </View>

@@ -3,6 +3,7 @@ package org.attentionstats.protection
 import java.time.ZonedDateTime
 
 data class AppGroup(val id: String, val name: String, val packages: Set<String>)
+data class AppEntryPause(val packageName: String, val seconds: Int = 5)
 
 enum class BlockScope(val key: String) { APP("app"), SHORT_VIDEOS("short_videos") }
 
@@ -22,12 +23,16 @@ data class BlockWindow(val id: String, val groupId: String, val days: Int,
 }
 
 data class SchedulePlan(val groups: List<AppGroup> = emptyList(), val windows: List<BlockWindow> = emptyList(),
-    val focus: FocusSession? = null) {
+    val focus: FocusSession? = null, val entryPauses: List<AppEntryPause> = emptyList()) {
     fun validate(excluded: Set<String>) {
         focus?.validate(excluded)
         require(groups.size <= 30 && windows.size <= 100)
         val id = Regex("[A-Za-z0-9-]{1,64}")
         val pkg = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
+        require(entryPauses.size <= 7 && entryPauses.map { it.packageName }.toSet().size == entryPauses.size)
+        entryPauses.forEach {
+            require(it.seconds in 1..30 && it.packageName.length <= 256 && pkg.matches(it.packageName) && it.packageName !in excluded)
+        }
         require(groups.map { it.id }.toSet().size == groups.size && windows.map { it.id }.toSet().size == windows.size)
         groups.forEach { group ->
             require(id.matches(group.id) && group.name.isNotBlank() && group.name.length <= 60)

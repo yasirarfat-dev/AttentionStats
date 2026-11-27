@@ -19,9 +19,11 @@ The engineering view of what the app reads, stores and transfers. The plain-lang
 | Usage events: package, timestamp, event kind (from consent time onward) | Encrypted database | Yes | Until erased |
 | Break and block events with the choice made | Encrypted database | Yes | Until erased |
 | Consent records, source/diary/block/protection configuration, coverage intervals | Encrypted database | Yes | Until erased (protection configuration survives erase) |
+| Optional last observed Accessibility disconnection (ADR-129) | Encrypted database | No | Latest note only, cleared by opt-out, erase or restore |
 | Per-fact origin IDs | Encrypted database | Yes | Until erased |
 | Optional playback facts (legacy; hidden for new users) | Encrypted database | Yes | Until erased |
 | Appearance, widget, backup-choice and detection-salt preferences | Private SharedPreferences | No | Until uninstall or clear storage |
+| Sunday reminder choice and last reminder date (ADR-131) | Private SharedPreferences | No | Cleared on opt-out, erase or applied restore |
 | Database key wrapper and Keystore keys | No-backup storage / Android Keystore | No | Until uninstall |
 | Protection Lock PIN/pattern/recovery verifiers, retry state, biometric key | No-backup storage / Android Keystore | No | Until the lock is turned off |
 | Live counter, unlock-session counts, item fingerprints, auto-scroll state | Memory only | No | Until screen-off or service stop |
@@ -39,18 +41,27 @@ The device-local item key lets a later view of the same item be recognised as a 
 | Storage Access Framework | Manual export/restore | Per-document grants from the system picker; no broad storage permission |
 | Overlays | Counter, breaks, covers | Accessibility overlay windows; no `SYSTEM_ALERT_WINDOW` |
 | Android backup | Disaster recovery | Custom agent; one logical file; client-side-encrypted transport required; device transfer excluded |
+| `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` (ADR-131) | Optional Sunday reflection prompt | Separate notification permission on Android 13+ and in-app choice. The private receiver recalculates the local alarm after reboot and civil-time changes |
 | Battery optimisation | Guidance only | Shows status and opens Android's app settings; no exemption request |
 
-Not requested: Internet, notifications, notification listener, foreground service, boot receiver, exact alarms, location, camera, microphone, contacts, SMS, call logs, photos/media, all-files access, device admin, VPN, screen capture. Debug builds add `INTERNET` for the Metro dev server only.
+Not requested: Internet, notification listener, foreground service, exact alarms, location, camera, microphone, contacts, SMS, call logs, photos/media, all-files access, device admin, VPN, screen capture. Debug builds add `INTERNET` for the Metro dev server only.
 
 Adding any new permission or data family is a design decision: ADR, in-app disclosure, both privacy documents, Data safety answers and (for accessibility) the Play declaration and reviewer video.
 
 ## Consent and revocation
 
+Next-release development (ADR-127): an optional shared daily video budget uses existing encounter totals, excluding photos and following the ad-count choice. Its enabled flag and daily count are encrypted settings, included in logical archives; schema-9 imports default to off, and applying any restore disables it. Budget covers use the existing Back/allowance actions and parent approval. The Focus session Quick Settings tile only opens the existing review page. No new collection family, permission, notification or transfer is introduced.
+
 - Each source has its own consent with a notice revision (currently 6). Raising the revision requires fresh consent.
 - Usage Access, auto-scroll and Skip Ads each have their own disclosure. Auto-scroll consent lasts only for the current service session.
 - Revoking an Android grant stops new data immediately; existing history stays until erased. The app rechecks real grant state on return from Settings and never marks a permission granted because an intent opened.
 - After a restore, counting and protection are off until re-enabled; imported consent never grants current permissions.
+
+Pause-before-opening development (ADR-128): choosing an app for this separate feature permits transient application-foreground package checks to recognise entries, even if its encounter counting is off. Disabled sources' screen content is not read. Only selected packages and pause durations are saved in the encrypted protection document; visit state stays in memory, is cleared on lock/service restart and is not exported. Restore disables these choices. No entry timeline or new permission is added.
+
+Parent summary development (ADR-129): reading the completed-week total requires parent approval. Separate opt-in records the last service disconnection observed since consent. Android lifecycle can cause disconnections and abrupt termination can leave no note. This device-local record contains no app or screen content. A changed lock revision requires fresh consent.
+
+Sunday reminder development (ADR-131): the optional inexact alarm posts a generic private notification, which opens Insights. The alarm and the notification contain no history, and the reminder never reads it.
 
 ## Deletion
 

@@ -1,17 +1,18 @@
 # Roadmap
 
-Planned work after 1.1.0, most valuable first within each group. Nothing here is built or promised by a date; each item ships only with fixtures, phone checks and, where it changes what the app reads or does, an updated privacy policy, Data safety answers and accessibility declaration. Decisions that bind these plans are in [DECISIONS](DECISIONS.md); the current state is in [STATUS](STATUS.md).
+Planned work after 1.1.0, most valuable first within each group. Development progress is marked explicitly; nothing is promised by a date; each item ships only with fixtures, phone checks and, where it changes what the app reads or does, an updated privacy policy, Data safety answers and accessibility declaration. Decisions that bind these plans are in [DECISIONS](DECISIONS.md); the current state is in [STATUS](STATUS.md).
 
 ## Next release candidates
 
 | Idea | Why it matters | Notes |
 |---|---|---|
-| **Pause before opening** | A short, calm pause when a chosen short-video app opens ("Open anyway" after a few breaths, or pick something real). Interrupting the automatic open is the single strongest habit lever and works before the first video, not after the tenth | Uses the existing foreground detection and cover; changes accessibility behavior, so it needs an updated declaration and reviewer video |
-| **Daily budget and streaks** | One short-video budget across all apps, with a quiet streak of days under it and a weekly best. Turns counts into a goal people can win | Local only; builds on Today and Insights |
-| **Weekly reflection** | A Sunday recap on device: this week against last, the heaviest hour and app, and one suggestion (a time slot or a break setting) applied with one tap | An optional notification needs `POST_NOTIFICATIONS` and its own consent |
-| **One-tap presets** | Ready-made Bedtime, Study and Work time slots and a Quick Settings tile that starts a focus session or hides the counter | Presets are ordinary groups and slots the person can edit |
-| **Languages** | Translated app text (Bengali, Hindi, Spanish, Portuguese and Indonesian first) and detection fixtures for those languages | Detection is qualified per language; untested languages keep the current warning |
-| **Parent summary** | A Protection Lock-protected page with the week's totals and an on-device note when the accessibility service was turned off | No accounts or remote reporting; stays on the phone |
+| **Pause before opening** | A short, calm pause when a chosen short-video app opens ("Open anyway" after a few breaths, or pick something real). Interrupting the automatic open is the single strongest habit lever and works before the first video, not after the tenth | Settings review, countdown, Open anyway and immediate Go home passed on YouTube (ADR-128). Go home also passed while all counting was paused. Per-source consent withdrawal, overlapping rules and lifecycle checks remain |
+| **Daily budget** | One short-video budget across all apps, with a calm view of progress | Shared daily encounter budget implemented on `develop` (ADR-127). Parent-approved save, cover persistence, Okay/Back and the five-minute allowance and expiry passed on YouTube Shorts. Today progress explains gaps. The earlier streak proposal conflicts with ADR-019 and stays deferred (ADR-125) |
+| **Weekly reflection** | An on-device recap of the two most recent completed weeks, leading sources, peak hours and a mindful-break suggestion | Manual reflection and suggestion review passed on the phone (ADR-126, ADR-130). The Sunday reminder delivered, opened Insights, rescheduled on a time-zone change and recovered after reboot on an Android 17 emulator (ADR-131). Live delivery and reboot on a physical phone remain open |
+| **One-tap presets** | Ready-made Bedtime, Study and Work time slots and Quick Settings access to focus or counter display | All three preset drafts passed phone smoke checks. On Android 17, Study kept its time after weekday edits, saved off and stayed off when activation was cancelled (ADR-125). Parent approval and enabled enforcement remain open. Live-counter display tile implemented (ADR-126), phone toggle/restore smoke check passed; lock-screen and lifecycle qualification remain. Focus tile opened the existing review on Android 17 (ADR-127). Lock-screen and active-session qualification remain |
+| **Languages** | Translated app text and detection fixtures | Next release is English-only. Existing shared catalogs are kept for a future decision based on user demand or maintainer direction (ADR-144). Counting qualification requires captures for each source version and language |
+| **Permission activity** | Named live sensor alerts and a per-app permission timeline | Settings links to Android’s Privacy Dashboard. Cross-app alerts, durations in Attention Stats and camera/dialer exclusions depend on a supported source of access events (F-11, ADR-146) |
+| **Parent summary** | A Protection Lock-protected page with the last completed week's totals and an optional on-device note of the most recent observed Accessibility disconnection | Phone approval and cancellation passed (ADR-129). Isolated Android checks cover the note's export exclusion, import rejection and clearing on applied restore. Live note consent and disconnection lifecycle qualification remain |
 
 ## Detection and sources
 
@@ -22,10 +23,10 @@ Planned work after 1.1.0, most valuable first within each group. Nothing here is
 
 ## Quality and platform
 
-- R8 minification for release builds.
-- Seven-day battery and CPU baseline (ADR-112).
-- Reboot, time-zone and daylight-saving qualification for schedules and focus sessions.
-- TalkBack and 200% text on the redesigned break and block cards; covers on a physically short phone.
+- R8 is enabled for release builds (ADR-138). The unsigned APK/AAB with the final English copy passed static audit and release lint. Signed phone startup and upgrade qualification remain.
+- Seven-day battery and CPU baseline (ADR-112). Read-only sampling passed a phone pilot, and the current arm64 preview has an opening sample. Collect comparable on-battery periods using the [baseline procedure](../CONTRIBUTING.md#battery-and-cpu-baseline).
+- Focus recovery passed Android 17 owner checks with synthetic earlier-boot records. Persisted schedules passed spring-forward, fall-back and time-zone cases using explicit timestamps on Android 17. Actual reboot, time-zone changes and daylight-saving transitions remain open.
+- Break and block actions passed attached-view checks at 200% text in a 320 × 480 dp test viewport on Android 17. Spoken TalkBack and covers on a physically short phone remain open.
 - Tablet and foldable layouts.
 
 ## Data and backup

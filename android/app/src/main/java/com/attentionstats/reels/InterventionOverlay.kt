@@ -24,6 +24,8 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import com.attentionstats.appearance.AppearanceOwner
+import com.attentionstats.localization.BudgetCoverCopy
+import com.attentionstats.localization.OpeningPauseCopy
 import java.text.NumberFormat
 
 /**
@@ -51,8 +53,10 @@ internal class InterventionOverlay(
      * sideways swipe on the button change the minutes in steps of 5 (5 to 15); tapping the button allows them.
      */
     private val onAllow: ((Int) -> Unit)? = null,
+    private val openingCopy: OpeningPauseCopy? = null,
+    private val budgetCopy: BudgetCoverCopy? = null,
 ) : FrameLayout(context) {
-    enum class Mode { BREAK, BLOCK }
+    enum class Mode { BREAK, BLOCK, ENTRY }
     data class Stats(val sessionVideos: Long, val todayVideos: Long, val sessionMinutes: Int)
 
     /**
@@ -94,6 +98,7 @@ internal class InterventionOverlay(
         BreakTemplates.all[next % BreakTemplates.all.size]
     }
     private val choices = context.getSharedPreferences("real-life-choices", Context.MODE_PRIVATE)
+    private val localizedNumbers = (openingCopy?.locale ?: budgetCopy?.locale)?.let(NumberFormat::getIntegerInstance)
     private val scene = themedScene(template.visual)
     // The count sits on the glowing orb; outline variants only appear without a count.
     private val orb = BreathingOrb(context, if (stats != null) 0 else template.visual, scene.glow)
@@ -117,7 +122,7 @@ internal class InterventionOverlay(
         scroll.isFillViewport = true
         scroll.isClickable = true
         scroll.addView(column, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        if (mode == Mode.BREAK) {
+        if (mode != Mode.BLOCK) {
             // A calm card floating over the paused video, with even margins on every side.
             setBackgroundColor(ColorUtils.setAlphaComponent(Color.BLACK, 150))
             val card = FrameLayout(context).apply {
@@ -146,19 +151,21 @@ internal class InterventionOverlay(
         (orb.parent as? android.view.ViewGroup)?.removeView(orb)
         hero = null
         column.setPadding(dp(20), dp(if (compact) 20 else 22), dp(20), dp(if (compact) 20 else 24))
-        if (mode == Mode.BREAK) {
+        if (mode != Mode.BLOCK) {
             // A smaller orb on shorter screens keeps both actions in view without scrolling.
             val heightDp = resources.displayMetrics.heightPixels / resources.displayMetrics.density
             val size = if (compact) 132 else (heightDp * 0.14f).toInt().coerceIn(120, 196)
             val orbFrame = FrameLayout(context).apply { minimumHeight = dp(size) }
             orbFrame.addView(orb, LayoutParams(dp(size), dp(size), Gravity.CENTER))
-            val guide = text(if (motion()) "Breathe in" else "Breathe in 4 · hold 2 · out 6", if (compact) 18f else 22f, ink, bold = true)
+            val guide = text(if (motion()) breathingLabel(BreathPhase.IN) else openingCopy?.breathingSteps
+                ?: "In for 4\nHold for 2\nOut for 6", if (compact) 18f else 22f, ink, bold = true)
             guide.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-            orb.onPhase = { value -> guide.animate().cancel(); guide.text = value; guide.alpha = .4f; guide.animate().alpha(1f).setDuration(400).start() }
+            orb.onPhase = { phase -> guide.animate().cancel(); guide.text = breathingLabel(phase); guide.alpha = .4f; guide.animate().alpha(1f).setDuration(400).start() }
             orbFrame.addView(guide, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-            orbFrame.contentDescription = "Breathing guide: breathe in for 4 seconds, hold for 2, breathe out for 6."
+            orbFrame.contentDescription = openingCopy?.breathingDescription
+                ?: "Breathing guide: breathe in for 4 seconds, hold for 2, breathe out for 6."
             column.addView(orbFrame, wrap(0))
-            if (trim < 3) column.addView(text("Follow the circle for three slow breaths", 14f, inkSoft), wrap(4))
+            if (trim < 3 && mode == Mode.BREAK) column.addView(text("Follow the circle for three slow breaths", 14f, inkSoft), wrap(4))
         } else if (!compact) {
             val orbFrame = FrameLayout(context).apply { minimumHeight = dp(180) }
             orbFrame.addView(orb, LayoutParams(dp(180), dp(180), Gravity.CENTER))
@@ -171,8 +178,8 @@ internal class InterventionOverlay(
             }
             column.addView(orbFrame, wrap(0))
             stats?.let {
-                val minutes = if (it.sessionMinutes > 0) " · ${it.sessionMinutes} min" else ""
-                column.addView(text("short videos since you unlocked$minutes", 14f, inkSoft), wrap(0))
+                val minutes = if (it.sessionMinutes > 0) "\n${it.sessionMinutes} min of video time" else ""
+                column.addView(text(budgetCopy?.visitCount ?: "short videos since you unlocked$minutes", 14f, inkSoft), wrap(0))
             }
         }
         column.addView(text(headline, if (compact) 23f else 30f, ink, bold = true).apply {
@@ -182,7 +189,7 @@ internal class InterventionOverlay(
         column.addView(text(detail, 17f, inkSoft), wrap(10))
         if (!compact && trim < 2) stats?.let { value ->
             Perspective.distance(value.todayVideos)?.let {
-                pill(it.text.replace("thumb scrolling · ", "thumb scrolling today," + System.lineSeparator()))
+                pill(it.text)
             }
             if (value.sessionMinutes >= 5) {
                 Perspective.achievements(value.sessionMinutes * 60_000L, 1, System.currentTimeMillis() / 86_400_000L)
@@ -190,7 +197,7 @@ internal class InterventionOverlay(
             }
         }
         if (!compact) addChoices()
-        if (!compact && trim < 1) column.addView(text(template.prompt, 15f, inkSoft), wrap(16))
+        if (!compact && trim < 1) column.addView(text(openingCopy?.prompt ?: template.prompt, 15f, inkSoft), wrap(16))
         column.addView(button(primaryLabel, primary = true, action = ::choosePrimary), wrap(if (compact) 16 else 24))
         val allow = onAllow
         if (allow == null) {
@@ -218,8 +225,14 @@ internal class InterventionOverlay(
             if (next == allowMinutes) return
             allowMinutes = next; tick(schedule = false) // The button is a polite live region: the new minutes are read out.
         }
-        fewer = button("−", primary = false) { step(-ALLOW_STEP) }.apply { contentDescription = "Fewer minutes"; textSize = 22f * scale.coerceAtLeast(.85f) }
-        more = button("+", primary = false) { step(ALLOW_STEP) }.apply { contentDescription = "More minutes"; textSize = 22f * scale.coerceAtLeast(.85f) }
+        fewer = button("−", primary = false) { step(-ALLOW_STEP) }.apply {
+            contentDescription = budgetCopy?.fewer ?: "Fewer minutes"
+            textSize = 22f * scale.coerceAtLeast(.85f)
+        }
+        more = button("+", primary = false) { step(ALLOW_STEP) }.apply {
+            contentDescription = budgetCopy?.more ?: "More minutes"
+            textSize = 22f * scale.coerceAtLeast(.85f)
+        }
         secondary = button(allowText(), primary = false) {
             if (session.choose(elapsedRealtime(), waitRequired = true)) { finish(); allow(allowMinutes) }
         }
@@ -245,7 +258,10 @@ internal class InterventionOverlay(
         addView(secondary, LinearLayout.LayoutParams(0, side, 1f).apply { marginStart = dp(8); marginEnd = dp(8) })
         addView(more, LinearLayout.LayoutParams(side, side))
     }
-    private fun allowText() = "Allow $allowMinutes min"
+    private fun allowanceText(template: String?, fallback: String) =
+        template?.replace("{minutes}", formatCount(allowMinutes.toLong())) ?: fallback
+
+    private fun allowText() = allowanceText(budgetCopy?.allow, "Allow $allowMinutes min")
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
@@ -259,8 +275,8 @@ internal class InterventionOverlay(
      */
     private fun fit(w: Int, h: Int) {
         if (finished || celebrating || !isAttachedToWindow) return
-        val width = if (mode == Mode.BREAK) w - px(36) else w
-        val height = if (mode == Mode.BREAK) h - px(32) else h
+        val width = if (mode != Mode.BLOCK) w - px(36) else w
+        val height = if (mode != Mode.BLOCK) h - px(32) else h
         // trim 4 keeps one row of real-life choices, trim 5 leaves them out; the two actions always stay.
         val steps = listOf(0 to 1f, 1 to 1f, 2 to 1f, 3 to 1f, 3 to .92f, 3 to .85f, 4 to .85f, 4 to .78f, 4 to .72f,
             5 to .72f, 5 to .66f, 5 to .6f)
@@ -273,7 +289,15 @@ internal class InterventionOverlay(
         scroll.scrollTo(0, 0)
     }
 
-    private fun formatCount(value: Long) = NumberFormat.getIntegerInstance().format(value)
+    private fun formatCount(value: Long) = (localizedNumbers ?: NumberFormat.getIntegerInstance()).format(value)
+
+    private enum class BreathPhase { IN, HOLD, OUT }
+
+    private fun breathingLabel(phase: BreathPhase): String = when (phase) {
+        BreathPhase.IN -> openingCopy?.inhale ?: "Breathe in"
+        BreathPhase.HOLD -> openingCopy?.hold ?: "Hold"
+        BreathPhase.OUT -> openingCopy?.exhale ?: "Breathe out"
+    }
 
     private fun rounded(color: Int) = GradientDrawable().apply {
         cornerRadius = dp(24).toFloat()
@@ -289,9 +313,13 @@ internal class InterventionOverlay(
 
     private fun addChoices() {
         if (trim >= 5) return
-        column.addView(text("Do something real", 18f, ink, bold = true), wrap(16))
+        column.addView(text(openingCopy?.choicesTitle ?: "Do something real", 18f, ink, bold = true), wrap(16))
         val count = choices.getLong("count", 0)
-        if (count >= 1 && trim < 3) column.addView(text("You've chosen real life ${formatCount(count)} times", 13f, inkSoft), wrap(6))
+        if (count >= 1 && trim < 3) {
+            val amount = formatCount(count)
+            val caption = openingCopy?.choicesCount?.replace("{count}", amount) ?: "You've chosen real life $amount times"
+            column.addView(text(caption, 13f, inkSoft), wrap(6))
+        }
         val labels = listOf("Walk", "Read", "Drink water", "Stretch", "Call someone", "Step outside")
         val names = listOf("walk", "read", "drink water", "stretch", "call someone", "step outside")
         val icons = listOf(com.attentionstats.R.drawable.ic_real_walk, com.attentionstats.R.drawable.ic_real_read,
@@ -304,9 +332,12 @@ internal class InterventionOverlay(
             val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             for (col in 0..2) {
                 val index = rowIndex * 3 + col
-                row.addView(button(labels[index], primary = false) { celebrate(responses[index]) }.apply {
+                val activity = openingCopy?.activities?.get(index)
+                val label = activity?.label ?: labels[index]
+                row.addView(button(label, primary = false) { celebrate(activity?.response ?: responses[index]) }.apply {
                     textSize = 14f * scale
-                    contentDescription = "Choose ${names[index]}, leaves short videos"
+                    contentDescription = openingCopy?.choiceDescription?.replace("{choice}", label)
+                        ?: "Choose ${names[index]}, leaves short videos"
                     // A Lucide line icon above the label, tinted like the text.
                     val icon = context.getDrawable(icons[index])?.mutate()?.apply {
                         setTint(ink); setBounds(0, 0, dp(22), dp(22))
@@ -341,9 +372,10 @@ internal class InterventionOverlay(
         // visible throughout the celebration rather than making the animation a new gate.
         cancelContentAnimations()
         column.removeAllViews()
-        column.addView(text("Go for it.", 36f, ink, bold = true).apply {
+        val headline = openingCopy?.celebration ?: "Go for it."
+        column.addView(text(headline, 36f, ink, bold = true).apply {
             accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
-            contentDescription = "Go for it. $response"
+            contentDescription = "$headline $response"
         }, wrap(0))
         column.addView(text(response, 20f, ink), wrap(14))
         column.addView(button(primaryLabel, primary = true, action = ::choosePrimary), wrap(28))
@@ -438,8 +470,10 @@ internal class InterventionOverlay(
         if (finished) return
         val remaining = session.remainingSeconds(elapsedRealtime())
         val label = if (onAllow != null) allowText() else secondaryLabel
-        secondary.text = if (remaining > 0) "$label · $remaining" else label
-        secondary.contentDescription = if (onAllow != null) "Allow $allowMinutes more minutes" else null
+        secondary.text = if (remaining > 0) (openingCopy?.countdown ?: budgetCopy?.countdown)
+            ?.replace("{count}", formatCount(remaining.toLong()))?.replace("{action}", label) ?: "$label (${remaining}s)" else label
+        secondary.contentDescription = if (onAllow != null)
+            allowanceText(budgetCopy?.allowSpoken, "Allow $allowMinutes more minutes") else null
         fewer?.apply { isEnabled = allowMinutes > ALLOW_STEP; alpha = if (isEnabled) 1f else .4f }
         more?.apply { isEnabled = allowMinutes < ALLOW_MAX; alpha = if (isEnabled) 1f else .4f }
         secondary.alpha = if (remaining > 0) .45f else 1f
@@ -511,8 +545,8 @@ internal class InterventionOverlay(
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = alpha(Color.WHITE, 110) }
         private var scale = 0.7f
         /** Guided breathing: in 4 s, hold 2 s, out 6 s (five calm breaths a minute). */
-        var onPhase: ((String) -> Unit)? = null
-        private var phase = ""
+        var onPhase: ((BreathPhase) -> Unit)? = null
+        private var phase: BreathPhase? = null
         private val animator = ValueAnimator.ofFloat(0f, 12f).apply {
             duration = 12_000; repeatCount = ValueAnimator.INFINITE
             interpolator = android.view.animation.LinearInterpolator()
@@ -527,7 +561,7 @@ internal class InterventionOverlay(
                         t < 6f -> 1f
                         else -> 1f - .38f * ease((t - 6f) / 6f)
                     }
-                    val next = if (t < 4f) "Breathe in" else if (t < 6f) "Hold" else "Breathe out"
+                    val next = if (t < 4f) BreathPhase.IN else if (t < 6f) BreathPhase.HOLD else BreathPhase.OUT
                     if (next != phase) { phase = next; onPhase?.invoke(next) }
                 }
                 invalidate()

@@ -36,7 +36,7 @@ android/
     widget/       five widget providers and configuration
     appearance/   theme palette, app icons
     bridge/       TurboModule implementations
-  app/schemas/    exported Room schemas 1-9 (migration tests rely on them)
+  app/schemas/    exported Room schemas 1-10 (migration tests rely on them)
   app/src/hostTest, androidTest   JVM and instrumented tests
 native/           pure Kotlin modules (see above) with tests and detection fixtures
 tools/            build, release, checks and fixture tools (see CONTRIBUTING)
@@ -56,7 +56,23 @@ licenses/         third-party license texts shipped with the app
 
 Whole-app protection rules read only the foreground package. Short-video rules require a recognised player.
 
+The parent summary reads a bounded completed-week aggregate through the coordinator after one-use native approval. The opt-in Accessibility note uses one encrypted device-local coverage row, with a consent timestamp and the latest observed teardown. The coordinator serializes the update with consent changes. Logical archives exclude the row.
+
+The Sunday reflection reminder owns one inexact Android alarm and a local notification channel. Its receiver checks the app opt-in, Android permission and scheduled civil date before posting generic copy. It never opens the diary. The Insights recap runs separately when requested.
+
+New-slot timing presets (ADR-125) are static suggestions in `src/features/protection/schedulePresets.ts`, applied only to React Native editor state. They use the existing schedule save contract, approval checks and native evaluation; no new storage or schema is involved.
+
+Weekly reflection (ADR-126) derives completed civil weeks from the native history date and zone and uses the existing bounded, memory-only 30-day history page. It shares the source deduplication used by Insights. `CounterTileService` binds only through Android’s Quick Settings permission and calls the existing revision-checked `setOverlay`; no new persistence or collection path is introduced.
+
+Shared daily budgets (ADR-127) add `budgetEnabled` and `budgetCount` to `DiaryConfiguration` in schema 10 through an automatic 9→10 migration. The existing parent-guarded diary mutation writes a reviewed draft with its original revision. A pure `DailyVideoTotal` checks the cached aggregate's civil day and zone before applying `DailyVideoBudget`. Native snapshot contract 4 returns one current-day budget aggregate, independently of the historical page being read. `FocusTileService` opens an explicit activity link to the existing focus flow; it performs no settings mutation.
+
+Opening pauses (ADR-128) are optional entries in the encrypted protection document. The dedicated revision-checked mutation preserves schedules and focus. Group edits preserve pauses, and applying a restore clears them. The service checks foreground application ownership before reading source content and delegates visit timing and explicit continuation to the in-memory EntryPauseGate.
+
 ## Native contract
+
+The device-local language key is read and written through `NativeDiary`. Each language has one JSON catalog in `src/localization/assets/locales`. English defines the keys. The build validates message and placeholder parity and generates a typed React registry from the catalog filenames. Navigation route IDs stay independent of the labels. Android bundles the same catalog files for native covers and the weekly reminder. The shared `src/localization/release.json` flag gates the picker and the native language preference. When off, both surfaces use English and an existing choice stays dormant (ADR-144). The private preference is outside the logical history snapshot. See [Add a translation](../CONTRIBUTING.md#add-a-translation).
+
+The Permission activity guide uses Android settings intents through React Native Linking. Android owns both permission history and live privacy indicators (ADR-146).
 
 All bridge calls are asynchronous and return JSON strings validated by parsers in `src/platform/`. Mutations carry an `expectedRevision`; a stale revision is rejected so two screens cannot overwrite each other. Consent changes carry the current notice revision (6). Key calls:
 
@@ -68,17 +84,19 @@ All bridge calls are asynchronous and return JSON strings validated by parsers i
 
 Protection Lock, backup/restore and widget configuration run in their own non-exported native activities; secrets never cross the bridge.
 
+React Native screens share the `Screen`, `Kit` and `Sheet` components. `src/ui/paletteTokens.json` supplies the semantic colours for React Native, native pages, the counter and widgets. `tools/generate_palette.py` checks text contrast and generates the Android theme resources. React navigation and press transitions follow the app motion preference and Android Reduce Motion.
+
 ## Storage and encryption
 
 - **Database:** Room 3 over SQLCipher (`net.zetetic:sqlcipher-android`) through `OwnedCipherDriver`. A random 32-byte key per database generation is wrapped with an installation-specific Android Keystore AES-256-GCM key (`LocalKeyEnvelope`) and stored in no-backup app storage. A missing or invalid key fails closed: no plaintext fallback and no silent reset.
 - **Durability:** WAL mode; the primary writer uses `synchronous=FULL` and foreign keys are enforced on every pooled connection (ADR-107). The corruption handler preserves files instead of deleting them.
 - **Preferences:** small device-local settings (appearance, widgets, backup choice, detection salt) in private SharedPreferences, excluded from backup.
-- **Main tables (schema 9):** `Exposure` (one encounter: time, app, route, category, media kind, dwell, revisit, app version, item key, unlock session), `SurfaceEpisode`, `ReelsTimer`, `AppUsageEvent`, `InterventionEvent`, `ConsentRecord`, `CoverageInterval`, `SourceConfiguration`, `DiaryConfiguration`, `ReelsBlockConfiguration`, `ProtectionConfiguration`, `LiveOverlayConfiguration`, `StoreMetadata`, `FactOrigin`.
+- **Main tables (development schema 10):** `Exposure` (one encounter: time, app, route, category, media kind, dwell, revisit, app version, item key, unlock session), `SurfaceEpisode`, `ReelsTimer`, `AppUsageEvent`, `InterventionEvent`, `ConsentRecord`, `CoverageInterval`, `SourceConfiguration`, `DiaryConfiguration`, `ReelsBlockConfiguration`, `ProtectionConfiguration`, `LiveOverlayConfiguration`, `StoreMetadata`, `FactOrigin`.
 - **Retention:** history is kept until the person erases it (ADR-005). Erase removes all history and consent records in one transaction.
 
 ## Database evolution
 
-- Schemas 1–9 are exported to `android/app/schemas/`. Migrations are automatic Room migrations tested with populated fixtures from every earlier schema.
+- Schemas 1–10 are exported to `android/app/schemas/`. Migrations are automatic Room migrations tested with populated fixtures from every earlier schema.
 - 1.1.0 (schema 9) is the production baseline (ADR-108). Every later release must migrate it, including skipped versions, preserving IDs, origins, choices and keys.
 - Opening a database from a newer, unknown schema fails without deleting anything. A failed migration rolls back and can be retried.
 - Never use destructive migration fallbacks. Add a new schema version with a migration and a populated-fixture test; record material changes as an ADR.
@@ -93,7 +111,7 @@ Protection Lock, backup/restore and widget configuration run in their own non-ex
 | Excluded | Live database, keys, preferences, grants, Protection Lock | Same; device-to-device transfer excluded entirely |
 | Requirements | — | Android 9+, secure screen lock, client-side-encrypted transport |
 
-- **Format:** logical version 2 / schema 9, Tink streaming AES-GCM-HKDF framing (profile 3). The wrapping credential is SHA-256 of the public package name, so anyone holding a file can read or modify it (ADR-073). Privacy relies on where the file is stored.
+- **Format:** logical version 2 / schema 10 (schema-9 imports remain supported), Tink streaming AES-GCM-HKDF framing (profile 3). The wrapping credential is SHA-256 of the public package name, so anyone holding a file can read or modify it (ADR-073). Privacy relies on where the file is stored.
 - **Limits:** 20 MiB plaintext and 100,000 records; larger exports are refused rather than truncated.
 - **Restore:** the file is authenticated before parsing, validated into a separately keyed encrypted staging database, previewed, then committed as a full replacement in one transaction. Failure before commit leaves live data untouched. After restore, counting, playback measurement and protection are off until re-enabled. Restore is replacement, not merge.
 - Backup rules: `res/xml/backup_rules.xml` and `res/xml/data_extraction_rules.xml`; `tools/check_backup_policy.py` guards them.
