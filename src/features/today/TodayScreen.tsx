@@ -30,7 +30,13 @@ import { BudgetProgress } from '../protection';
 import { PerspectiveCard } from '../perspective';
 import { QuickActions, type QuickDestination } from './QuickActions';
 import { Screen } from '../../ui/Screen';
-import { sourceIcon, useAppIcons, useDiary, ViewingDetail } from '../diary';
+import {
+  sourceIcon,
+  useAppIcons,
+  useDiary,
+  ViewingDetail,
+  viewingSummary,
+} from '../diary';
 import {
   accessibilityReconnectNeeded,
   countingReady,
@@ -92,6 +98,8 @@ export function TodayScreen({
   const [explainHero, setExplainHero] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const day = diary.snapshot?.days[0];
+  const today = day ? [day] : [];
+  const media = viewingSummary(today);
   const launches = day?.apps.some(app => app.appOpens !== null)
     ? day.apps.reduce((sum, app) => sum + Number(app.appOpens ?? 0), 0)
     : null;
@@ -123,6 +131,12 @@ export function TodayScreen({
       ? videoApps.reduce((sum, app) => sum + Number(app.appMs), 0)
       : null;
   const totalApp = apps.reduce((sum, app) => sum + Number(app.appMs ?? 0), 0);
+  const recordedScreenTime =
+    diary.snapshot?.usageEnabled &&
+    diary.snapshot.usageGranted &&
+    apps.length > 0
+      ? totalApp
+      : null;
   const visibleApps = showAll ? apps : apps.slice(0, 6);
   const icons = useAppIcons([
     ...reelsSourceKeys.map(key => reelsSources[key].packageName),
@@ -166,12 +180,16 @@ export function TodayScreen({
       />
       <Card tone="hero">
         <View style={styles.heroHeading}>
-          <Text textBreakStrategy="balanced" style={styles.heroLabel}>
-            {copy.shortVideosToday}
+          <Text
+            textBreakStrategy="balanced"
+            accessibilityRole="header"
+            style={styles.heroLabel}
+          >
+            {copy.dailySummary}
           </Text>
           <InfoButton
             inverse
-            label={copy.today}
+            label={copy.dailySummary}
             accessibilityLabel={copy.aboutTodayStats}
             expanded={explainHero}
             onPress={() => setExplainHero(!explainHero)}
@@ -188,6 +206,13 @@ export function TodayScreen({
           })}
         >
           {visibleCount(videos)}
+        </Text>
+        <Text
+          textBreakStrategy="balanced"
+          style={styles.heroLabel}
+          importantForAccessibility="no"
+        >
+          {copy.videoEncountersLabel}
         </Text>
         <StackedBar
           parts={sources.map(item => ({
@@ -223,7 +248,22 @@ export function TodayScreen({
             label={breaks === 1 ? copy.oneBreak : copy.breaks}
           />
         </View>
-        <View style={styles.deviceSection}>
+        <View style={styles.summarySection}>
+          <View style={[styles.heroStats, stackedStats && styles.stackedStats]}>
+            <Stat
+              inverse
+              value={media.photos === null ? '—' : format.count(media.photos)}
+              label={copy.photosEncountered}
+            />
+            {!stackedStats && <StatDivider inverse />}
+            <Stat
+              inverse
+              value={media.ads === null ? '—' : format.count(media.ads)}
+              label={copy.adsEncountered}
+            />
+          </View>
+        </View>
+        <View style={styles.summarySection}>
           <View style={[styles.heroStats, stackedStats && styles.stackedStats]}>
             <Stat
               inverse
@@ -233,11 +273,7 @@ export function TodayScreen({
             {!stackedStats && <StatDivider inverse />}
             <Stat
               inverse
-              value={format.duration(
-                diary.snapshot?.usageEnabled && diary.snapshot.usageGranted
-                  ? totalApp
-                  : null,
-              )}
+              value={format.duration(recordedScreenTime)}
               label={copy.screenTime}
             />
             {!stackedStats && <StatDivider inverse />}
@@ -262,6 +298,13 @@ export function TodayScreen({
         )}
       </Card>
 
+      <ViewingDetail
+        days={today}
+        measurementEnabled={diary.snapshot?.measurePlayback}
+        unavailable={Boolean(diary.error)}
+        playbackOnly
+        icons={icons}
+      />
       <PerspectiveCard
         ms={reelsMs}
         videos={videos}
@@ -270,12 +313,6 @@ export function TodayScreen({
             ? Date.parse(`${day.day}T00:00:00Z`) / 86_400_000
             : Date.now() / 86_400_000,
         )}
-      />
-      <ViewingDetail
-        days={diary.snapshot?.days ?? []}
-        measurementEnabled={diary.snapshot?.measurePlayback}
-        loading={!diary.snapshot && !diary.error}
-        unavailable={Boolean(diary.error)}
       />
       <Card
         title={copy.reelsByApp}
@@ -286,29 +323,74 @@ export function TodayScreen({
         padded={false}
       >
         {sources
-          .filter(item => installed.has(item.key) || item.videos > 0)
-          .map((item, index) => (
+          .map(item => {
+            const source = reelsSources[item.key];
+            const metrics = [
+              [
+                'clock',
+                item.reelsMs > 0 &&
+                  interpolate(copy.sourceVideoTime, {
+                    time: format.duration(item.reelsMs),
+                  }),
+              ],
+              [
+                'launch',
+                item.opens !== null &&
+                  interpolate(copy.appOpenCount, {
+                    count: format.count(item.opens),
+                  }),
+              ],
+              [
+                'image',
+                item.photos > 0 &&
+                  interpolate(copy.sourceImages, {
+                    count: format.count(String(item.photos)),
+                  }),
+              ],
+              [
+                'eye',
+                item.ads > 0 &&
+                  interpolate(copy.sourceAds, {
+                    count: format.count(String(item.ads)),
+                  }),
+              ],
+              [
+                'phone',
+                item.appMs > 0 &&
+                  interpolate(
+                    item.reelsMs > item.appMs
+                      ? copy.sourceIncompleteTime
+                      : copy.sourceAppTime,
+                    {
+                      time: format.duration(item.appMs),
+                    },
+                  ),
+              ],
+            ] as const;
+            const hasMetrics = metrics.some(([, detail]) => detail);
+            return { item, source, metrics, hasMetrics };
+          })
+          .filter(
+            ({ item, hasMetrics }) =>
+              installed.has(item.key) || item.videos > 0 || hasMetrics,
+          )
+          .map(({ item, source, metrics, hasMetrics }, index) => (
             <View key={item.key}>
               {index > 0 && <Divider />}
               <View
                 style={styles.sourceRow}
                 accessible
                 accessibilityLabel={[
-                  interpolate(copy.sourceSummary, {
-                    source: reelsSources[item.key].name,
-                    videos: format.count(String(item.videos)),
-                    videoTime: format.duration(item.reelsMs),
-                    appTime: format.duration(item.appMs),
-                    ads: format.count(String(item.ads)),
-                    photos: format.count(String(item.photos)),
+                  source.name,
+                  interpolate(copy.todayStatValue, {
+                    label: copy.videoEncountersLabel,
+                    value: format.count(String(item.videos)),
                   }),
-                  item.opens !== null &&
-                    interpolate(copy.appOpenCount, {
-                      count: format.count(item.opens),
-                    }),
+                  ...metrics.map(([, detail]) => detail),
+                  !hasMetrics && item.videos === 0 && copy.sourceEmptyToday,
                 ]
                   .filter(Boolean)
-                  .join(' ')}
+                  .join(', ')}
               >
                 <View
                   style={[
@@ -318,8 +400,8 @@ export function TodayScreen({
                 >
                   <AppIcon
                     uri={sourceIcon(icons, item.key)}
-                    mark={reelsSources[item.key].mark}
-                    color={reelsSources[item.key].color}
+                    mark={source.mark}
+                    color={source.color}
                   />
                   <Text
                     textBreakStrategy="balanced"
@@ -328,7 +410,7 @@ export function TodayScreen({
                       stackedStats && styles.sourceNameStacked,
                     ]}
                   >
-                    {reelsSources[item.key].name}
+                    {source.name}
                   </Text>
                   <View
                     style={[
@@ -355,78 +437,31 @@ export function TodayScreen({
                     </View>
                   </View>
                 </View>
-                <View style={styles.sourceDetails}>
-                  {(
-                    [
-                      [
-                        'clock',
-                        item.reelsMs > 0 &&
-                          interpolate(copy.sourceVideoTime, {
-                            time: format.duration(item.reelsMs),
-                          }),
-                      ],
-                      [
-                        'image',
-                        item.photos > 0 &&
-                          interpolate(copy.sourcePhotos, {
-                            count: visibleCount(item.photos),
-                          }),
-                      ],
-                      [
-                        'launch',
-                        item.opens !== null &&
-                          interpolate(copy.appOpenCount, {
-                            count: format.count(item.opens),
-                          }),
-                      ],
-                      [
-                        'eye',
-                        item.ads > 0 &&
-                          interpolate(copy.sourceAds, {
-                            count: visibleCount(item.ads),
-                          }),
-                      ],
-                    ] as const
-                  ).map(([icon, detail]) =>
-                    detail ? (
-                      <View key={icon} style={styles.sourceMetric}>
-                        <Icon name={icon} size={14} color={theme.muted} />
-                        <Text
-                          textBreakStrategy="balanced"
-                          style={styles.sourceDetail}
-                        >
-                          {detail}
-                        </Text>
-                      </View>
-                    ) : null,
-                  )}
-                </View>
-                {item.appMs > 0 && (
+                {hasMetrics && (
+                  <View style={styles.sourceDetails}>
+                    {metrics.map(([icon, detail]) =>
+                      detail ? (
+                        <View key={icon} style={styles.sourceMetric}>
+                          <Icon name={icon} size={14} color={theme.muted} />
+                          <Text
+                            textBreakStrategy="balanced"
+                            style={styles.sourceDetail}
+                          >
+                            {detail}
+                          </Text>
+                        </View>
+                      ) : null,
+                    )}
+                  </View>
+                )}
+                {!hasMetrics && item.videos === 0 && (
                   <Text
                     textBreakStrategy="balanced"
-                    style={styles.sourceAppTime}
+                    style={styles.sourceDetail}
                   >
-                    {interpolate(
-                      item.reelsMs > item.appMs
-                        ? copy.sourceIncompleteTime
-                        : copy.sourceAppTime,
-                      { time: format.duration(item.appMs) },
-                    )}
+                    {copy.sourceEmptyToday}
                   </Text>
                 )}
-                {item.videos === 0 &&
-                  item.reelsMs === 0 &&
-                  item.appMs === 0 &&
-                  item.ads === 0 &&
-                  item.photos === 0 &&
-                  item.opens === null && (
-                    <Text
-                      textBreakStrategy="balanced"
-                      style={styles.sourceAppTime}
-                    >
-                      {copy.sourceEmptyToday}
-                    </Text>
-                  )}
               </View>
             </View>
           ))}
@@ -477,51 +512,74 @@ export function TodayScreen({
           </View>
         ) : (
           <>
-            <View style={styles.padded}>
-              <Text textBreakStrategy="balanced" style={styles.totalLabel}>
-                {copy.screenTimeTotal}
-              </Text>
-              <Text textBreakStrategy="balanced" style={styles.totalValue}>
-                {format.duration(totalApp)}
-              </Text>
-            </View>
-            {visibleApps.map(app => (
-              <View key={app.packageName}>
-                <Divider />
-                <Row
-                  leading={
-                    <AppIcon
-                      uri={icons[app.packageName]}
-                      mark={app.name.slice(0, 1).toUpperCase()}
-                      color={theme.faint}
-                      size={36}
-                    />
-                  }
-                  title={app.name}
-                  detail={
-                    app.appOpens
-                      ? interpolate(copy.appOpenCount, {
-                          count: format.count(app.appOpens),
-                        })
-                      : undefined
-                  }
-                  trailing={
-                    <View style={styles.meterBox}>
-                      <Text textBreakStrategy="balanced" style={styles.time}>
-                        {format.duration(Number(app.appMs))}
-                      </Text>
-                      <Meter
-                        value={
-                          Number(app.appMs) /
-                          Math.max(1, Number(apps[0]?.appMs ?? 1))
-                        }
-                        color={theme.accent}
+            <Row
+              leading={
+                <View
+                  style={styles.totalIcon}
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  <Icon name="layers" size={20} color={theme.accent} />
+                </View>
+              }
+              title={copy.screenTimeTotal}
+              accessibilityLabel={interpolate(copy.todayStatValue, {
+                label: copy.screenTimeTotal,
+                value:
+                  recordedScreenTime === null
+                    ? copy.todayUnavailable
+                    : format.duration(recordedScreenTime),
+              })}
+              trailing={
+                <View style={styles.meterBox}>
+                  <Text textBreakStrategy="balanced" style={styles.time}>
+                    {format.duration(recordedScreenTime)}
+                  </Text>
+                </View>
+              }
+            />
+            {visibleApps.map(app => {
+              const time = format.duration(Number(app.appMs));
+              const opens =
+                app.appOpens === null
+                  ? undefined
+                  : interpolate(copy.appOpenCount, {
+                      count: format.count(app.appOpens),
+                    });
+              return (
+                <View key={app.packageName}>
+                  <Divider />
+                  <Row
+                    leading={
+                      <AppIcon
+                        uri={icons[app.packageName]}
+                        mark={app.name.slice(0, 1).toUpperCase()}
+                        color={theme.faint}
+                        size={36}
                       />
-                    </View>
-                  }
-                />
-              </View>
-            ))}
+                    }
+                    title={app.name}
+                    detail={opens}
+                    accessibilityLabel={[app.name, time, opens]
+                      .filter(Boolean)
+                      .join(', ')}
+                    trailing={
+                      <View style={styles.meterBox}>
+                        <Text textBreakStrategy="balanced" style={styles.time}>
+                          {time}
+                        </Text>
+                        <Meter
+                          value={
+                            Number(app.appMs) /
+                            Math.max(1, Number(apps[0]?.appMs ?? 1))
+                          }
+                          color={theme.accent}
+                        />
+                      </View>
+                    }
+                  />
+                </View>
+              );
+            })}
             {apps.length > 6 && (
               <Button
                 label={
@@ -535,7 +593,7 @@ export function TodayScreen({
                 onPress={() => setShowAll(!showAll)}
               />
             )}
-            {apps.length === 0 && (
+            {diary.snapshot && apps.length === 0 && (
               <View style={styles.padded}>
                 <Body muted>
                   {diary.snapshot?.usageGranted
@@ -600,7 +658,6 @@ const styles = StyleSheet.create(theme => ({
     lineHeight: 20,
     flexShrink: 1,
   },
-  sourceAppTime: { color: theme.muted, fontSize: 13, lineHeight: 20 },
   stackedStats: { flexDirection: 'column', gap: 12 },
   sourceCount: {
     maxWidth: '100%',
@@ -632,7 +689,7 @@ const styles = StyleSheet.create(theme => ({
     letterSpacing: -2.4,
     fontVariant: ['tabular-nums'],
   },
-  deviceSection: {
+  summarySection: {
     borderTopWidth: 1,
     borderTopColor: `${theme.heroMuted}40`,
     paddingTop: 16,
@@ -641,15 +698,19 @@ const styles = StyleSheet.create(theme => ({
   },
   heroStats: { flexDirection: 'row', gap: 12, marginTop: 4 },
   padded: { padding: 12, gap: 10 },
-  totalLabel: { color: theme.muted, fontSize: 13, fontWeight: '600' },
-  totalValue: {
-    color: theme.text,
-    fontSize: 30,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
+  totalIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: theme.surface,
+    borderWidth: 1,
+    borderColor: theme.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  meterBox: { width: 92, gap: 6, alignItems: 'flex-end' },
+  meterBox: { width: 92, maxWidth: '45%', gap: 6, alignItems: 'flex-end' },
   time: {
+    textAlign: 'right',
     color: theme.text,
     fontSize: 15,
     fontWeight: '700',

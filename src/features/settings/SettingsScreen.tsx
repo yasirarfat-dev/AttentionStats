@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, Linking, Share, View } from 'react-native';
+import {
+  Alert,
+  AppState,
+  BackHandler,
+  Linking,
+  Share,
+  View,
+} from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { StyleSheet } from 'react-native-unistyles';
 import {
@@ -105,14 +112,38 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
     }
   }
   useEffect(() => {
-    NativeReels?.getAutoScrollSnapshot()
-      .then(raw => {
-        const status = parseAutoScrollStatus(raw);
-        setAutoScroll(status.enabled);
-        setSkipAds(status.skipStandaloneAds);
-      })
-      .catch(() => {});
-  }, []);
+    if (!focused) return;
+    let active = true;
+    const refresh = () => {
+      NativeReels?.getAutoScrollSnapshot()
+        .then(raw => {
+          if (!active) return;
+          const status = parseAutoScrollStatus(raw);
+          setAutoScroll(status.enabled);
+          setSkipAds(status.skipStandaloneAds);
+        })
+        .catch(() => {});
+    };
+    refresh();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') refresh();
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [focused]);
+  async function changeSkipAds(value: boolean) {
+    try {
+      const status = parseAutoScrollStatus(
+        await NativeReels!.configureAutoScrollAds(value, 2),
+      );
+      setAutoScroll(status.enabled);
+      setSkipAds(status.skipStandaloneAds);
+    } catch {
+      Alert.alert('Could Not Change Ad Skipping', 'Please try again.');
+    }
+  }
   const paused = !!snapshot?.sources.some(
     source => source.enabled && source.paused,
   );
@@ -354,43 +385,60 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
       </SettingsGroup>
 
       <SettingsGroup
-        title="Display & experience"
+        title="Display & Experience"
         entries={settingsHelp.measurement}
       >
         <Row icon="eye" title="Live Counter" onPress={() => setCounter(true)} />
         <Divider />
         <ToggleRow
           icon="layers"
-          title="Count photo encounters"
+          title="Count Photo Encounters"
           value={diary.snapshot?.countPhotos ?? true}
           disabled={!diary.snapshot}
           onChange={value => diary.configure('photos', value)}
         />
-        {diary.snapshot?.measurePlayback && (
-          <ToggleRow
-            icon="play"
-            title="Legacy playback measurement"
-            value={true}
-            onChange={() => diary.configure('playback', false)}
-          />
-        )}
+        <ToggleRow
+          icon="play"
+          title="Measure Video Watches (Experimental)"
+          value={diary.snapshot?.measurePlayback ?? false}
+          disabled={!diary.snapshot}
+          onChange={value => {
+            if (!value) {
+              void diary.configure('playback', false);
+              return;
+            }
+            Alert.alert(
+              'Measure Video Watches?',
+              'Attention Stats uses readable position and duration from supported short-video players to record playback time on this device. A watch needs three confirmed seconds in one visit. Playback stays unknown when the player does not expose timing.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Allow',
+                  onPress: () => void diary.configure('playback', true),
+                },
+              ],
+            );
+          }}
+        />
         <View style={styles.subgroup}>
           <SectionTitle>Extras</SectionTitle>
           <ToggleRow
             icon="play"
-            title="Auto-scroll (experimental)"
+            title="Allow Auto-Scroll (Experimental)"
             value={autoScroll}
+            detail="Start and stop scrolling from the floating counter."
             onChange={value => {
-              const configure = async () => {
+              const configure = async (skipAdsOnEnable = false) => {
                 try {
                   const status = parseAutoScrollStatus(
                     await NativeReels!.configureAutoScroll(value, 2),
                   );
                   setAutoScroll(status.enabled);
                   setSkipAds(status.skipStandaloneAds);
+                  if (skipAdsOnEnable) await changeSkipAds(true);
                 } catch {
                   Alert.alert(
-                    'Could not change auto-scroll',
+                    'Could Not Change Auto-Scroll',
                     'Please try again.',
                   );
                 }
@@ -400,44 +448,36 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
                 return;
               }
               Alert.alert(
-                'Allow auto-scroll for this session?',
-                'After you press Start on the floating counter, Attention Stats swipes past finished videos when readable playback confirms the end. Unknown video progress waits. You can separately choose to skip recognized ads. Use the same counter control to stop. Permission clears when the tracking service restarts.',
+                'Allow Auto-Scroll for This Session?',
+                'Start on the floating counter to swipe past finished videos when the player exposes its progress. You can also allow swiping past recognized ad pages. Stopping from the counter keeps your choices for this service session.',
                 [
                   { text: 'Cancel', style: 'cancel' },
                   { text: 'Allow', onPress: () => void configure() },
+                  {
+                    text: 'Allow + Skip Ads',
+                    onPress: () => void configure(true),
+                  },
                 ],
               );
             }}
           />
           <ToggleRow
             icon="play"
-            title="Skip ads (experimental)"
+            title="Skip Ads (Experimental)"
             value={skipAds}
+            detail="Swipe past recognized ad pages during a running session."
             disabled={!autoScroll}
             onChange={value => {
-              const configure = async () => {
-                try {
-                  const status = parseAutoScrollStatus(
-                    await NativeReels!.configureAutoScrollAds(value, 2),
-                  );
-                  setSkipAds(status.skipStandaloneAds);
-                } catch {
-                  Alert.alert(
-                    'Could not change ad skipping',
-                    'Please try again.',
-                  );
-                }
-              };
               if (!value) {
-                void configure();
+                void changeSkipAds(false);
                 return;
               }
               Alert.alert(
-                'Skip recognized ads?',
+                'Skip Recognized Ads?',
                 'During a started auto-scroll session, immediately swipe past ads recognized by their own Sponsored or Ad label in TikTok, Instagram Reels and YouTube Shorts, and standalone Facebook Reels ads. Paid partnerships are not skipped. No ad links are opened. Ads playing in front of another video and provider Skip Ad buttons are not included. This choice is temporary and starts off.',
                 [
                   { text: 'Cancel', style: 'cancel' },
-                  { text: 'Allow', onPress: () => void configure() },
+                  { text: 'Allow', onPress: () => void changeSkipAds(true) },
                 ],
               );
             }}

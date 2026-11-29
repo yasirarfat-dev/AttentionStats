@@ -96,24 +96,32 @@ object ViewerLocator {
 
     /** Normalized playback position from a seek/progress bar in the lower part of the page. */
     fun progress(snapshot: ScreenSnapshot, page: LayoutBounds): Double? {
-        val bars = snapshot.nodes.filter { node ->
-            node.bounds.width >= page.width * 0.7 && node.bounds.top >= page.top + page.height * 0.6 &&
+        return playback(snapshot, page).progress
+    }
+
+    private data class Playback(val progress: Double?, val time: Pair<Long, Long>? = null, val resolutionMs: Long = 0)
+
+    private fun playback(snapshot: ScreenSnapshot, page: LayoutBounds): Playback {
+        val lowerPage = snapshot.nodes.filter { node ->
+            node.bounds.top >= page.top + page.height * 0.6 &&
                 node.bounds.bottom <= page.bottom + page.height * 0.2
         }
-        val range = bars.firstNotNullOfOrNull { node ->
-            node.range?.takeIf { it.max > it.min && it.current in it.min..it.max }
-                ?.let { ((it.current - it.min) / (it.max - it.min)).toDouble() }
+        val bars = lowerPage.filter { it.bounds.width >= page.width * 0.7 }
+        fun range(node: ScreenNode): Double? = node.playerRange?.takeIf {
+            it.min.isFinite() && it.max.isFinite() && it.max > it.min && it.current in it.min..it.max
+        }?.let { (it.current.toDouble() - it.min) / (it.max.toDouble() - it.min) }
+        for (node in bars) {
+            if (node.shortClass != "SeekBar" && node.shortClass != "ProgressBar") continue
+            val label = node.playerLabel ?: continue
+            val (position, duration) = PlaybackTimeParser.parse(label) ?: PlaybackTimeParser.spoken(label) ?: continue
+            return Playback(position.toDouble() / duration, position to duration, 1_000)
         }
-        if (range != null && range > 0.0) return range
-        // Some players (YouTube Shorts) leave the range at its minimum while the spoken label
-        // carries the real position, so a range at 0 gives way to a readable time label.
-        val label = bars.firstNotNullOfOrNull { node ->
-            PlaybackTimeParser.parse(node.label)?.let { (at, total) -> at.toDouble() / total }
-        } ?: bars.firstNotNullOfOrNull { node ->
-            if (node.cls.endsWith("SeekBar") || node.cls.endsWith("ProgressBar"))
-                PlaybackTimeParser.spoken(node.label)?.let { (at, total) -> at.toDouble() / total } else null
+        for (node in lowerPage) {
+            if (!page.contains(node.bounds)) continue
+            val (position, duration) = node.playerLabel?.let(PlaybackTimeParser::explicit) ?: continue
+            return Playback(position.toDouble() / duration, position to duration, 1_000)
         }
-        return label ?: range
+        return Playback(bars.firstNotNullOfOrNull(::range))
     }
 
     fun defaultCategory(nodes: List<ScreenNode>): PageCategory =
@@ -125,10 +133,10 @@ object ViewerLocator {
         val page = viewer.page ?: return AdapterFrame(Surface.REELS, ReelRoute.VIEWER, method = method)
         val print = Fingerprint.of(metadata(snapshot, page.bounds))
         val kind = category(snapshot.within(page.bounds))
-        val numericTime = snapshot.within(page.bounds).filter { it.bounds.top >= page.bounds.top + page.bounds.height * 0.6 }
-            .firstNotNullOfOrNull { PlaybackTimeParser.parse(it.label) }
+        val playback = playback(snapshot, page.bounds)
         return AdapterFrame(Surface.REELS, ReelRoute.VIEWER, print?.identity, print?.keys ?: emptySet(),
-            kind, page.bounds, null, progress(snapshot, page.bounds), method,
-            positionMs = numericTime?.first, durationMs = numericTime?.second)
+            kind, page.bounds, null, playback.progress, method,
+            positionMs = playback.time?.first, durationMs = playback.time?.second,
+            playbackResolutionMs = playback.resolutionMs)
     }
 }

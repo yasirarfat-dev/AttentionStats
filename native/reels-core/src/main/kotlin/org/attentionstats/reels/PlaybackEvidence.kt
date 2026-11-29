@@ -5,38 +5,69 @@ class PlaybackEvidence {
     data class Result(val confirmedMs: Long, val qualified: Boolean, val completed: Boolean)
     private var position: Long? = null
     private var duration: Long? = null
-    private var elapsed = 0L
+    private var positionAt = 0L
+    private var sampledAt = 0L
+    private var resolution = 0L
+    private var tickObserved = false
+    private var window = 0
+    private var interaction = 0L
     private var confirmed = 0L
     private var continuousFromStart = false
     private var complete = false
     private var observed = false
-    fun reset() {
-        position = null; duration = null; elapsed = 0; confirmed = 0
-        continuousFromStart = false; complete = false; observed = false
+    fun interrupt() {
+        position = null
+        tickObserved = false
+        continuousFromStart = false
     }
-    fun sample(atMs: Long, positionMs: Long?, durationMs: Long?): Result? {
+    fun reset() {
+        interrupt()
+        confirmed = 0; complete = false; observed = false
+    }
+    fun sample(atMs: Long, positionMs: Long?, durationMs: Long?, resolutionMs: Long = 0,
+        windowId: Int = 0, interactionRevision: Long = 0): Result? {
+        if (window != windowId || interaction != interactionRevision) interrupt()
+        window = windowId
+        interaction = interactionRevision
         if (positionMs == null || durationMs == null || durationMs !in 1_000..3_600_000 || positionMs !in 0..durationMs) {
-            position = null; continuousFromStart = false
-            return if (observed) Result(confirmed, confirmed >= 3_000, complete) else null
+            interrupt()
+            return result()
         }
-        observed = true
         val before = position
-        if (before == null || duration != durationMs || atMs < elapsed) {
-            position = positionMs; duration = durationMs; elapsed = atMs
-            continuousFromStart = confirmed == 0L && positionMs <= 1_000
-            return Result(confirmed, confirmed >= 3_000, complete)
+        if (before == null || duration != durationMs || resolution != resolutionMs || atMs - sampledAt !in 1..2_500) {
+            continuousFromStart = !observed && positionMs <= 1_000
+            observed = true
+            tickObserved = false
+            position = positionMs; duration = durationMs; resolution = resolutionMs
+            positionAt = atMs; sampledAt = atMs
+            return result()
         }
-        val wall = atMs - elapsed
+        val sampleGap = atMs - sampledAt
+        sampledAt = atMs
+        val wall = atMs - positionAt
         val advance = positionMs - before
-        if (advance == 0L && wall <= 2_500) return Result(confirmed, confirmed >= 3_000, complete)
-        if (wall in 1..2_500 && advance in 1..(wall + 500)) {
-            confirmed = (confirmed + minOf(advance, wall)).coerceAtMost(86_400_000)
+        val credited = if (resolutionMs > 0) {
+            // Whole-second clocks often repeat between ticks. A first tick has unknown phase.
+            if (advance == 0L && wall <= resolutionMs + sampleGap) return result()
+            if (advance == resolutionMs && wall in resolutionMs / 2..(resolutionMs + sampleGap)) {
+                if (tickObserved) resolutionMs else 0
+            } else null
+        } else if (advance in 1..(sampleGap + 100)) {
+            minOf(advance, sampleGap)
+        } else null
+        if (credited != null) {
+            confirmed = (confirmed + credited).coerceAtMost(86_400_000)
             if (continuousFromStart && positionMs >= durationMs - 500 && confirmed >= durationMs - 1_000) complete = true
-        } else {
-            // Pause/buffering, seek, missing callbacks, loop or clock discontinuity: don't fill the gap.
+        } else if (advance != 0L || wall > resolutionMs + sampleGap) {
             continuousFromStart = false
         }
-        position = positionMs; duration = durationMs; elapsed = atMs
-        return Result(confirmed, confirmed >= 3_000, complete)
+        tickObserved = credited != null
+        // Preserve the last movement timestamp through stationary samples so a long pause
+        // can't lend time to the first tick after resuming.
+        if (advance != 0L) positionAt = atMs
+        position = positionMs
+        return result()
     }
+
+    private fun result(): Result? = if (observed) Result(confirmed, confirmed >= 3_000, complete) else null
 }

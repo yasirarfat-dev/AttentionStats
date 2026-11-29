@@ -192,7 +192,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
 
     private fun number() = ScrollingCountView(context, palette.text, motion)
 
-    fun setAutoScrollControl(visible: Boolean, running: Boolean, ready: Boolean) {
+    fun setAutoScrollControl(visible: Boolean, running: Boolean, ready: Boolean, allowed: Boolean = true) {
         val justStarted = running && !autoControlRunning
         autoControlAvailable = visible
         autoControlRunning = running
@@ -202,9 +202,12 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         icon?.mutate()?.setTint(palette.accent)
         icon?.setBounds(0, 0, dp(20), dp(20))
         autoScroll.setCompoundDrawablesRelative(null, null, icon, null)
-        autoScroll.contentDescription = if (running) {
-            if (ready) "Auto-scroll on. Tap to turn off." else "Auto-scroll on, waiting for a supported player. Tap to turn off."
-        } else "Auto-scroll off. Tap to turn on."
+        autoScroll.contentDescription = when {
+            running && ready -> "Auto-scroll on. Tap to stop."
+            running -> "Auto-scroll on, waiting for a supported player. Tap to stop."
+            allowed -> "Auto-scroll off. Tap to start."
+            else -> "Auto-scroll off. Review in Settings."
+        }
         autoScroll.isEnabled = visible
         autoScroll.isSelected = running
     }

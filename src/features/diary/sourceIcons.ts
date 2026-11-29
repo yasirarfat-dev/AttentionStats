@@ -1,4 +1,4 @@
-import { reelsSources, type ReelsSourceKey } from '../../platform';
+import { reelsSources, type ReelsSourceKey } from '../../platform/reelsSources';
 
 /** Source rows can combine editions; package-history rows always keep their exact package icon. */
 export function iconPackages(packageName: string): string[] {

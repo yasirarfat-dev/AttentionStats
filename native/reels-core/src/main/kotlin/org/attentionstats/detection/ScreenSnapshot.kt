@@ -30,6 +30,8 @@ class ScreenNode(
     val selected: Boolean,
     val key: Int,
     val range: Range?,
+    val playerLabel: String? = label,
+    val playerRange: Range? = range,
 ) {
     class Range(val min: Float, val max: Float, val current: Float)
     val shortClass: String get() = cls.substringAfterLast('.')

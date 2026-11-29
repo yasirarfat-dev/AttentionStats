@@ -16,9 +16,10 @@ Four tabs (ADR-083): **Today**, **Insights**, **Protect**, **Settings**. New fea
 
 ## Today
 
-- **Hero:** This session (encounters since unlock), On screen (video time), Breaks; then Reels apps, Screen time and App launches for the day.
-- **Per source** shows encounters, video time, photos, ads and observed opens when available. Compact icons identify the metrics. App time is marked “(incomplete)” while Usage Access lags behind.
-- **Apps:** screen time and opens for every app when Usage Access is on.
+- **Summary** shows video encounters, this session, video-surface time, breaks, photos, ads and the device totals for the day. A recognized ad can also be a photo or a video.
+- **Viewing Details** appears with watch measurement enabled or when the day has saved measurements. It shows three-second watches, observed completions, confirmed playback, measured visits, average playback per measured visit, the share that reached three seconds and a playback breakdown by app. It uses visits with readable player timing (ADR-149, ADR-151).
+- **Reels by Apps** shows video encounters and wraps available Video Time, Opens, Images, Ads and App Time below each app name. A tilde marks partial App Time when it falls below Video Time.
+- **Screen Time** shows a Total row above the individual apps and their opens. Total includes every app with recorded time, including those shown after expanding the list (ADR-151).
 - **Quick Actions** (top-right menu): Focus Now, Breaks, Blocks, Schedules.
 - A banner shows when the accessibility service is disconnected, with a button to reconnect.
 
@@ -89,9 +90,9 @@ Optional parental lock (ADR-111, ADR-113, ADR-117, ADR-120, ADR-121), under **Pr
 
 ## Auto-scroll (experimental)
 
-- Off by default. Turn it on in Settings (with its own disclosure), then press Start on the live counter in a supported viewer. The same control stops it. The permission lasts only for the current service session.
+- Off by default. Use **Allow Auto-Scroll** in Settings, with optional **Allow + Skip Ads** in the permission prompt. Start and Stop on the live counter control the run and preserve both Settings choices for the current service session (ADR-150).
 - Swipes up once when a video finishes (numeric progress only: TikTok and Instagram player progress, YouTube Shorts seek bar) or after five seconds on an explicitly recognised photo or image post. Missing progress means waiting, never guessing (ADR-114).
-- Stops on Stop, a tap or manual scroll, leaving the viewer, lock, hiding the counter, revoked access or any unknown screen.
+- A tap, seek or manual scroll clears completion evidence. Auto-scroll waits for fresh playback and rechecks the current position before swiping. Stop ends the run. Leaving the viewer, lock, a hidden counter, revoked access or an unknown screen suspends swipes.
 - Optional **Skip Ads** (separately allowed) swipes past recognised ads at once: standalone Facebook Reels ads, and TikTok, Instagram Reels and YouTube Shorts pages carrying their own "Sponsored"/"Ad" badge. Paid partnerships are not skipped. Provider "Skip Ad" buttons and ad links are never pressed (ADR-093, ADR-114).
 - Never likes, comments, follows, shares or opens anything. Works independently of built-in Facebook/Instagram auto-scroll, which Settings only explains how to find (ADR-101).
 - Source support: see the table in [DETECTION](DETECTION.md#supported-sources).
@@ -104,7 +105,7 @@ The next release uses English for app copy (ADR-144). Android system screens fol
 |---|---|
 | Counting | Per-app sources (each asks for consent), Pause all counting, Count ads as videos |
 | Permissions | Accessibility (with connection state), Usage Access, battery guidance (opens Android's app settings; never changes them) |
-| Display & experience | Live counter content and icons, photo encounters, legacy playback switch (disable only), auto-scroll, built-in auto-scroll guidance, Skip Ads, home-screen widgets |
+| Display & experience | Live counter content and icons, photo encounters, experimental video watches, auto-scroll, built-in auto-scroll guidance, Skip Ads, home-screen widgets |
 | Data & privacy | Permission activity, Backup & restore, Erase history (three confirmations; turns automatic backup off), privacy policy |
 | Appearance | System follows the device by default. Light uses white and Dark uses black, with Blue as the default accent and Graphite, Teal and Violet available. Customization includes text, background and accent colours with hex/RGB, plus card corners, spacing and statistic size. Inset tabs reflow at large text sizes. Navigation, sheets and button motion follow the app and Android motion settings. |
 | Help & feedback | Report a problem (email or GitHub issue draft with phone model and app versions only), Suggest an idea (the app's listing on VibeCodedProjects (vibedprojects.com), a GitHub issue or email; nothing attached), share, rate, welcome tour |

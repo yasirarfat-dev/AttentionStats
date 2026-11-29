@@ -1,6 +1,6 @@
 # Status
 
-Current release state, what has been verified, known issues and what comes next. Updated 27/11/26 (dates in this file are DD/MM/YY).
+Current release state, what has been verified, known issues and what comes next. Updated 29/11/26 (dates in this file are DD/MM/YY).
 
 ## Release
 
@@ -11,6 +11,32 @@ Current release state, what has been verified, known issues and what comes next.
 | Branches | `main` is the release line; work has resumed on `develop` at the maintainer's request, including the latest release fixes (ADR-068, ADR-125) |
 | Data baseline | Room schema 9 is the first production schema; later releases must migrate it (ADR-108) |
 | Resource baseline | Seven-day battery/CPU comparison waived for this release (ADR-112); still to do |
+
+## Today Summary and Viewing Details (29/11/26)
+
+Today moves photo and ad encounters into Summary. Viewing Details appears with watch measurement enabled or saved playback for the day. It adds the average and three-second watch rate for measured visits, plus a breakdown by app. Screen Time has a leading Total row, and Reels by Apps wraps its available metrics together (ADR-151).
+
+TypeScript, lint, formatting and all 234 Jest tests passed. The arm64 preview and debug instrumentation APKs assembled. The physical Android 17 (API 37) arm64 phone upgraded in place to `com.attentionstats.debug` 1.1.0-brainrot-shield (11), APK SHA-256 `c1cc1ff4e2ea8f273b51e4d2a2c48e0c209669545c43b2a6cf06a352b9fb4727`. The installed APK matched. The install identity, encrypted history file, wrapped key and Accessibility selections were preserved during installation.
+
+The physical preview built from the working tree passed 123 isolated playback-store and actual Today checks with synthetic data, and a separate count-only and empty-source scenario passed. Captures at default font scale in Dark confirmed photo and ad counts in Summary, the enriched playback card, wrapped App Time, and matching right edges for Total and app durations. The test package and isolated store were removed. The phone returned to Today with the live service bound. This increment did not requalify live source detection, large text or TalkBack.
+
+The isolated snapshot prepared for the push passed TypeScript, lint, formatting, document checks and all 232 Jest tests. The phone tests above used the working-tree APK.
+
+## Auto-Scroll Permission and Ad Skipping (29/11/26)
+
+Settings offers **Allow + Skip Ads** in the auto-scroll permission prompt. Start and Stop on the HUD control the run and preserve both Settings choices. The HUD opens Settings when permission is off (ADR-150).
+
+The physical Android 17 (API 37) arm64 phone upgraded in place to `com.attentionstats.debug` 1.1.0-brainrot-shield (11), SHA-256 `9143449d5942dc16c07383936095bffdff3542f7b4ccf65fc33cd4358e4b83df`. The Settings test enabled both switches through the prompt and restored both original choices. A separate actual HUD test on a paused Short in YouTube Shorts `21.47.483` passed 11 checks. Stop left both permissions enabled and issued zero swipe attempts during that run. Temporary test packages were removed. Install identity, the encrypted history file, wrapped key and Accessibility selections were preserved, and the service remained bound. The arm64 preview and instrumentation APKs built, Android debug lint reported 0 errors and 244 warnings, and all 231 Jest tests passed.
+
+## Watch Measurement and Auto-Scroll (29/11/26)
+
+`develop` restores the separate experimental watch-measurement opt-in. The same player reading supplies timing for watch qualification and progress for auto-scroll. A visit needs 3,000 ms of confirmed playback to count as watched. A seek, pause or manual viewer scroll clears continuity. Auto-scroll uses the current item and revalidates its progress before swiping (ADR-149).
+
+The arm64 preview assembled. The Kotlin suites passed 101 encounter and playback checks, 525 adapter fixture checks and 45 auto-scroll checks. TypeScript, lint, formatting, all 231 Jest tests and document checks passed. Android debug lint reported 0 errors and 244 warnings.
+
+The physical Android 17 (API 37) arm64 phone upgraded in place to `com.attentionstats.debug` 1.1.0-brainrot-shield (11), APK SHA-256 `774a925ee31efc9afc6b86faa092d1c672bc8d998220671fc459d7b07bec2902`. The installed APK matched. The install identity, encrypted history file, wrapped key and Accessibility selections were preserved. The watch-display instrument passed 99 checks on the preceding playback preview through the real Settings and Today screens. The final preview passed 24 serialized-owner playback consent and admission checks. Both instruments use isolated encrypted stores and synthetic playback. With YouTube Shorts `21.47.483`, fresh screen reads after a manual swipe showed the player clock moving, holding steady after a pause, and moving after resume. The service now refreshes the Shorts player control when either playback feature is enabled. Evidence is in `.cache/`.
+
+On that preview, the refreshed Shorts adapter reported 11 position advances during playback, zero while paused and 11 after a manual swipe, in 50 samples per phase. A manual backward seek changed the reported position and retained the same player duration. A forward seek during a running auto-scroll session produced one validated video-end swipe and one independently confirmed arrival. A separate completed Short advanced to an ad while Skip Ads was off. With Skip Ads on, a trial confirmed one ad swipe and one video-end swipe, then stopped via the HUD. Other live source versions and manual page changes during a running session remain open.
 
 ## Next-release Settings and Insights (27/11/26)
 

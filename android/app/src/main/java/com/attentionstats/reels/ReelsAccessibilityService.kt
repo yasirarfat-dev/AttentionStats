@@ -62,6 +62,8 @@ class ReelsAccessibilityService : AccessibilityService() {
     private var lastScan = 0L
 
     private val scrollSequence = ConcurrentHashMap<ReelApp, AtomicLong>()
+    private data class PlaybackInteraction(val revision: Long = 0, val atMs: Long = -1_000)
+    private val playbackInteractions = ConcurrentHashMap<ReelApp, PlaybackInteraction>()
     @Volatile private var currentApp: ReelApp? = null
     /** Source app in front while counting is paused: show the resume pill, count nothing. */
     @Volatile private var pausedApp: ReelApp? = null
@@ -176,13 +178,31 @@ class ReelsAccessibilityService : AccessibilityService() {
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
                 scrollSequence.getOrPut(app) { AtomicLong() }.incrementAndGet()
-                AutoScrollSession.manualInteraction("manual_scroll")
-                schedule(120)
+                interruptPlayback(app, "manual_scroll")
             }
-            AccessibilityEvent.TYPE_VIEW_CLICKED -> { AutoScrollSession.manualInteraction("manual_click"); schedule(150) }
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> interruptPlayback(app, "manual_click")
+            AccessibilityEvent.TYPE_VIEW_SELECTED -> {
+                if (event.className?.toString()?.endsWith("SeekBar") == true) interruptPlayback(app, "manual_seek")
+                else schedule(200)
+            }
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> schedule(60)
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> schedule(400)
             else -> schedule(200)
+        }
+    }
+
+    private fun interruptPlayback(app: ReelApp, reason: String) {
+        val previous = playbackInteractions[app] ?: PlaybackInteraction()
+        playbackInteractions[app] = PlaybackInteraction(previous.revision + 1, SystemClock.elapsedRealtime())
+        if (app == currentApp) AutoScrollSession.manualInteraction(reason)
+        schedule(300)
+    }
+
+    private fun paused(app: ReelApp, snapshot: org.attentionstats.detection.ScreenSnapshot, frame: AdapterFrame): Boolean {
+        val page = frame.page ?: return false
+        return snapshot.withId("clips_pause_button").any {
+            page.contains(it.bounds) && org.attentionstats.protection.PlaybackPausePolicy.classify(app.key, it.id, it.label) ==
+                org.attentionstats.protection.PauseControlState.PAUSED
         }
     }
 
@@ -267,7 +287,9 @@ class ReelsAccessibilityService : AccessibilityService() {
             if (currentApp != app) coordinator.pauseDiarySurface()
             currentApp = app
             val capturedEpoch = coordinator.epoch()
-            val snapshot = SnapshotReader.read(root, app.packages)
+            val interaction = playbackInteractions[app] ?: PlaybackInteraction()
+            val snapshot = SnapshotReader.read(root, app.packages, refreshPlayerClock = app == ReelApp.YOUTUBE &&
+                (coordinator.measurePlayback || AutoScrollSession.enabled))
             var frame = AdapterRegistry.of(app).read(snapshot)
             transientAcquisition = !snapshot.typing && (frame.surface == Surface.OUTSIDE || frame.surface == Surface.UNKNOWN)
             coordinator.acquisitionStatus = "${app.key}:${frame.surface}:${snapshot.nodes.size}:complete=${snapshot.complete}"
@@ -298,17 +320,22 @@ class ReelsAccessibilityService : AccessibilityService() {
                 else -> PendingBlock(decision, AppLanguage.budgetCoverCopy(this))
             }
             val counted = if (decision != null || breakCoversPlayer) frame.copy(surface = Surface.EXCLUDED) else frame
+            val interactionPending = now - interaction.atMs < 300 ||
+                (playbackInteractions[app]?.revision ?: 0) != interaction.revision
+            val playerPaused = paused(app, snapshot, frame)
             val item = ItemFrame(now, counted.surface, counted.route, counted.identity, counted.keys, counted.category,
                 scrollSequence.getOrPut(app) { AtomicLong() }.get(), sameSlot, counted.slotKey)
             displayEligible = decision == null && (frame.surface == Surface.REELS ||
                 (frame.route == ReelRoute.HOME && frame.method.endsWith(".feed")))
             hudAcquisition = HudAcquisition(frame, displayEligible, transientAcquisition)
             // observe publishes asynchronous snapshots; publish this frame's eligibility first.
-            coordinator.observe(app, counted, item, snapshot.windowId, capturedEpoch)
+            coordinator.observe(app, counted, item, snapshot.windowId, capturedEpoch, interaction.revision,
+                interactionPending || playerPaused)
             // Time slots retain their cover and immediate allowance inside the chosen viewer.
             // Navigating Back here races the renderer and removes the schedule explanation.
             if (decision != null && decision.kind !in setOf("schedule", "budget")) main.post { enforceBlock(decision) }
-            feedAutoScroll(app, frame, snapshot.windowId, capturedEpoch, now)
+            if (!interactionPending) feedAutoScroll(app, counted, snapshot.windowId, capturedEpoch, now,
+                interaction.revision, playerPaused)
             main.post { renderOverlays() }
             if (com.attentionstats.BuildConfig.DEBUG) onPlaybackAcquisitionDiagnostic?.invoke(this,
                 PlaybackAcquisitionDiagnostic(app, frame, snapshot.windowId, capturedEpoch, now,
@@ -700,7 +727,7 @@ class ReelsAccessibilityService : AccessibilityService() {
             !visitHudVisibility.hiddenFor(checkNotNull(active)) && interactive()
         if (pausedHere) {
             ensureHud(); hud?.setPausedState(true)
-            hud?.setAutoScrollControl(true, AutoScrollSession.running, false)
+            hud?.setAutoScrollControl(true, AutoScrollSession.running, false, AutoScrollSession.enabled)
             return
         }
         val unavailable = when {
@@ -734,19 +761,14 @@ class ReelsAccessibilityService : AccessibilityService() {
         ensureHud()
         hud?.setPausedState(false)
         hud?.update(checkNotNull(state))
-        hud?.setAutoScrollControl(true, AutoScrollSession.running, AutoScrollSession.canStart())
+        hud?.setAutoScrollControl(true, AutoScrollSession.running, AutoScrollSession.canStart(), AutoScrollSession.enabled)
     }
 
     private fun ensureHud() {
         if (hud == null) {
             val density = resources.displayMetrics.density
             val view = CounterHudView(this, ::openDashboard, ::pauseObservation, ::hideCounterThisVisit, {
-                when {
-                    AutoScrollSession.running -> AutoScrollSession.stop()
-                    AutoScrollSession.enabled -> AutoScrollSession.start()
-                    AutoScrollSession.noticeAccepted -> { AutoScrollSession.configure(true, 2); AutoScrollSession.start() }
-                    else -> openConvenience()
-                }
+                if (!AutoScrollSession.toggleRun()) openConvenience()
             })
             val params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -783,7 +805,8 @@ class ReelsAccessibilityService : AccessibilityService() {
 
     // ---- Auto-scroll (optional convenience) ------------------------------------------------
 
-    private fun feedAutoScroll(app: ReelApp, frame: AdapterFrame, window: Int, epoch: Long, now: Long) {
+    private fun feedAutoScroll(app: ReelApp, frame: AdapterFrame, window: Int, epoch: Long, now: Long,
+        interactionRevision: Long, playerPaused: Boolean) {
         if (!AutoScrollSession.enabled || frame.route != ReelRoute.VIEWER || frame.surface != Surface.REELS) {
             if (AutoScrollSession.running) {
                 val transient = transientAcquisition
@@ -796,8 +819,12 @@ class ReelsAccessibilityService : AccessibilityService() {
         }
         val value = AutoScrollSession.Frame(app, window, frame.identity, epoch, now, frame.progress,
             coordinator.overlayEnabled && !visitHudVisibility.hiddenFor(app), frame.mediaKind, skippableAd(app, frame),
-            if (frame.standaloneAd) frame.standaloneAdKeys else frame.keys)
-        main.post { AutoScrollSession.frame(value) { expected, token -> advance(token, expected) } }
+            if (frame.standaloneAd) frame.standaloneAdKeys else frame.keys,
+            frame.durationMs, frame.playbackResolutionMs, playerPaused)
+        main.post {
+            if ((playbackInteractions[app]?.revision ?: 0) == interactionRevision)
+                AutoScrollSession.frame(value) { expected, token -> advance(token, expected) }
+        }
     }
 
     private fun skippableAd(app: ReelApp, frame: AdapterFrame): Boolean =
@@ -823,10 +850,13 @@ class ReelsAccessibilityService : AccessibilityService() {
         val bounds = try {
             if (!expected.app.owns(root.packageName?.toString()) || root.windowId != expected.window)
                 return reject("window_rejected")
-            val snapshot = SnapshotReader.read(root, expected.app.packages)
+            val snapshot = SnapshotReader.read(root, expected.app.packages, refreshPlayerClock = expected.app == ReelApp.YOUTUBE)
             val current = AdapterRegistry.of(expected.app).read(snapshot)
             if (!snapshot.complete || snapshot.typing) return reject("snapshot_rejected")
             if (current.surface != Surface.REELS || current.route != ReelRoute.VIEWER) return reject("viewer_rejected")
+            if (coordinator.blockDecision(expected.app, current, snapshot.packageName) != null ||
+                coordinator.schedules.decision(snapshot.packageName, SystemClock.elapsedRealtime()).isNotEmpty())
+                return reject("viewer_blocked")
             if (current.identity != expected.page && !AutoScrollSession.sameItem(
                     if (current.standaloneAd) current.standaloneAdKeys else current.keys, expected.itemKeys))
                 return reject("identity_rejected")
@@ -836,7 +866,9 @@ class ReelsAccessibilityService : AccessibilityService() {
             } else if (expected.position == null) {
                 if (expected.mediaKind != "photo" || current.mediaKind != "photo" || current.progress != null)
                     return reject("photo_rejected", "playback_unavailable")
-            } else if (current.progress?.let { it.isFinite() && it in 0.0..1.0 } != true) {
+            } else if (paused(expected.app, snapshot, current) || current.durationMs != expected.durationMs ||
+                current.playbackResolutionMs != expected.resolutionMs ||
+                !AutoScrollSession.canDispatchVideo(expected, current.progress, SystemClock.elapsedRealtime())) {
                 return reject("progress_rejected", "playback_unavailable")
             }
             current.page ?: return reject("page_missing")

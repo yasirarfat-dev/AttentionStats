@@ -4,6 +4,10 @@ export function localeFormats(language: AppLanguage) {
   const locale = languageTag(language);
   const units = durationUnits(language);
   const number = new Intl.NumberFormat(locale);
+  const percent = new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  });
   const digits = new Map(
     Array.from({ length: 10 }, (_, digit) => [
       String(digit),
@@ -49,6 +53,7 @@ export function localeFormats(language: AppLanguage) {
       return groups.join(separator);
     },
     date: civilDate,
+    percent: (value: number) => percent.format(value),
     range: (start: string, end: string) =>
       [start, end].map(civilDate).join(' – '),
     hour(hour: number) {

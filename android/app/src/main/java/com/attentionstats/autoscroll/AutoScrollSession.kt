@@ -10,7 +10,8 @@ import org.json.JSONObject
 internal object AutoScrollSession {
     data class Frame(val app: ReelApp, val window: Int, val page: Long?, val epoch: Long,
         val atMs: Long, val position: Double?, val eligible: Boolean, val mediaKind: String = "unknown",
-        val standaloneAd: Boolean = false, val itemKeys: Set<Long> = emptySet()) {
+        val standaloneAd: Boolean = false, val itemKeys: Set<Long> = emptySet(),
+        val durationMs: Long? = null, val resolutionMs: Long = 0, val paused: Boolean = false) {
         fun key() = page?.let { CompletionGate.Context(app.key, window, it, epoch) }
     }
     private val gate = CompletionGate()
@@ -75,9 +76,16 @@ internal object AutoScrollSession {
         latest?.takeIf(::ready)?.let {
             target = it.key(); targetKeys = it.itemKeys
             if (still(it)) stillSince = it.atMs
+            target?.let { key -> seedVideo(key, it) }
         }
         reason = if (target == null) "waiting_for_playback" else if (stillSince > 0) "still_item" else "waiting_for_cycle"
         onChanged(); return true
+    }
+    /** HUD only starts or stops a run. Settings owns permission for both actions. */
+    fun toggleRun(): Boolean {
+        if (!enabled) return false
+        if (running) stop() else start()
+        return true
     }
     /** Suspend dispatch and invalidate queued gestures without changing the user's On choice. */
     fun suspendActions(why: String) {
@@ -108,7 +116,7 @@ internal object AutoScrollSession {
         if (current(token) && waitingUntil > 0 && now >= waitingUntil) suspendActions("next_page_unconfirmed")
     }
     private fun fresh(frame: Frame): Boolean = SystemClock.elapsedRealtime() - frame.atMs in 0..750
-    private fun usable(frame: Frame): Boolean = frame.eligible && frame.position?.let {
+    private fun usable(frame: Frame): Boolean = frame.eligible && !frame.paused && frame.position?.let {
         it.isFinite() && it in 0.0..1.0
     } == true && fresh(frame)
     private fun still(frame: Frame): Boolean = frame.mediaKind == "photo" && frame.position == null
@@ -122,8 +130,9 @@ internal object AutoScrollSession {
         // Our swipe can deliver pager callbacks after the new page is first visible.
         // Suppress only that bounded scroll tail. Clicks, context changes and Stop
         // remain immediate; an actual different page still fails the frame fence.
-        if (running && (reason != "manual_scroll" ||
-            (waitingUntil == 0L && SystemClock.elapsedRealtime() >= scrollSettlingUntil))) {
+        if (reason != "manual_scroll" || (waitingUntil == 0L && SystemClock.elapsedRealtime() >= scrollSettlingUntil)) {
+            latest = null
+            if (!running) return
             onDispatchDiagnostic?.invoke(reason)
             suspendActions(reason)
         }
@@ -140,9 +149,7 @@ internal object AutoScrollSession {
         val key = if (continued) previous else raw
         if (previous == null) {
             if (!enabled || key == null || !ready(value)) { suspendActions("waiting_for_playback"); return }
-            target = key; targetKeys = value.itemKeys; gate.reset(); stillSince = if (still(value)) value.atMs else 0
-            reason = if (still(value)) "still_item" else "waiting_for_cycle"; revision++; onChanged()
-            value.position?.let { gate.sample(key, value.atMs, it, true) }
+            retarget(key, value)
             return
         }
         if (!enabled || !value.eligible || value.app.key != previous.app ||
@@ -186,11 +193,15 @@ internal object AutoScrollSession {
                 // A photo or image ad has no progress: show it briefly, then move on.
                 gate.reset()
                 if (still(value)) { stillSince = value.atMs; reason = "still_item" } else { stillSince = 0; reason = "waiting_for_cycle" }
+                seedVideo(key, value)
                 onChanged()
             }
             return
         }
-        if (key != null && key != previous) { suspendActions("manual_page_change"); return }
+        if (key != null && key != previous) {
+            if (ready(value)) retarget(key, value) else suspendActions("manual_page_change")
+            return
+        }
         if (key != null && advert(value)) {
             // A separately qualified ad page has no underlying reel to wait for. Never tap its CTA.
             // Let the preceding own swipe settle before another fresh, independently validated proposal.
@@ -214,12 +225,30 @@ internal object AutoScrollSession {
         }
         stillSince = 0
         if (key == null || value.position == null || !usable(value)) { suspendActions("playback_unavailable"); return }
-        if (gate.sample(key, value.atMs, value.position, true)) {
+        if (gate.sample(key, value.atMs, value.position, true, value.durationMs, value.resolutionMs)) {
             onDispatchDiagnostic?.invoke("proposal_video_end")
             attempts++
             waitingUntil = value.atMs + 2_500; reason = "advancing"; onChanged()
             next(value, revision)
         }
+    }
+    private fun retarget(key: CompletionGate.Context, value: Frame) {
+        target = key; targetKeys = value.itemKeys; gate.reset(); stillSince = if (still(value)) value.atMs else 0
+        reason = if (still(value)) "still_item" else "waiting_for_cycle"; revision++; onChanged()
+        seedVideo(key, value)
+    }
+
+    private fun seedVideo(key: CompletionGate.Context, value: Frame) {
+        if (usable(value)) value.position?.let { gate.sample(key, value.atMs, it, true, value.durationMs, value.resolutionMs) }
+    }
+
+    fun canDispatchVideo(expected: Frame, position: Double?, now: Long): Boolean {
+        val proposed = expected.position ?: return false
+        if (position == null || !position.isFinite() || position !in 0.0..1.0) return false
+        if (proposed >= 0.999) return position >= 0.999
+        val duration = expected.durationMs ?: return position in proposed..(proposed + 0.08)
+        val advance = (position - proposed) * duration
+        return advance >= 0 && advance <= (now - expected.atMs) * 1.5 + expected.resolutionMs + 100
     }
     /** Same item across label churn: at least two shared keys covering half of the smaller set. */
     fun sameItem(a: Set<Long>, b: Set<Long>): Boolean =

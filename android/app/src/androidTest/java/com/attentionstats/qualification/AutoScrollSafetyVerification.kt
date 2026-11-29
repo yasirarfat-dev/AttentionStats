@@ -42,6 +42,15 @@ internal object AutoScrollSafetyVerification {
                 SystemClock.elapsedRealtime(), position, true, kind)) { _, _ -> proposals++ }
         }
         try {
+            main {
+                AutoScrollSession.configure(true, 2)
+                AutoScrollSession.configureAds(true, 2)
+                expect(AutoScrollSession.toggleRun() && AutoScrollSession.running)
+                expect(AutoScrollSession.toggleRun() && !AutoScrollSession.running)
+                expect(AutoScrollSession.enabled && AutoScrollSession.skipStandaloneAds)
+                AutoScrollSession.configure(false, 2)
+                expect(!AutoScrollSession.toggleRun() && !AutoScrollSession.enabled && !AutoScrollSession.running)
+            }
             val key = com.attentionstats.autoscroll.domain.CompletionGate.Context("synthetic", 1, 1, 1)
             fun decisions(values: List<Double>, gapAt: Int = -1): List<Boolean> {
                 val gate = com.attentionstats.autoscroll.domain.CompletionGate()

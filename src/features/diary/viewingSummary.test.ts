@@ -34,6 +34,9 @@ test('no observation stays unknown, independently for each playback metric', () 
     completions: null,
     visits: null,
     playbackMs: null,
+    averagePlaybackMs: null,
+    watchRate: null,
+    playbackBySource: [],
   });
   expect(
     viewingSummary([day([app({ measuredVideoCount: '1', playbackMs: '0' })])]),
@@ -98,6 +101,11 @@ test('source metrics count once per day across regional packages and ignore non-
     completions: '1',
     visits: '1',
     playbackMs: '4000',
+    averagePlaybackMs: 4000,
+    watchRate: 1,
+    playbackBySource: [
+      { key: 'instagram', duration: '4000', measured: '1', watched: '1' },
+    ],
   });
 });
 
@@ -118,5 +126,44 @@ test('known partial playback is preserved alongside missing sources without inve
     watches: '9007199254740995',
     completions: null,
     playbackMs: null,
+    averagePlaybackMs: null,
+    watchRate: null,
   });
+});
+
+test('rates are weighted by measured visits and exclude sources without evidence', () => {
+  const source1 = app({
+    watchCount: '1',
+    playbackMs: '6000',
+    measuredVideoCount: '2',
+  });
+  const source2 = app({
+    social: 'youtube',
+    watchCount: '2',
+    playbackMs: '18000',
+    measuredVideoCount: '6',
+  });
+  expect(
+    viewingSummary([day([source1, source2, app({ social: 'facebook' })])]),
+  ).toMatchObject({
+    watches: '3',
+    visits: '8',
+    averagePlaybackMs: 3000,
+    watchRate: 0.375,
+    playbackBySource: [
+      { key: 'instagram', duration: '6000', measured: '2', watched: '1' },
+      { key: 'youtube', duration: '18000', measured: '6', watched: '2' },
+    ],
+  });
+});
+
+test('values from unmatched samples cannot make a watch rate or average', () => {
+  expect(
+    viewingSummary([
+      day([
+        app({ watchCount: '2', playbackMs: '10000' }),
+        app({ social: 'youtube', measuredVideoCount: '4' }),
+      ]),
+    ]),
+  ).toMatchObject({ watchRate: null, averagePlaybackMs: null });
 });

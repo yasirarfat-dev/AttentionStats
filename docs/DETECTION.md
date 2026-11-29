@@ -76,9 +76,9 @@ For localized qualification, record the source app version, source locale and ro
 
 Video time is a subset of app time and is never added to it. Because the two come from different Android sources with different delays, video time can briefly exceed app time; Today then marks app time "(incomplete)".
 
-### Playback metrics (hidden for new users)
+### Playback metrics (experimental)
 
-Three-second watches, observed completions, confirmed playback and measured visits exist in the schema but are not offered for new activation in 1.1.0 (ADR-109). If they were enabled on an earlier build, Settings keeps a disable-only switch and recorded values stay visible. `PlaybackEvidence` only accepts advancing numeric position/duration from the player: a three-second watch needs at least 3,000 ms of observed advance in one visit, and a completion needs a continuous run from near the start to near the end. Pauses, seeks, buffering and missing samples never fill time.
+On `develop`, **Measure Video Watches (Experimental)** in Settings restores the opt-in (ADR-149). Viewing Detail counts one watch per visit after 3,000 ms of confirmed playback and shows the measured duration. A full completion requires continuous playback from near the start to near the end. Paused visibility, seeks, buffering and missing samples contribute no elapsed time. Whole-second clocks use consecutive ticks and leave the initial partial tick unmeasured. YouTube Shorts uses a refreshed player-control reading while either playback feature is enabled. Playback stays unknown when the short-video player exposes only a fraction or no timing. Saved measurements remain visible when collection is off.
 
 ### Not measured
 
@@ -86,7 +86,7 @@ Text posts, likes, reactions, comments, what a video is about, who posted it, an
 
 ## Auto-scroll signal
 
-Auto-scroll (see [FEATURES](FEATURES.md#auto-scroll-experimental)) reads only numeric player progress, and only after the person allows it: range data, a clock pair ("0:29 / 1:19") or, on a seek bar or progress bar only, a spoken English description ("29 seconds of 1 minute 19 seconds"). A video counts as finished after a near-end-to-start loop, a loop the sampler stepped over (the observed playback rate predicts ≥ 0.97 just before the position returns below 0.10), or two terminal samples (≥ 0.999), each following at least eight small advances over two seconds. Explicitly classified photos advance after five seconds. There is no timer fallback for videos: missing progress means waiting. Before each swipe the app re-checks the app, window, item, consent, lock state and visible counter, and requires arrival on a different item within 2.5 seconds.
+Auto-scroll reads numeric progress from a range or a player clock such as `0:29 / 1:19` or the English seek-bar description `29 seconds of 1 minute 19 seconds`. The clock supplies both the current position and remaining time when available. A video needs recent forward playback followed by a loop near the end or consecutive terminal samples. A seek, pause or manual swipe clears prior completion evidence, so the next decision uses the new playhead or the new video. Relative progress requires a longer observation than a player clock with known duration. Missing progress waits. Before swiping, the app re-checks the app, window, item, progress, consent, protection, lock state and visible counter. It requires arrival on a different item within 2.5 seconds. Explicitly classified photos still advance after five seconds. [Auto-scroll feature](FEATURES.md#auto-scroll-experimental)
 
 ## Known limits
 

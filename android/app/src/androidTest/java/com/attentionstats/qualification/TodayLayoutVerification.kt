@@ -42,7 +42,7 @@ internal object TodayLayoutVerification {
                         automation.executeShellCommand("input touchscreen tap ${bounds.centerX()} ${bounds.centerY()}")
                             .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> check(stream.readBytes().isEmpty()) } }
                     }
-                    ready = find(current) { it.contentDescription?.toString() == "7 video encounters today" } != null
+                    ready = find(current) { it.contentDescription?.toString() == "Recorded video encounters today: 7" } != null
                 }
             }
             check(ready) { "Count-only fixture not rendered" }
@@ -50,7 +50,7 @@ internal object TodayLayoutVerification {
             repeat(20) {
                 if (!found) {
                     val current = root()
-                    val row = find(current) { it.isVisibleToUser && it.contentDescription?.toString()?.startsWith("Instagram: 7 short videos,") == true }
+                    val row = find(current) { it.isVisibleToUser && it.contentDescription?.toString() == "Instagram, Video Encounters: 7" }
                     if (row != null) {
                         val bitmap = checkNotNull(automation.takeScreenshot())
                         File(context.cacheDir, "today-count-only.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -79,7 +79,7 @@ internal object TodayLayoutVerification {
             repeat(12) {
                 if (!zeroFound) {
                     val current = root()
-                    val row = find(current) { it.isVisibleToUser && it.contentDescription?.toString()?.startsWith("Facebook: 0 short videos,") == true }
+                    val row = find(current) { it.isVisibleToUser && it.contentDescription?.toString() == "Facebook, Video Encounters: 0, Nothing yet today" }
                     if (row != null) {
                         check(find(row) { it.text?.toString() == "Nothing yet today" } != null) { "Zero source lost empty copy" }
                         val bitmap = checkNotNull(automation.takeScreenshot())
@@ -153,7 +153,8 @@ internal object TodayLayoutVerification {
                 repeat(7) { swipe(false) }
                 val count = when (case) { "zero" -> 0L; "typical" -> 965L; "large" -> 999_999L; else -> 9_999_999_999_999L }
                 val total = count + count / 3 + count / 4 + count / 5 + count / 6
-                check(hasDescription(checkNotNull(automation.rootInActiveWindow), "$total video encounters today")) {
+                val formatted = java.text.NumberFormat.getIntegerInstance(java.util.Locale.ENGLISH).format(total)
+                check(hasDescription(checkNotNull(automation.rootInActiveWindow), "Recorded video encounters today: $formatted")) {
                     "Synthetic Today totals did not reach actual screen: $case"
                 }
                 capture("$case-hero")

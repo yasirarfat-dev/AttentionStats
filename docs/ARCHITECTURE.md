@@ -15,6 +15,8 @@ Attention Stats is a React Native 0.88 (New Architecture, TypeScript) app with a
 
 The pure modules have no Android imports and run on the JVM. Their Gradle wrappers live in `android/<module>/` and point at the `native/` sources. `tools/check_architecture.py` (part of `pnpm lint`) enforces package paths, import boundaries, isolated per-app adapters, gesture code confined to one dispatcher, and feature public APIs in `src/`.
 
+The viewer adapter supplies normalized progress and, when available, a paired numeric position and duration to the service. With watch measurement or auto-scroll enabled, the snapshot reader refreshes the YouTube player control and keeps its current timing separate from the item metadata. The serialized coordinator stores confirmed playback and watch qualification on the existing exposure row. Service interaction revisions fence samples across a click, seek or scroll without changing encounter classification. The memory-only auto-scroll gate uses current player observations and revalidates the proposed swipe against the live viewer.
+
 ## File structure
 
 ```text
@@ -53,6 +55,8 @@ licenses/         third-party license texts shipped with the app
 4. The same coordinator evaluates break and block rules and asks the service to draw the counter, break screen or cover as `TYPE_ACCESSIBILITY_OVERLAY` windows.
 5. With Usage Access on, `UsageTimeline` reads Android usage events (package, timestamp, event kind) from the consent time onward to build app time and opens.
 6. React Native reads snapshots and history pages as JSON over the bridge. JS never holds the authoritative state.
+
+Today derives the viewing summary and playback breakdown from the existing diary snapshot. The shared diary presenter counts each source once per civil day when regional package rows repeat source facts. Average playback and watch rate require a paired measured-visit count. Screen Time adds the individual package times before applying the visible list limit (ADR-151).
 
 Whole-app protection rules read only the foreground package. Short-video rules require a recognised player.
 

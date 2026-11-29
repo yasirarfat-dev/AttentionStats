@@ -23,9 +23,11 @@ internal object LiveAutoScrollControlsVerification {
         fun choose(label: String) { LiveHudVerification.choose(instrumentation, automation, label); SystemClock.sleep(200) }
         var wasEnabled = false
         var hadNotice = false
+        var hadAdChoice = false
         main {
             check(!AutoScrollSession.running) { "existing active run preserved" }
             wasEnabled = AutoScrollSession.enabled; hadNotice = AutoScrollSession.noticeAccepted
+            hadAdChoice = AutoScrollSession.skipStandaloneAds
         }
         val until = SystemClock.elapsedRealtime() + 10_000
         while (state().header == null && SystemClock.elapsedRealtime() < until) SystemClock.sleep(100)
@@ -34,7 +36,7 @@ internal object LiveAutoScrollControlsVerification {
         check(!initial.paused) { "counting pause preserved; resume separately before expanded-control trial" }
         val wasExpanded = initial.expanded
         try {
-            main { AutoScrollSession.configure(true, 2) }
+            main { AutoScrollSession.configure(true, 2); AutoScrollSession.configureAds(true, 2) }
             SystemClock.sleep(200)
             if (!wasExpanded) choose("header")
             expect(state().controls.singleOrNull()?.first == "off")
@@ -63,6 +65,7 @@ internal object LiveAutoScrollControlsVerification {
             expect(AutoScrollSession.running && state().controls.singleOrNull()?.first == "on")
             choose("on")
             expect(!AutoScrollSession.running && state().controls.isEmpty() && !state().waiting)
+            expect(AutoScrollSession.enabled && AutoScrollSession.skipStandaloneAds)
             expect(AutoScrollSession.attempts == 0)
         } finally {
             try {
@@ -73,6 +76,7 @@ internal object LiveAutoScrollControlsVerification {
                     AutoScrollSession.clear()
                     if (hadNotice || wasEnabled) {
                         AutoScrollSession.configure(true, 2)
+                        if (hadAdChoice) AutoScrollSession.configureAds(true, 2)
                         if (!wasEnabled) AutoScrollSession.configure(false, 2)
                     }
                 }

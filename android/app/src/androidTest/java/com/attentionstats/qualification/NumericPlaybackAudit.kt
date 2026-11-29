@@ -70,7 +70,7 @@ internal object NumericPlaybackAudit {
             val root = sourceRoot()
             try {
                 check(app.owns(root.packageName?.toString())) { "source left foreground" }
-                val snapshot = SnapshotReader.read(root, app.packages)
+                val snapshot = SnapshotReader.read(root, app.packages, refreshPlayerClock = app == ReelApp.YOUTUBE)
                 val frame = AdapterRegistry.of(app).read(snapshot)
                 check(snapshot.complete && !snapshot.typing) { "incomplete/editable viewer" }
                 classifications.merge("${frame.surface.name}/${frame.route.name}/${frame.category.name}/${frame.mediaKind}", 1, Int::plus)

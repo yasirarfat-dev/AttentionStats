@@ -120,6 +120,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
     fun removeListener(listener: () -> Unit) { listeners.remove(listener) }
     fun epoch(): Long = epoch.get()
     fun acquisitionSettingsRevision(): Long = acquisitionSettings.get()
+    val measurePlayback: Boolean get() = diary.measurePlayback
     fun allowed(app: ReelApp): Boolean = health == "ready" && app.sourceId in currentNotices &&
         configuration[app.sourceId]?.let { it.enabled && !it.paused } == true
     /** Consented and switched on, but paused by the person (HUD shows a resume pill). */
@@ -395,7 +396,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
                 epoch.incrementAndGet()
                 // Keep the active visit and already confirmed facts. Break continuity at
                 // consent changes so re-enabling on this item works without filling the gap.
-                playback.values.forEach { it.sample(SystemClock.elapsedRealtime(), null, null) }
+                playback.values.forEach { it.interrupt() }
             }
             acquisitionSettings.incrementAndGet()
             refreshTodayCounts(history)
@@ -694,7 +695,8 @@ internal class ReelsCoordinator private constructor(private val context: Context
     // ---- Observation ----------------------------------------------------------------------
 
     /** One adapter reading from the accessibility service. Serialized; returns immediately. */
-    fun observe(app: ReelApp, frame: AdapterFrame, item: ItemFrame, windowId: Int, capturedEpoch: Long) = enqueue {
+    fun observe(app: ReelApp, frame: AdapterFrame, item: ItemFrame, windowId: Int, capturedEpoch: Long,
+        playbackRevision: Long = item.scrollSequence, playbackInterrupted: Boolean = false) = enqueue {
         if (capturedEpoch != epoch.get() || !allowed(app) || !grantEnabled()) { observationStatus = "fenced_or_not_granted"; return@enqueue }
         val history = opened()
         val dao = history.database.data()
@@ -742,8 +744,10 @@ internal class ReelsCoordinator private constructor(private val context: Context
         val counted = encounter != null && !encounter.revisit && encounter.category != PageCategory.PHOTO
         val exposure = openExposures[app]
         if (diary.measurePlayback && exposure != null && capturedEpoch == epoch.get()) {
-            val eligible = frame.surface == Surface.REELS && frame.mediaKind == "video" && tracker.focused == frame.identity
-            val evidence = playback[app]?.sample(item.atMs, if (eligible) frame.positionMs else null, if (eligible) frame.durationMs else null)
+            val eligible = !playbackInterrupted && frame.surface == Surface.REELS && frame.mediaKind == "video" &&
+                frame.identity != null && tracker.focused == frame.identity
+            val evidence = playback[app]?.sample(item.atMs, if (eligible) frame.positionMs else null,
+                if (eligible) frame.durationMs else null, frame.playbackResolutionMs, windowId, playbackRevision)
             if (evidence != null && lastPlayback[exposure.id] != evidence) {
                 history.database.withWriteTransaction {
                     if (capturedEpoch != epoch.get() || !diary.measurePlayback || !allowed(app)) throw ObservationInvalidated()

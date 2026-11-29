@@ -149,25 +149,26 @@ internal object PlaybackDetailsVerification {
                 .setData(Uri.parse("attentionstats://today")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             tab("Settings")
             requireLabel("Count photo encounters")
-            expect(!visit { named(it, "Measure confirmed playback (experimental)") })
-            val legacyEnabled = JSONObject(snapshot).optBoolean("measurePlayback", false)
-            if (legacyEnabled) requireLabel("Legacy playback measurement")
-            else {
-                // Existing mounted Settings retains its previous snapshot during asynchronous refresh.
-                val until = SystemClock.elapsedRealtime() + 15_000
-                while (visit { named(it, "Legacy playback measurement") } && SystemClock.elapsedRealtime() < until)
-                    SystemClock.sleep(150)
-                check(visit { it.isVisibleToUser } && !visit { named(it, "Legacy playback measurement") }) {
-                    "Legacy playback control remained after off snapshot refresh; stage=$name"
-                }
-                checks++
-            }
+            val label = "Measure Video Watches (Experimental)"
+            requireLabel(label)
+            val expected = JSONObject(snapshot).optBoolean("measurePlayback", false)
+            val until = SystemClock.elapsedRealtime() + 15_000
+            while (!visit { named(it, label) && it.isCheckable && it.isChecked == expected } &&
+                SystemClock.elapsedRealtime() < until) SystemClock.sleep(150)
+            expect(visit { named(it, label) && it.isCheckable && it.isChecked == expected })
             if (name == "disabled" || name == "unknown") capture("$name-settings")
             tab("Today")
-            labels.forEachIndexed { index, label -> requireLabel(label); if (index == 0) capture("$name-status") }
+            labels.forEachIndexed { index, label ->
+                requireLabel(label)
+                when {
+                    index == 0 -> capture("$name-status")
+                    label == "Playback by App" -> capture("$name-breakdown")
+                    label.startsWith("Instagram, Video Encounters") -> capture("$name-source")
+                }
+            }
             if (hidden) {
                 // Today uses a ScrollView: mounted nodes remain discoverable outside the viewport.
-                for (label in listOf("3-second watches", "Observed completions", "Confirmed playback", "Measured visits",
+                for (label in listOf("Viewing Details", "3-second watches", "Observed completions", "Confirmed playback", "Measured visits",
                         "Playback measurement is off", "No readable playback times")) {
                     expect(!visit { node -> listOf(node.text, node.contentDescription).any { it?.toString()?.contains(label, true) == true } })
                 }
@@ -190,11 +191,11 @@ internal object PlaybackDetailsVerification {
                 .let { rows -> (0 until rows.length()).map { rows.getJSONObject(it) }.first { it.optString("social") == "instagram" } }
             val off = snapshot()
             expect(row(off).isNull("watchCount") && row(off).isNull("completionCount") && row(off).isNull("playbackMs"))
-            render(off, "disabled", listOf("Photos encountered: 0", "Ads encountered: 0"), hidden = true)
+            render(off, "disabled", listOf("Summary", "Photos encountered: 0", "Ads encountered: 0"), hidden = true)
             expect(diary.configure(history, "playback", true, 30, 15, checkNotNull(dao.diary()).revision))
             val unknown = snapshot()
             expect(row(unknown).isNull("measuredVideoCount"))
-            render(unknown, "unknown", listOf("Photos encountered: 0", "Ads encountered: 0"), hidden = true)
+            render(unknown, "unknown", listOf("3-second watches: —", "Observed completions: —", "Measured visits: —"))
             val evidence = PlaybackEvidence()
             suspend fun persist(result: PlaybackEvidence.Result) {
                 dao.updatePlayback("synthetic-video", result.confirmedMs, result.qualified, result.completed); dao.advanceRevision()
@@ -206,7 +207,20 @@ internal object PlaybackDetailsVerification {
             for (i in 1..4) persist(checkNotNull(evidence.sample(i * 1_000L, i * 1_000L, 4_000)))
             val complete = snapshot()
             expect(row(complete).getString("watchCount") == "1" && row(complete).getString("completionCount") == "1" && row(complete).getString("playbackMs") == "4000")
-            render(complete, "complete", listOf("3-second watches: 1", "Observed completions: 1", "Confirmed playback: 4s", "Measured visits: 1"))
+            val layout = JSONObject(complete).put("usageEnabled", true).put("usageGranted", true)
+            val instagram = row(layout.toString()).put("appMs", "24000").put("reelsMs", "12000")
+                .put("appOpens", "3").put("adCount", "1").put("photoCount", "2").put("name", "Layout App")
+            val apps = layout.getJSONArray("days").getJSONObject(0).getJSONArray("apps")
+            for (i in 0 until apps.length()) {
+                if (apps.getJSONObject(i).optString("social") == "instagram") apps.put(i, instagram)
+            }
+            render(layout.toString(), "complete", listOf(
+                "3-second watches: 1", "Observed completions: 1", "Confirmed playback: 4s", "Measured visits: 1",
+                "Avg. Playback per Measured Visit: 4s", "3-Second Watch Rate: 100%", "Playback by App",
+                "Instagram, Confirmed Playback: 4s, Measured Visits: 1, 3-Second Watches: 1",
+                "Instagram, Video Encounters: 1, Video Time: 12s, Opens: 3, Images: 2, Ads: 1, App Time: 24s",
+                "Total: 24s", "Layout App, 24s, Opens: 3",
+            ))
             expect(diary.configure(history, "playback", false, 30, 15, checkNotNull(dao.diary()).revision))
             val retained = snapshot()
             expect(row(retained).getString("completionCount") == "1")

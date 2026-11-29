@@ -2,6 +2,10 @@ package org.attentionstats.detection
 
 /** Exact numeric player formats only; unmatched values are discarded without logging. */
 object PlaybackTimeParser {
+    fun explicit(value: String): Pair<Long, Long>? =
+        if (value.startsWith("Video progress", ignoreCase = true) ||
+            value.startsWith("Playback position", ignoreCase = true)) parse(value) else null
+
     private val clock = "([0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?)"
     private val pair = Regex("(?:Video progress[, :]+|Playback position[, :]+)?$clock\\s*(?:/|of|out of)\\s*$clock", RegexOption.IGNORE_CASE)
     private val single = Regex("(?:Video progress[, :]+|Playback position[, :]+)?$clock", RegexOption.IGNORE_CASE)

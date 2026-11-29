@@ -30,6 +30,8 @@ data class AdapterFrame(
     val standaloneAdKeys: Set<Long> = emptySet(),
     /** A viewer page that is itself a paid ad, shown by a small exact "Sponsored"/"Ad" badge on the page. */
     val skippableAd: Boolean = false,
+    /** Clock labels are rounded to whole seconds. Zero means an unrounded numeric reading. */
+    val playbackResolutionMs: Long = 0,
 ) {
     /** Marks a located viewer ad page whose own badge qualifies it for an optional auto-scroll skip. */
     fun withSkippableAd(snapshot: ScreenSnapshot): AdapterFrame {

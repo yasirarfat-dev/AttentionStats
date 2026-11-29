@@ -180,6 +180,8 @@ Attention Stats is a digital wellbeing app. With affirmative in-app consent, its
 
 Next-release development (ADR-127): the declaration must also explain the optional daily encounter budget shared across supported sources. It reuses the user-chosen Back/allowance paths, adds no screen-reading scope and does not measure watch time. Include its explicit review/save, reached-budget cover and parent-approved allowance in the next reviewer video. The queued 1.1.0 materials stay release-specific.
 
+For the next build with experimental watch measurement (ADR-149), include its separate Settings consent and explain that readable player position and duration support on-device playback facts. Cover watch history in the Data safety review of the exact build and show the opt-in and its measured result in the reviewer video.
+
 For ADR-128, describe the separate pause-before-opening choice, the foreground package check and the absence of an opening timeline. Demonstrate the review, the app-entry cover, Go home and the timed Open anyway action. Include a selected source with counting off to show the two choices are separate.
 
 For ADR-129, describe the separately consented, parent-approved note of the latest observed service disconnection. Demonstrate that viewing the summary and turning on the note each require approval, and that opting out erases the note. Describe Android lifecycle gaps and the exclusion from exported archives and Android-managed backup.

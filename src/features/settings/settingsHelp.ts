@@ -47,24 +47,24 @@ export const settingsHelp = {
         'Counts recognized photos and carousels separately in enabled sources. One carousel post is one encounter.',
     },
     {
-      term: 'Legacy playback',
+      term: 'Video Watches',
       detail:
-        'If experimental playback measurement was previously enabled, its switch remains available to turn it off. New activation is unavailable while source reliability is under review. Saved measurements are preserved.',
+        'Optional measurement from short-video players that expose readable position and duration. Only confirmed playback counts toward a three-second watch. Saved measurements stay visible when collection is off.',
     },
     {
-      term: 'Auto-scroll',
+      term: 'Auto-Scroll',
       detail:
-        'Experimental and optional for this session. Start on the floating counter to move past finished videos with readable progress. Missing video progress waits. Use the same control to stop. This works independently of built-in scrolling. YouTube and Snapchat video-end scrolling are not yet qualified.',
+        'Allow the feature here for this service session. Start and stop a run from the floating counter. Stopping there preserves your Settings choices. Missing video progress waits. Snapchat Spotlight exposes no supported video timing.',
     },
     {
-      term: 'Built-in Reels auto-scroll',
+      term: 'Built-in Reels Auto-Scroll',
       detail:
         'Facebook or Instagram may offer Auto-scroll in a Reel’s playback or options menu. Availability varies. The guidance row explains how to check. Stop our scrolling before enabling theirs; our Stop control cannot stop scrolling enabled inside another app.',
     },
     {
-      term: 'Skip ads',
+      term: 'Skip Ads',
       detail:
-        'Separate, off-by-default permission for a started auto-scroll session. Immediately swipes past ads recognized by their own Sponsored or Ad label in TikTok, Instagram Reels and YouTube Shorts, and standalone Facebook Reels ads. Paid partnerships are not skipped. No ad links are opened. Pre-roll ads and provider Skip Ad buttons are not included. Turning auto-scroll off clears this choice.',
+        'Choose Skip Ads separately or select Allow + Skip Ads in the auto-scroll permission prompt. A running session swipes past recognized ad pages in TikTok, Instagram Reels, YouTube Shorts and Facebook Reels. Turning Allow Auto-Scroll off in Settings clears this choice.',
     },
     {
       term: 'Home-screen widgets',

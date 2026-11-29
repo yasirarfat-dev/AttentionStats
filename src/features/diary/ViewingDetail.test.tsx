@@ -18,9 +18,13 @@ jest.mock('../../localization/LanguageContext', () => ({
 jest.mock('../../ui/Kit', () => ({
   Body: 'Body',
   Card: 'Card',
+  Divider: 'Divider',
+  Row: 'Row',
+  SectionTitle: 'SectionTitle',
   Stat: 'Stat',
   StatDivider: 'StatDivider',
 }));
+jest.mock('../../ui/Charts', () => ({ AppIcon: 'AppIcon' }));
 
 function inspect(node: any): Record<string, any>[] {
   if (Array.isArray(node)) return node.flatMap(inspect);
@@ -86,5 +90,32 @@ test('saved playback retains localized zero, exact counts and duration with coll
     '—',
     '৯ সেকেন্ড',
     '১',
+  ]);
+});
+
+test('enabled playback with no readable player statistics displays unknown counts and time', () => {
+  const nodes = inspect(ViewingDetail({ days: [], measurementEnabled: true }));
+  expect(nodes.filter(node => node.label).map(node => node.value)).toEqual([
+    '—',
+    '—',
+    '—',
+    '—',
+    '—',
+    '—',
+  ]);
+});
+
+test('Today hides Viewing Details when playback is disabled and no measurement is saved', () => {
+  expect(
+    ViewingDetail({ days: [], playbackOnly: true, measurementEnabled: false }),
+  ).toBeNull();
+  const enabled = inspect(
+    ViewingDetail({ days: [], playbackOnly: true, measurementEnabled: true }),
+  );
+  expect(enabled.filter(node => node.label).map(node => node.value)).toEqual([
+    '—',
+    '—',
+    '—',
+    '—',
   ]);
 });

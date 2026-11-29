@@ -21,7 +21,7 @@ The engineering view of what the app reads, stores and transfers. The plain-lang
 | Consent records, source/diary/block/protection configuration, coverage intervals | Encrypted database | Yes | Until erased (protection configuration survives erase) |
 | Optional last observed Accessibility disconnection (ADR-129) | Encrypted database | No | Latest note only, cleared by opt-out, erase or restore |
 | Per-fact origin IDs | Encrypted database | Yes | Until erased |
-| Optional playback facts (legacy; hidden for new users) | Encrypted database | Yes | Until erased |
+| Optional playback facts (confirmed duration, three-second watch and observed completion) | Encrypted database | Yes | Until erased |
 | Appearance, widget, backup-choice and detection-salt preferences | Private SharedPreferences | No | Until uninstall or clear storage |
 | Sunday reminder choice and last reminder date (ADR-131) | Private SharedPreferences | No | Cleared on opt-out, erase or applied restore |
 | Database key wrapper and Keystore keys | No-backup storage / Android Keystore | No | Until uninstall |
@@ -49,6 +49,8 @@ Not requested: Internet, notification listener, foreground service, exact alarms
 Adding any new permission or data family is a design decision: ADR, in-app disclosure, both privacy documents, Data safety answers and (for accessibility) the Play declaration and reviewer video.
 
 ## Consent and revocation
+
+Experimental watch measurement is off by default and asks separately in Settings (ADR-149). The service uses readable position and duration from a supported short-video player. It keeps intermediate positions in memory and saves confirmed duration and watch/completion flags in the existing encrypted history. Withdrawing consent stops new measurements and preserves saved history.
 
 Next-release development (ADR-127): an optional shared daily video budget uses existing encounter totals, excluding photos and following the ad-count choice. Its enabled flag and daily count are encrypted settings, included in logical archives; schema-9 imports default to off, and applying any restore disables it. Budget covers use the existing Back/allowance actions and parent approval. The Focus session Quick Settings tile only opens the existing review page. No new collection family, permission, notification or transfer is introduced.
 

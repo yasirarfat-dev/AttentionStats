@@ -184,6 +184,16 @@ Superseded entries are kept as one line pointing at their replacement.
 
 - **ADR-146** 2026-11-27 — Settings offers Permission activity as a guide to Android's Privacy Dashboard, Permission manager and live privacy indicator. Android keeps the timeline and determines its coverage. The public AppOps listener only reports the calling UID to an ordinary app. Cross-app notifications, default camera and dialer exclusions, and in-app permission history require a supported source of per-app access events (F-11). The guide opens Android settings and adds no permission, service or data collection. [Android AppOpsManager reference](https://developer.android.com/reference/android/app/AppOpsManager).
 
+- **ADR-147** 2026-11-27 — Reserved for the permission-activity decision.
+
+- **ADR-148** 2026-11-28 — Reserved for the Weekly Reflection and Appearance decision.
+
+- **ADR-149** 2026-11-29 — Restore explicit, off-by-default experimental watch measurement on `develop` (updates ADR-109 for the next release). Count one watch per visit after 3,000 ms of confirmed playback and show it with confirmed duration in Viewing Detail. Encounters remain available for the counter and protection rules. Watch measurement and auto-scroll share the same player clock when exposed. Pauses, seeks, gaps and item/window changes break continuity. Auto-scroll recomputes completion from fresh movement after an interruption and rechecks present progress before a swipe. Missing player timing remains unknown for watch measurement. Video auto-scroll still requires readable end evidence. Use live-source qualification per app version to establish coverage.
+
+- **ADR-150** 2026-11-29 — Settings owns auto-scroll permission and the separate Skip Ads choice. The permission prompt offers an explicit combined opt-in. The floating counter starts and stops a run using the current choices. With permission off, the counter opens Settings. Returning to Settings refreshes the service-session choices. The ad qualification and existing per-session lifetime continue to follow ADR-051, ADR-093 and ADR-114.
+
+- **ADR-151** 2026-11-29 — Today puts photo and ad encounters in Summary. Viewing Details on Today is reserved for opted-in or saved playback measurements. It adds average confirmed playback per measured visit, the share of measured visits that reached three confirmed seconds, and confirmed playback and visit counts by source. Derived values require matching measurements and a positive sample count. Reels by Apps places available metrics in one wrapping group. Screen Time starts with a Total row for all recorded apps, including those outside the initial list. This uses existing diary facts and leaves the historical Insights card from ADR-135 in place.
+
 ## Feasibility gates
 
 Open questions that block or bound features, as of 27/11/26.

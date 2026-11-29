@@ -12,7 +12,7 @@ object SnapshotReader {
     private const val NODE_LIMIT = 900
     private const val LABEL_LIMIT = 160
 
-    fun read(root: AccessibilityNodeInfo, packages: Collection<String>): ScreenSnapshot {
+    fun read(root: AccessibilityNodeInfo, packages: Collection<String>, refreshPlayerClock: Boolean = false): ScreenSnapshot {
         val nodes = ArrayList<ScreenNode>(256)
         val screen = Rect().also { root.getBoundsInScreen(it) }
         var typing = false
@@ -20,6 +20,7 @@ object SnapshotReader {
         val queue = ArrayDeque<Pending>()
         queue.add(Pending(root, -1, 0, false))
         var truncated = false
+        var playerRefreshes = 0
         try {
             while (queue.isNotEmpty()) {
                 val pending = queue.removeFirst()
@@ -31,13 +32,18 @@ object SnapshotReader {
                     if (node.isEditable && node.isFocused) typing = true
                     val rect = Rect().also { node.getBoundsInScreen(it) }
                     val index = nodes.size
-                    val text = node.text?.takeIf { it.isNotBlank() } ?: node.contentDescription?.takeIf { it.isNotBlank() }
-                    val label = if (node.isEditable) null else text?.let { if (it.length > LABEL_LIMIT) it.subSequence(0, LABEL_LIMIT) else it }?.toString()
+                    val label = label(node)
+                    val range = range(node)
+                    val cls = node.className?.toString().orEmpty()
+                    val refresh = refreshPlayerClock && (cls == "android.widget.SeekBar" || cls == "android.widget.ProgressBar") &&
+                        rect.width() >= screen.width() * .65 && rect.top >= screen.top + screen.height() * .55
+                    val current = if (refresh && playerRefreshes++ < 2 && node.refresh() && node.isVisibleToUser &&
+                        !node.isPassword && node.packageName?.toString() in packages) node else null
                     nodes.add(ScreenNode(index, pending.parent, pending.depth, shortId(node.viewIdResourceName),
-                        node.className?.toString() ?: "", label,
+                        cls, label,
                         LayoutBounds(rect.left, rect.top, rect.right, rect.bottom), node.isScrollable,
                         node.isClickable, node.isSelected, node.hashCode(),
-                        node.rangeInfo?.let { ScreenNode.Range(it.min, it.max, it.current) }))
+                        range, if (refresh) current?.let(::label) else label, if (refresh) current?.let(::range) else range))
                     for (child in 0 until node.childCount) {
                         node.getChild(child)?.let { queue.add(Pending(it, index, pending.depth + 1, true)) }
                     }
@@ -47,6 +53,15 @@ object SnapshotReader {
         return ScreenSnapshot(root.packageName?.toString() ?: "", root.windowId,
             LayoutBounds(screen.left, screen.top, screen.right, screen.bottom), nodes, !truncated, typing)
     }
+
+    private fun label(node: AccessibilityNodeInfo): String? {
+        if (node.isEditable) return null
+        val text = node.text?.takeIf { it.isNotBlank() } ?: node.contentDescription?.takeIf { it.isNotBlank() }
+        return text?.take(LABEL_LIMIT)?.toString()
+    }
+
+    private fun range(node: AccessibilityNodeInfo): ScreenNode.Range? =
+        node.rangeInfo?.let { ScreenNode.Range(it.min, it.max, it.current) }
 
     fun shortId(value: String?): String? {
         if (value == null) return null

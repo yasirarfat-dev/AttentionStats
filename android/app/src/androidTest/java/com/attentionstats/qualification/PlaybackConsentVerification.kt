@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.os.SystemClock
 import android.os.Bundle
+import com.attentionstats.protection.ProtectionCredentials
 import com.attentionstats.reels.ReelsCoordinator
 import com.attentionstats.storage.ConsentRecord
 import com.attentionstats.storage.HistoryStore
@@ -37,6 +38,7 @@ internal object PlaybackConsentVerification {
         val folder = File(target.noBackupFilesDir, "playback-consent-${UUID.randomUUID()}")
         check(folder.mkdir())
         val alias = "attentionstats.playback.consent.${UUID.randomUUID()}"
+        val credentialsAlias = "$alias.credentials"
         val context = object : ContextWrapper(target) { override fun getNoBackupFilesDir() = folder }
         var store: HistoryStore? = null
         var owner: ReelsCoordinator? = null
@@ -63,6 +65,7 @@ internal object PlaybackConsentVerification {
                 .apply { isAccessible = true }.newInstance(context).also { owner = it }
             // Test-owned reflection avoids a production setter or singleton replacement.
             field("store").set(coordinator, history)
+            field("protectionCredentials").set(coordinator, ProtectionCredentials(context, credentialsAlias))
             field("health").set(coordinator, "busy") // opened() loads only this store's choices.
             fun snapshot() = request { ok, bad -> coordinator.diarySnapshot(1, ok, bad) }
             fun row(value: JSONObject) = value.getJSONArray("days").getJSONObject(0).getJSONArray("apps")
@@ -150,6 +153,7 @@ internal object PlaybackConsentVerification {
             val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             if (keys.containsAlias(alias)) keys.deleteEntry(alias)
             check(!keys.containsAlias(alias))
+            check(!keys.containsAlias(credentialsAlias))
         }
         "PASS: $checks isolated actual-owner playback consent/admission checks; store/key/worker cleared; synthetic frames only"
     }

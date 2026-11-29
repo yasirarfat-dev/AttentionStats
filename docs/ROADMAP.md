@@ -18,7 +18,7 @@ Planned work after 1.1.0, most valuable first within each group. Development pro
 
 - Re-run the Instagram Reels tab, Facebook auto-scroll and TikTok regional and Lite builds on the current release.
 - More sources and entry routes (for example short videos inside Reddit, X, LinkedIn and Pinterest), each with fixtures and live checks.
-- Exact per-video watch time, and 3-second, partial and full completion counts (deferred by the maintainer; playback measurement stays hidden for new users, ADR-109).
+- Experimental three-second watches and per-visit playback time are back on `develop` with separate consent (ADR-149). Qualify active versus paused playback, seeks and manual page changes by source and app version. Players with duration missing continue to report unknown watch time.
 - Non-English seek-bar readings for YouTube auto-scroll.
 
 ## Quality and platform

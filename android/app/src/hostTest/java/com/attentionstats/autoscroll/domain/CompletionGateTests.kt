@@ -155,5 +155,32 @@ fun main() {
         noTerminal(gate, 6_000, next)
         check(feed(gate, terminal, 8_000, context = next).last())
     }
+    test("after a seek, fresh timing near the end permits completion on the current playthrough") {
+        val gate = CompletionGate()
+        val positions = listOf(.3, .3133, .3267, .34, .96, .9733, .9867, 0.0, .0133)
+        val results = positions.mapIndexed { index, value -> gate.sample(key, 1_000L + index * 400, value, true, 30_000) }
+        check(results.withIndex().filter { it.value }.map { it.index } == listOf(7))
+    }
+    test("a small forward seek to the end does not authorize a swipe") {
+        val gate = CompletionGate()
+        val positions = listOf(.86, .87, .88, .89, .90, .999, .999, .999)
+        check(positions.withIndex().none { (index, value) -> gate.sample(key, 1_000L + index * 400, value, true, 40_000) })
+    }
+    test("paused near the end and then rewound is not a loop") {
+        val gate = CompletionGate()
+        val positions = advancing + List(8) { .98 } + 0.0
+        check(feed(gate, positions).none { it })
+    }
+    test("clock readings on a short looping video can qualify without eight advances") {
+        val gate = CompletionGate()
+        val values = secondLabels(5_000)
+        val results = values.mapIndexed { index, value -> gate.sample(key, 1_000L + index * 400, value, true, 5_000, 1_000) }
+        check(results.indexOfFirst { it } == 13 && results.count { it } == 1)
+    }
+    test("a duration change discards an old player's end evidence") {
+        val gate = armed()
+        check(!gate.sample(key, 4_300, .999, true, 40_000))
+        check(!gate.sample(key, 4_600, .999, true, 40_000))
+    }
     println("PASS: $checks synthetic auto-scroll completion checks (host JVM; no source/device acceptance)")
 }

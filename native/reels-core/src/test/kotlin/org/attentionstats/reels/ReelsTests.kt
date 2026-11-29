@@ -167,6 +167,26 @@ fun main() {
     expect(playback.sample(11_000, 9_000, 12_000)?.qualified == true, "same visit can qualify after re-enabling")
     playback.sample(12_000, 10_000, 12_000); playback.sample(13_000, 11_000, 12_000)
     expect(playback.sample(14_000, 12_000, 12_000)?.completed == false, "completion cannot bridge a consent gap")
+    playback.reset()
+    playback.sample(0, 0, 20_000)
+    expect(playback.sample(400, 800, 20_000)?.confirmedMs == 0L, "small forward seek is not playback")
+    expect(playback.sample(800, 1_200, 20_000)?.confirmedMs == 400L, "forward playback resumes after seek")
+    expect(playback.sample(1_200, 1_600, 20_000, interactionRevision = 1)?.confirmedMs == 400L,
+        "even a plausible position delta cannot bridge a player interaction")
+    expect(playback.sample(1_600, 2_000, 20_000, windowId = 2, interactionRevision = 1)?.confirmedMs == 400L,
+        "playback does not bridge windows")
+    playback.reset()
+    val wholeSeconds = (0L..10).map { step ->
+        val at = step * 400
+        playback.sample(at, at / 1_000 * 1_000, 20_000, resolutionMs = 1_000)
+    }
+    expect(wholeSeconds[9]?.qualified == false && wholeSeconds.last()?.confirmedMs == 3_000L &&
+        wholeSeconds.last()?.qualified == true, "whole-second labels qualify from three confirmed ticks")
+    for (at in 4_400L..8_000L step 400) playback.sample(at, 4_000, 20_000, resolutionMs = 1_000)
+    expect(playback.sample(8_400, 5_000, 20_000, resolutionMs = 1_000)?.confirmedMs == 3_000L,
+        "a frozen position and the first tick on resume add no time")
+    expect(playback.sample(8_800, 12_000, 20_000, resolutionMs = 1_000)?.confirmedMs == 3_000L,
+        "a jump on the rounded clock never adds skipped seconds")
     for ((label, expected) in listOf(
         "0 minutes 29 seconds of 1 minute 19 seconds" to (29_000L to 79_000L),
         "5 seconds of 42 seconds" to (5_000L to 42_000L),
@@ -204,6 +224,22 @@ fun main() {
         "a range at its minimum without a readable label still reports 0")
     expect(ViewerLocator.progress(spokenSnapshot("android.widget.TextView"), spokenPage) == null,
         "spoken TextView labels are not playback progress")
+    val pageNode = ScreenNode(1, -1, 0, null, "View", null, spokenPage, false, false, false, 0, null)
+    val viewer = ViewerLocator.Viewer(pageNode, pageNode, 3)
+    val spokenFrame = ViewerLocator.frame(spokenSnapshot("android.widget.SeekBar"), viewer, "synthetic")
+    expect(spokenFrame.positionMs == 30_000L && spokenFrame.durationMs == 60_000L &&
+        spokenFrame.progress == .5 && spokenFrame.playbackResolutionMs == 1_000L,
+        "auto-scroll and watch measurement read the same player clock")
+    val refreshed = ScreenSnapshot("synthetic", 1, spokenPage, listOf(ScreenNode(0, -1, 0, null,
+        "android.widget.SeekBar", "0 seconds of 30 seconds", LayoutBounds(0, 1_374, 720, 1_464),
+        false, false, false, 0, null, playerLabel = "15 seconds of 30 seconds")), true, false)
+    val refreshedFrame = ViewerLocator.frame(refreshed, viewer, "synthetic")
+    expect(refreshedFrame.positionMs == 15_000L && refreshedFrame.progress == .5,
+        "refreshed player timing overrides the cached clock")
+    val unrelated = ScreenSnapshot("synthetic", 1, spokenPage, listOf(ScreenNode(0, -1, 0, null,
+        "android.widget.TextView", "0:29 / 1:19", LayoutBounds(20, 1_200, 680, 1_280), false, false, false, 0, null)), true, false)
+    val unrelatedFrame = ViewerLocator.frame(unrelated, viewer, "synthetic")
+    expect(unrelatedFrame.positionMs == null && unrelatedFrame.progress == null, "caption clock pairs are not player timing")
     val fixtures = java.io.File(System.getProperty("fixtures") ?: "../../native/reels-core/src/test/resources/fixtures")
     val fixtureChecks = org.attentionstats.detection.FixtureTests.run(fixtures)
     println("PASS: $checks encounter checks, $fixtureChecks fixture checks")
