@@ -16,6 +16,28 @@ export function luminance(hex: string): number {
     .map(n => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
     .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i]!, 0);
 }
+
+type SurfaceColors = Pick<
+  typeof tokens.base.dark,
+  'canvas' | 'surface' | 'border'
+>;
+
+export const OUTLINE_WIDTH = 1;
+
+export function usesOutlinedSurfaces(theme: SurfaceColors) {
+  return (
+    !!theme.canvas &&
+    theme.canvas === theme.surface &&
+    luminance(theme.canvas) < 0.179
+  );
+}
+
+export function insetOutline(theme: SurfaceColors) {
+  return usesOutlinedSurfaces(theme)
+    ? { borderColor: theme.border, borderWidth: OUTLINE_WIDTH }
+    : {};
+}
+
 export function contrast(a: string, b: string): number {
   const x = luminance(a),
     y = luminance(b);

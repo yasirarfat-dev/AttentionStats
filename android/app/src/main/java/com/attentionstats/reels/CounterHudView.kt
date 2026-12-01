@@ -16,6 +16,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import com.attentionstats.appearance.AppearanceOwner
 import com.attentionstats.appearance.NativePalette
+import com.attentionstats.appearance.outlinedSurfaces
 import org.attentionstats.reels.PageCategory
 import com.attentionstats.R
 
@@ -252,7 +253,8 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         minimumWidth = if (value) dp(268) else 0
         details.visibility = if (value) VISIBLE else GONE
         updateAutoVisibility()
-        (background as GradientDrawable).setColor(if (value) palette.raised else palette.surface)
+        val highlight = if (palette.outlinedSurfaces) palette.tint else palette.raised
+        (background as GradientDrawable).setColor(if (value) highlight else palette.surface)
         header.isSelected = value
         if (android.os.Build.VERSION.SDK_INT >= 30)
             header.stateDescription = if (value) "Expanded" else "Collapsed"

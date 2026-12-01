@@ -2,12 +2,13 @@
 <resources>
     <color name="widget_surface_light">#FFFFFF</color>
     <color name="widget_tile_light">#F2F5F7</color>
-    <color name="widget_surface_dark">#16181C</color>
-    <color name="widget_tile_dark">#1D1F23</color>
+    <color name="widget_surface_dark">#07090D</color>
+    <color name="widget_tile_dark">#07090D</color>
+    <color name="widget_outline_dark">#252B34</color>
     <color name="widget_preview_accent">#62BDF9</color>
-    <color name="widget_preview_muted">#A3ABB3</color>
-    <color name="widget_preview_text">#E7E9EA</color>
-    <color name="widget_preview_track">#343D47</color>
+    <color name="widget_preview_muted">#9EA8B6</color>
+    <color name="widget_preview_text">#E4E7EC</color>
+    <color name="widget_preview_track">#2B3442</color>
     <style name="AttentionNativeLightGraphite" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">#30333B</item>
         <item name="android:windowBackground">#FFFFFF</item>
@@ -21,13 +22,13 @@
     </style>
     <style name="AttentionNativeDarkGraphite" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:colorAccent">#D5D7DD</item>
-        <item name="android:windowBackground">#000000</item>
-        <item name="android:colorBackground">#16181C</item>
-        <item name="android:colorBackgroundFloating">#1D1F23</item>
-        <item name="android:navigationBarColor">#000000</item>
-        <item name="android:statusBarColor">#000000</item>
-        <item name="android:textColorPrimary">#E7E9EA</item>
-        <item name="android:textColorSecondary">#A3ABB3</item>
+        <item name="android:windowBackground">#07090D</item>
+        <item name="android:colorBackground">#07090D</item>
+        <item name="android:colorBackgroundFloating">#07090D</item>
+        <item name="android:navigationBarColor">#07090D</item>
+        <item name="android:statusBarColor">#07090D</item>
+        <item name="android:textColorPrimary">#E4E7EC</item>
+        <item name="android:textColorSecondary">#9EA8B6</item>
         <item name="android:fontFamily">sans</item>
     </style>
     <style name="AttentionNativeLight" parent="android:style/Theme.Material.Light.NoActionBar">
@@ -43,13 +44,13 @@
     </style>
     <style name="AttentionNativeDark" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:colorAccent">#62BDF9</item>
-        <item name="android:windowBackground">#000000</item>
-        <item name="android:colorBackground">#16181C</item>
-        <item name="android:colorBackgroundFloating">#1D1F23</item>
-        <item name="android:navigationBarColor">#000000</item>
-        <item name="android:statusBarColor">#000000</item>
-        <item name="android:textColorPrimary">#E7E9EA</item>
-        <item name="android:textColorSecondary">#A3ABB3</item>
+        <item name="android:windowBackground">#07090D</item>
+        <item name="android:colorBackground">#07090D</item>
+        <item name="android:colorBackgroundFloating">#07090D</item>
+        <item name="android:navigationBarColor">#07090D</item>
+        <item name="android:statusBarColor">#07090D</item>
+        <item name="android:textColorPrimary">#E4E7EC</item>
+        <item name="android:textColorSecondary">#9EA8B6</item>
         <item name="android:fontFamily">sans</item>
     </style>
     <style name="AttentionNativeLightTeal" parent="android:style/Theme.Material.Light.NoActionBar">
@@ -65,13 +66,13 @@
     </style>
     <style name="AttentionNativeDarkTeal" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:colorAccent">#8BDDD5</item>
-        <item name="android:windowBackground">#000000</item>
-        <item name="android:colorBackground">#16181C</item>
-        <item name="android:colorBackgroundFloating">#1D1F23</item>
-        <item name="android:navigationBarColor">#000000</item>
-        <item name="android:statusBarColor">#000000</item>
-        <item name="android:textColorPrimary">#E7E9EA</item>
-        <item name="android:textColorSecondary">#A3ABB3</item>
+        <item name="android:windowBackground">#07090D</item>
+        <item name="android:colorBackground">#07090D</item>
+        <item name="android:colorBackgroundFloating">#07090D</item>
+        <item name="android:navigationBarColor">#07090D</item>
+        <item name="android:statusBarColor">#07090D</item>
+        <item name="android:textColorPrimary">#E4E7EC</item>
+        <item name="android:textColorSecondary">#9EA8B6</item>
         <item name="android:fontFamily">sans</item>
     </style>
     <style name="AttentionNativeLightViolet" parent="android:style/Theme.Material.Light.NoActionBar">
@@ -87,13 +88,13 @@
     </style>
     <style name="AttentionNativeDarkViolet" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:colorAccent">#D0BCFF</item>
-        <item name="android:windowBackground">#000000</item>
-        <item name="android:colorBackground">#16181C</item>
-        <item name="android:colorBackgroundFloating">#1D1F23</item>
-        <item name="android:navigationBarColor">#000000</item>
-        <item name="android:statusBarColor">#000000</item>
-        <item name="android:textColorPrimary">#E7E9EA</item>
-        <item name="android:textColorSecondary">#A3ABB3</item>
+        <item name="android:windowBackground">#07090D</item>
+        <item name="android:colorBackground">#07090D</item>
+        <item name="android:colorBackgroundFloating">#07090D</item>
+        <item name="android:navigationBarColor">#07090D</item>
+        <item name="android:statusBarColor">#07090D</item>
+        <item name="android:textColorPrimary">#E4E7EC</item>
+        <item name="android:textColorSecondary">#9EA8B6</item>
         <item name="android:fontFamily">sans</item>
     </style>
 </resources>

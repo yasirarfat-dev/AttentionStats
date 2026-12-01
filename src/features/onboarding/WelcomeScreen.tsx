@@ -19,6 +19,7 @@ import {
 import type { ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { insetOutline, usesOutlinedSurfaces } from '../../ui/customPalette';
 import { reelsSources, reelsSourceKeys } from '../../platform';
 import NativeDiary from '../../platform/specs/NativeDiary';
 import { Icon, type IconName } from '../../ui/Icon';
@@ -33,24 +34,24 @@ const SOURCE_URL = 'https://github.com/yasirarfat-dev/AttentionStats';
 const promises: { icon: IconName; title: string; detail: string }[] = [
   {
     icon: 'phone',
-    title: 'Local and encrypted by default',
+    title: 'Local and Encrypted by Default',
     detail:
-      'No developer server or app account. Automatic backup uses your Android backup settings; turn it off in Settings → Backup & restore.',
+      'No developer server or app account. Automatic backup uses your Android backup settings; turn it off in Settings → Backup & Restore.',
   },
   {
     icon: 'noads',
-    title: 'No ads or developer telemetry',
+    title: 'No Ads or Developer Telemetry',
     detail:
       'No data sent to us. Android may back up your history to your device backup account. No data sales, nothing to pay for.',
   },
   {
     icon: 'code',
-    title: 'Open source',
+    title: 'Open Source',
     detail: 'Every line is public. Anyone can check what it does.',
   },
   {
     icon: 'lock',
-    title: 'You stay in control',
+    title: 'You Stay in Control',
     detail: 'Pause counting or delete everything whenever you like.',
   },
 ];
@@ -58,23 +59,23 @@ const promises: { icon: IconName; title: string; detail: string }[] = [
 const features: { icon: IconName; title: string; detail: string }[] = [
   {
     icon: 'play',
-    title: 'Counts recognized short videos',
+    title: 'Counts Recognized Short Videos',
     detail:
       'Reels, Shorts, TikToks and Spotlight. Detection is an estimate and varies with app layouts.',
   },
   {
     icon: 'clock',
-    title: 'Shows where your time goes',
+    title: 'Shows Where Your Time Goes',
     detail: 'Time per app and in short videos, like a diary of your day.',
   },
   {
     icon: 'heart',
-    title: 'Gentle breaks',
+    title: 'Gentle Breaks',
     detail: 'A calm pause after the number of videos you choose.',
   },
   {
     icon: 'block',
-    title: 'Blocks, only if you want',
+    title: 'Blocks, Only If You Want',
     detail: 'Turn off short videos per app, or set a daily limit.',
   },
 ];
@@ -329,7 +330,7 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                   accessibilityRole="header"
                   style={[styles.headline, tx(28, 34)]}
                 >
-                  Your attention,{'\n'}in your hands.
+                  Your Attention,{'\n'}in Your Hands.
                 </Text>
                 <Text
                   textBreakStrategy="balanced"
@@ -364,13 +365,13 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                   accessibilityRole="header"
                   style={[styles.headline, tx(28, 34)]}
                 >
-                  Understand your scrolling,{'\n'}without judgement.
+                  Understand Your Scrolling,{'\n'}Without Judgement.
                 </Text>
               </View>
               <Panel fit={fit}>{features.map(item)}</Panel>
               {!fit.trim && (
                 <Card
-                  title="A little help, when you need it"
+                  title="A Little Help, When You Need It"
                   info="Card information stays collapsed by default. Tap the same information button again to hide it; opening explanations does not change your choices."
                 >
                   <Body muted>
@@ -389,14 +390,14 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                 accessibilityRole="header"
                 style={[styles.headlineSmall, tx(26, 32)]}
               >
-                Two quick steps
+                Two Quick Steps
               </Text>
               <Panel fit={fit} soft>
                 <Text
                   textBreakStrategy="balanced"
                   style={[styles.disclosureTitle, tx(16, 22)]}
                 >
-                  How counting works
+                  How Counting Works
                 </Text>
                 {body(
                   'Attention Stats uses Android’s Accessibility service to notice when a short-video player or a feed video is on screen in Instagram, Facebook, YouTube, TikTok or Snapchat. It looks at the screen’s layout and labels in memory, only to tell one video from the next.',
@@ -412,7 +413,7 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                 lean={fit.trim}
                 number={1}
                 done={allowed}
-                title="Allow counting"
+                title="Allow Counting"
                 detail="Agree to the explanation above for all five apps. You can turn apps off later."
                 action={
                   allowed
@@ -428,7 +429,7 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                 brief={fit.trim && next !== 2}
                 number={2}
                 done={accessibility}
-                title="Turn on accessibility"
+                title="Turn on Accessibility"
                 detail={
                   'In the next screen: Installed apps (or Downloaded apps) → Attention Stats → turn it on → Allow. Then come back here.'
                 }
@@ -447,7 +448,7 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                 number={3}
                 done={usage}
                 optional
-                title="See screen time per app"
+                title="See Screen Time per App"
                 detail="Optional. Shows how long you spend in each app every day."
                 action={
                   usage
@@ -607,6 +608,7 @@ const styles = StyleSheet.create(theme => ({
   panelSoft: {
     backgroundColor: theme.surfaceAlt,
     borderColor: theme.surfaceAlt,
+    ...insetOutline(theme),
   },
   bodyText: { color: theme.muted },
   center: { textAlign: 'center', alignSelf: 'stretch' },
@@ -640,7 +642,10 @@ const styles = StyleSheet.create(theme => ({
     width: 40,
     height: 40,
     borderRadius: 13,
-    backgroundColor: theme.accentSoft,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.surface
+      : theme.accentSoft,
+    ...insetOutline(theme),
     alignItems: 'center',
     justifyContent: 'center',
   },

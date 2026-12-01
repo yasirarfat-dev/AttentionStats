@@ -23,6 +23,7 @@ The engineering view of what the app reads, stores and transfers. The plain-lang
 | Per-fact origin IDs | Encrypted database | Yes | Until erased |
 | Optional playback facts (confirmed duration, three-second watch and observed completion) | Encrypted database | Yes | Until erased |
 | Appearance, widget, backup-choice and detection-salt preferences | Private SharedPreferences | No | Until uninstall or clear storage |
+| Weekly Reflection start weekday | Private MMKV display preference | No | Until reset to Monday, uninstall or clear storage |
 | Sunday reminder choice and last reminder date (ADR-131) | Private SharedPreferences | No | Cleared on opt-out, erase or applied restore |
 | Database key wrapper and Keystore keys | No-backup storage / Android Keystore | No | Until uninstall |
 | Protection Lock PIN/pattern/recovery verifiers, retry state, biometric key | No-backup storage / Android Keystore | No | Until the lock is turned off |

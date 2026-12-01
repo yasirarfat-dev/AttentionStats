@@ -47,12 +47,12 @@ export function AboutCard({
         <Divider />
         <Row
           icon="code"
-          title="Source code"
+          title="Source Code"
           detail="GPL-3.0 on GitHub"
           onPress={() => Linking.openURL(repository)}
         />
         <Divider />
-        <Row icon="code" title="Open-source licenses" onPress={onLicenses} />
+        <Row icon="code" title="Open-Source Licenses" onPress={onLicenses} />
       </View>
     </Card>
   );

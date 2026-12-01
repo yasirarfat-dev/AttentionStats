@@ -238,7 +238,7 @@ export function SchedulesScreen({
   }
   return (
     <Screen
-      title={packageName ? app?.name || 'App time slots' : 'Space for your day'}
+      title={packageName ? app?.name || 'App Time Slots' : 'Space for Your Day'}
       subtitle="App schedules"
       back={{ label: 'Back to Protect', onPress: onBack }}
     >
@@ -248,8 +248,8 @@ export function SchedulesScreen({
           value={view}
           onChange={setView}
           options={[
-            { value: 'slots', label: 'By time slots' },
-            { value: 'groups', label: 'By app groups' },
+            { value: 'slots', label: 'By Time Slots' },
+            { value: 'groups', label: 'By App Groups' },
           ]}
         />
       )}
@@ -283,7 +283,7 @@ export function SchedulesScreen({
       {!snapshot && !error && <Body muted>Loading your schedules…</Body>}
       {(view === 'slots' || packageName) && (
         <>
-          <Explanation title="Your time slots">
+          <Explanation title="Your Time Slots">
             Times follow your phone's local clock. Slots act during the selected
             periods, independently of daily video limits. Essential recovery
             apps remain available; Android may interrupt enforcement. New slots
@@ -312,7 +312,7 @@ export function SchedulesScreen({
               <Card key={slot.id}>
                 <ToggleRow
                   icon="clock"
-                  title={group?.name ?? 'App group'}
+                  title={group?.name ?? 'App Group'}
                   detail={`${daysLabel(slot.days)}, ${scopeLabel(slot)}`}
                   value={slot.enabled}
                   disabled={busy}
@@ -370,7 +370,7 @@ export function SchedulesScreen({
       )}
       {!packageName && view === 'groups' && (
         <>
-          <Explanation title="Your app groups">
+          <Explanation title="Your App Groups">
             Tap a group to change its apps, or add a time slot for it. Removing
             a group also removes its slots after you confirm; recorded history
             stays.

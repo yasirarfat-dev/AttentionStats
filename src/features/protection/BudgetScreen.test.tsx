@@ -77,8 +77,8 @@ function screen() {
 test('budget edits require review and explicit save, retaining the draft revision across refreshes', async () => {
   const app = screen();
   expect(app.render()('Review budget').disabled).toBe(true);
-  app.render()('Use a daily video budget').onChange(true);
-  app.render()('Daily budget').onChange(75);
+  app.render()('Use a Daily Video Budget').onChange(true);
+  app.render()('Daily Budget').onChange(75);
   app.state.snapshot.revision = '13';
   app.state.snapshot.budget.count = 250;
   app.render()('Review budget').onPress();
@@ -96,12 +96,12 @@ test('budget edits require review and explicit save, retaining the draft revisio
 
 test('discard returns to saved settings and busy controls cannot save', () => {
   const app = screen();
-  app.render()('Use a daily video budget').onChange(true);
+  app.render()('Use a Daily Video Budget').onChange(true);
   app.render()('Discard budget changes').onPress();
-  expect(app.render()('Use a daily video budget').value).toBe(false);
+  expect(app.render()('Use a Daily Video Budget').value).toBe(false);
   expect(app.configure).not.toHaveBeenCalled();
   app.state.busy = true;
-  expect(app.render()('Use a daily video budget').disabled).toBe(true);
+  expect(app.render()('Use a Daily Video Budget').disabled).toBe(true);
   expect(app.render()('Review budget').disabled).toBe(true);
 });
 

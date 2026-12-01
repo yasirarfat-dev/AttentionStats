@@ -16,27 +16,27 @@ export function LicensesScreen({ onBack }: { onBack: () => void }) {
   return (
     <>
       <Screen
-        title="Open-source licenses"
+        title="Open-Source Licenses"
         back={{ label: 'Back to Settings', onPress: onBack }}
       >
         <Card padded={false}>
           <Row
-            title="Third-party notices"
+            title="Third-Party Notices"
             icon="info"
             onPress={() => setDocument('NOTICE')}
           />
           <Divider />
           <Row
-            title="Public Suffix List source"
+            title="Public Suffix List Source"
             icon="code"
-            onPress={() => setDocument('Public Suffix List source')}
+            onPress={() => setDocument('Public Suffix List Source')}
           />
         </Card>
         {groups.map(license => (
           <Card key={license} padded={false}>
             <SectionTitle>{license}</SectionTitle>
             <Row
-              title="Read license"
+              title="Read License"
               icon="code"
               accessibilityLabel={`Read ${license} license`}
               onPress={() => setDocument(license)}
@@ -60,7 +60,7 @@ export function LicensesScreen({ onBack }: { onBack: () => void }) {
         <Screen
           key={document}
           title={
-            document === 'NOTICE' ? 'Third-party notices' : (document ?? '')
+            document === 'NOTICE' ? 'Third-Party Notices' : (document ?? '')
           }
           back={{ label: 'Back to licenses', onPress: () => setDocument(null) }}
         >
@@ -83,7 +83,7 @@ function CardRow({ component }: { component: (typeof components)[number] }) {
         accessibilityLabel={`${component.name}, ${component.version}, ${component.license}. Open project website`}
         onPress={() => {
           Linking.openURL(component.url).catch(() =>
-            Alert.alert('Could not open website', 'Please try again.'),
+            Alert.alert('Could Not Open Website', 'Please try again.'),
           );
         }}
       />

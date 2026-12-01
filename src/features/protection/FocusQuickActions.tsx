@@ -53,7 +53,7 @@ export function FocusQuickActions({
   }, [active?.id, schedules.refresh]);
   return (
     <View style={{ gap: 8, flexShrink: 1 }}>
-      <Explanation title={active ? 'Active focus' : 'Focus now'}>
+      <Explanation title={active ? 'Active Focus' : 'Focus Now'}>
         Review apps, mode and duration before Start. Allow only blocks other
         apps; Block apps blocks your selection. Other rules and emergency
         recovery remain. End early or allow a short visit (5, 10 or 15 minutes).
@@ -91,8 +91,8 @@ export function FocusQuickActions({
               setShowAll(false);
             }}
             options={[
-              { value: 'block', label: 'Block apps' },
-              { value: 'allow', label: 'Allow only' },
+              { value: 'block', label: 'Block Apps' },
+              { value: 'allow', label: 'Allow Only' },
             ]}
           />
           <ScrollView

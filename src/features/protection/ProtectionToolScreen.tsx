@@ -31,10 +31,10 @@ export type ProtectionTool =
   'Breaks' | 'Blocks' | 'Counter' | 'Budget' | 'EntryPause';
 const titles: Record<ProtectionTool, string> = {
   Breaks: 'Mindful Breaks',
-  Blocks: 'Short-video blocks',
+  Blocks: 'Short-Video Blocks',
   Counter: 'Live Counter',
-  Budget: 'Daily video budget',
-  EntryPause: 'Pause before opening',
+  Budget: 'Daily Video Budget',
+  EntryPause: 'Pause Before Opening',
 };
 
 export function ProtectionToolScreen({
@@ -123,7 +123,7 @@ export function ProtectionToolScreen({
       {tool === 'Breaks' && (
         <>
           {suggestedBreak && (
-            <Card title="Suggestion from weekly reflection">
+            <Card title="Suggestion From Weekly Reflection">
               {breakApplied ? (
                 <Body>Mindful breaks are on at 30 videos or 15 minutes.</Body>
               ) : snapshot?.reminderEnabled ? (
@@ -183,12 +183,12 @@ export function ProtectionToolScreen({
             </Card>
           )}
           <Card
-            title="When to offer a break"
+            title="When to Offer a Break"
             info="A gentle pause after the video count or minutes you choose; you can always keep watching. A run resets on lock or after five minutes away. After a break, the next run begins. If playback cannot be safely paused, a compact reminder keeps player controls available and skips the wait."
           >
             <ToggleRow
               icon="heart"
-              title="Offer a break"
+              title="Offer a Break"
               value={!!snapshot?.reminderEnabled}
               onChange={value => {
                 if (timer.current) clearTimeout(timer.current);
@@ -252,7 +252,7 @@ export function ProtectionToolScreen({
       {tool === 'Blocks' && (
         <>
           <Card
-            title="Short-video blocks"
+            title="Short-Video Blocks"
             info="Daily limits count videos. Blocking leaves the player; other app screens stay available. A 5 to 15 minute allowance remains available. Saved time slots apply separately, targeting whole apps or short videos independently of Off / Limit / Always."
           >
             {reelsSourceKeys
@@ -327,7 +327,7 @@ export function ProtectionToolScreen({
           >
             <ToggleRow
               icon="eye"
-              title="Show the floating counter"
+              title="Show the Floating Counter"
               value={!!reels.snapshot?.overlayEnabled}
               onChange={value => reels.setOverlay(value)}
               disabled={!reels.snapshot}
@@ -339,7 +339,7 @@ export function ProtectionToolScreen({
             </Body>
             <ToggleRow
               icon="layers"
-              title="Today’s total across all apps"
+              title="Today’s Total Across All Apps"
               value={!!reels.snapshot?.counterAppearance.allAppsToday}
               onChange={value =>
                 reels.setAppearance(
@@ -351,7 +351,7 @@ export function ProtectionToolScreen({
             />
             <ToggleRow
               icon="info"
-              title="Show icons on the counter"
+              title="Show Icons on the Counter"
               value={!!reels.snapshot?.counterAppearance.showIcons}
               onChange={value =>
                 reels.setAppearance(

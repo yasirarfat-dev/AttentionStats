@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useIsFocused } from '@react-navigation/native';
 import { Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { insetOutline } from '../../ui/customPalette';
 import { Card, Divider, Row } from '../../ui/Kit';
 import { duration } from '../../ui/format';
 import {
@@ -13,7 +14,7 @@ import {
 
 const explanation = [
   {
-    title: 'Time on screen',
+    title: 'Time on Screen',
     detail:
       'Comparisons use recorded short-video time and example activity lengths. They estimate what could fit in that time.',
   },
@@ -22,7 +23,7 @@ const explanation = [
     detail: `Books and pages use roughly ${WORDS_PER_MINUTE} words per minute. Reading speed and editions vary.`,
   },
   {
-    title: 'Thumb travel',
+    title: 'Thumb Travel',
     detail: `Distance assumes one ${SWIPE_CM} cm swipe for each counted video. Actual gestures can vary.`,
   },
 ];
@@ -103,6 +104,7 @@ const styles = StyleSheet.create(theme => ({
   intro: { paddingHorizontal: 12, paddingTop: 2, paddingBottom: 8 },
   rows: {
     backgroundColor: theme.surfaceAlt,
+    ...insetOutline(theme),
     borderRadius: Math.max(0, theme.corners - 6),
   },
 }));

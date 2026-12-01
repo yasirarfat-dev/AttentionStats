@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native-unistyles';
+import { OUTLINE_WIDTH, usesOutlinedSurfaces } from './customPalette';
 import { useMotion } from './Motion';
 
 export function Sheet({
@@ -110,7 +111,9 @@ const styles = StyleSheet.create(theme => ({
     gap: 8,
     backgroundColor: theme.raised,
     borderColor: theme.border,
-    borderWidth: NativeStyleSheet.hairlineWidth,
+    borderWidth: usesOutlinedSurfaces(theme)
+      ? OUTLINE_WIDTH
+      : NativeStyleSheet.hairlineWidth,
     borderRadius: 28,
   },
   scroll: { flexGrow: 0, flexShrink: 1 },

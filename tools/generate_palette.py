@@ -33,6 +33,7 @@ def artifacts():
     for mode, colors in tokens['base'].items():
         xml += [f'    <color name="widget_surface_{mode}">{colors["surface"]}</color>',
                 f'    <color name="widget_tile_{mode}">{colors["surfaceAlt"]}</color>']
+    xml += [f'    <color name="widget_outline_dark">{tokens["base"]["dark"]["border"]}</color>']
     preview = {**tokens['base']['dark'], **tokens['accents'][default]['dark']}
     for role in ('accent', 'muted', 'text', 'track'):
         xml += [f'    <color name="widget_preview_{role}">{preview[role]}</color>']
@@ -41,10 +42,12 @@ def artifacts():
             assert set(overrides) <= set(keys)
             colors = {**tokens['base'][mode], **overrides}
             assert all(re.fullmatch(r'#[0-9A-F]{6}', value) for value in colors.values())
-            pairs = [(text, surface) for text in ('text', 'muted', 'faint') for surface in ('canvas', 'surface', 'surfaceAlt', 'raised')]
-            pairs += [('accent', role) for role in ('canvas', 'surface', 'surfaceAlt', 'raised', 'accentSoft', 'tint')]
+            pairs = [(text, surface) for text in ('text', 'muted', 'faint') for surface in ('canvas', 'surface', 'surfaceAlt', 'raised', 'control')]
+            pairs += [('accent', role) for role in ('canvas', 'surface', 'surfaceAlt', 'raised', 'control', 'accentSoft', 'tint')]
             pairs += [('onAccent', 'accentFill'), ('onHero', 'hero'), ('heroMuted', 'hero'),
                       ('onLavender', 'lavender'), ('warn', 'warnSoft'), ('danger', 'dangerSoft')]
+            if mode == 'dark' and colors['canvas'] == colors['surface']:
+                pairs += [('onHero', 'surface'), ('heroMuted', 'surface'), ('danger', 'control')]
             for foreground, background in pairs:
                 assert contrast(colors[foreground], colors[background]) >= 4.5, (mode, accent, foreground, background)
             kotlin += [f'            "{mode}:{accent}" -> NativePalette(']

@@ -89,7 +89,7 @@ internal object SelectiveScheduleVerification {
         fun waitCover() {
             val until = SystemClock.elapsedRealtime() + 10_000
             while (!button("Allow 5 min") && SystemClock.elapsedRealtime() < until) SystemClock.sleep(200)
-            check(button("Short videos are on a pause") && button("Allow 5 min")) { "selective cover missing" }
+            check(button("Short Videos Are on a Pause") && button("Allow 5 min")) { "selective cover missing" }
         }
         fun absentFor(duration: Long) {
             val until = SystemClock.elapsedRealtime() + duration

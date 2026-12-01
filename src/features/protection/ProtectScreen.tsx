@@ -47,7 +47,7 @@ export function ProtectScreen({
       >
         <Row
           icon="clock"
-          title="Focus sessions"
+          title="Focus Sessions"
           detail={
             active ? copy.focusSessionActive : 'On the fly or on a schedule'
           }
@@ -103,7 +103,7 @@ export function ProtectScreen({
         </Card>
       )}
       <Card
-        title="Your groups & time slots"
+        title="Your Groups & Time Slots"
         info="Groups organize selected apps. Time slots apply recurring rules to those groups. Editing a group can affect its saved slots; changes require their existing review and Save flow."
         padded={false}
       >
@@ -131,13 +131,13 @@ export function ProtectScreen({
         ))}
         <Row
           icon="layers"
-          title="Edit groups & time slots"
+          title="Edit Groups & Time Slots"
           detail="App lists and recurring schedules"
           onPress={() => onSchedules('groups')}
         />
       </Card>
       <Card
-        title="Short-video boundaries"
+        title="Short-Video Boundaries"
         info="Mindful Breaks offers a gentle pause after your chosen video count or minutes. Short-video blocks sets daily video limits or blocks supported players; other app screens remain available."
         padded={false}
       >
@@ -164,7 +164,7 @@ export function ProtectScreen({
         <Divider />
         <Row
           icon="block"
-          title="Short-video blocks"
+          title="Short-Video Blocks"
           detail="Daily limits or a full block"
           onPress={() => onTool('Blocks')}
         />
@@ -176,11 +176,11 @@ export function ProtectScreen({
       >
         <Row
           icon="lock"
-          title="Parent approval"
+          title="Parent Approval"
           detail="Phone fingerprint or app PIN"
           onPress={async () => {
             if (!(await NativeDiary?.openProtectionLock()))
-              Alert.alert('Protection Lock unavailable', 'Please try again.');
+              Alert.alert('Protection Lock Unavailable', 'Please try again.');
           }}
         />
         <Divider />

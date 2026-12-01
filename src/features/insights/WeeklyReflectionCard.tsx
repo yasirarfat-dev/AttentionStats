@@ -1,5 +1,6 @@
 import { Text, View, useWindowDimensions } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { useMMKVNumber } from 'react-native-mmkv';
 import { reelsSources } from '../../platform/reelsSources';
 import {
   Body,
@@ -12,14 +13,24 @@ import {
 } from '../../ui/Kit';
 import { AppIcon } from '../../ui/Charts';
 import {
+  insetOutline,
+  OUTLINE_WIDTH,
+  usesOutlinedSurfaces,
+} from '../../ui/customPalette';
+import {
   interpolate,
   messages,
   type AppLanguage,
 } from '../../localization/catalog';
 import { localeFormats } from '../../localization/localeFormats';
 import { sourceIcon, useAppIcons, useHistoryPage } from '../diary';
-import { weeklyReflection } from './weeklyReflection';
+import { DEFAULT_WEEK_START, weeklyReflection } from './weeklyReflection';
 import { WeeklyReminderSetting } from './WeeklyReminderSetting';
+import {
+  DailyPattern,
+  WeeklyTotals,
+  WeekStartControl,
+} from './ReflectionTrends';
 
 export function WeeklyReflectionCard({
   expanded,
@@ -66,6 +77,14 @@ function ReflectionSummary({
   const format = localeFormats(language);
   const { fontScale, width } = useWindowDimensions();
   const stackMetrics = width / fontScale < 320;
+  const [savedWeekStart, setWeekStart] = useMMKVNumber('reflectionWeekStart');
+  const weekStart =
+    savedWeekStart !== undefined &&
+    Number.isInteger(savedWeekStart) &&
+    savedWeekStart >= 0 &&
+    savedWeekStart < 7
+      ? savedWeekStart
+      : DEFAULT_WEEK_START;
   // Reuse the bounded, memory-only Month query. Reading starts only when opened.
   const { history, error, busy, refresh } = useHistoryPage(
     true,
@@ -76,7 +95,7 @@ function ReflectionSummary({
     30,
   );
   const reflection = history
-    ? weeklyReflection(history.snapshot.days, history.throughDay)
+    ? weeklyReflection(history.snapshot.days, history.throughDay, weekStart)
     : null;
   const current = reflection?.current;
   const difference =
@@ -98,10 +117,21 @@ function ReflectionSummary({
     current?.topSources.map(key => reelsSources[key].packageName) ?? [],
   );
   const previous = reflection?.previous;
+  const videoCount = current && format.count(current.videos);
+  const surfaceTime = format.duration(
+    current?.reelsMs == null ? null : Number(current.reelsMs),
+  );
   const hasHighlights =
     current && (current.topSources.length > 0 || current.peakHours.length > 0);
   return (
     <>
+      <WeekStartControl
+        value={weekStart}
+        onChange={day =>
+          setWeekStart(day === DEFAULT_WEEK_START ? undefined : day)
+        }
+        language={language}
+      />
       {current && (
         <Explanation compact title={format.range(current.start, current.end)}>
           {interpolate(copy.reflectionInfo, {
@@ -131,51 +161,56 @@ function ReflectionSummary({
           <Body muted>{copy.weekUnavailable}</Body>
         </View>
       )}
-      {current?.available && (
+      {reflection && current?.available && (
         <>
           <View style={[styles.overview, !stackMetrics && styles.overviewRow]}>
             <View
+              accessible
+              accessibilityLabel={`${copy.recordedVideos}, ${videoCount}`}
               style={[
                 styles.metric,
                 styles.primaryMetric,
                 !stackMetrics && styles.rowMetric,
               ]}
             >
+              <Text
+                style={[styles.metricValue, styles.primaryValue]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {videoCount}
+              </Text>
+              <View style={styles.metricDivider} />
               <Text style={styles.metricLabel}>{copy.recordedVideos}</Text>
-              <Text style={styles.primaryValue}>
-                {format.count(current.videos)}
-              </Text>
             </View>
-            <View style={[styles.metric, !stackMetrics && styles.rowMetric]}>
+            <View
+              accessible
+              accessibilityLabel={`${copy.recordedTime}, ${current.reelsMs === null ? copy.todayUnavailable : surfaceTime}`}
+              style={[styles.metric, !stackMetrics && styles.rowMetric]}
+            >
+              <Text
+                style={styles.metricValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {surfaceTime}
+              </Text>
+              <View style={styles.metricDivider} />
               <Text style={styles.metricLabel}>{copy.recordedTime}</Text>
-              <Text style={styles.secondaryValue}>
-                {format.duration(
-                  current.reelsMs === null ? null : Number(current.reelsMs),
-                )}
-              </Text>
             </View>
           </View>
-          <View style={styles.comparison}>
-            {previous?.available ? (
-              <>
-                <Caption>
-                  {interpolate(copy.previousWeek, {
-                    range: format.range(previous.start, previous.end),
-                  })}
-                </Caption>
-                <View style={styles.previousMetric}>
-                  <Text style={styles.metricLabel}>{copy.previousVideos}</Text>
-                  <Text style={styles.previousValue}>
-                    {format.count(previous.videos)}
-                  </Text>
-                </View>
-                <Body>{comparison}</Body>
-              </>
-            ) : (
-              <Body muted>{copy.comparisonUnavailable}</Body>
-            )}
-            <Caption>{copy.collectionGaps}</Caption>
-          </View>
+          <WeeklyTotals
+            trend={reflection.trend}
+            comparison={comparison ?? copy.comparisonUnavailable}
+            language={language}
+          />
+          <DailyPattern
+            key={current.start}
+            current={current.daily}
+            previous={previous?.available ? previous.daily : undefined}
+            language={language}
+          />
+          <Caption>{copy.collectionGaps}</Caption>
           {hasHighlights && (
             <View style={styles.highlights}>
               {current.topSources.map((key, index) => (
@@ -231,6 +266,7 @@ const styles = StyleSheet.create(theme => ({
     padding: 14,
     borderRadius: Math.max(0, theme.corners - 6),
     backgroundColor: theme.surfaceAlt,
+    ...insetOutline(theme),
   },
   overview: {
     gap: 8,
@@ -239,43 +275,30 @@ const styles = StyleSheet.create(theme => ({
   metric: {
     gap: 6,
     minWidth: 0,
-    justifyContent: 'space-between',
     padding: 12,
     borderRadius: Math.max(0, theme.corners - 6),
     backgroundColor: theme.surfaceAlt,
+    ...insetOutline(theme),
   },
-  primaryMetric: { backgroundColor: theme.tint },
+  primaryMetric: {
+    backgroundColor: usesOutlinedSurfaces(theme) ? theme.surface : theme.tint,
+  },
   rowMetric: { flex: 1 },
   metricLabel: { color: theme.muted, fontSize: 13, fontWeight: '500' },
-  primaryValue: {
-    color: theme.accent,
+  metricDivider: { height: OUTLINE_WIDTH, backgroundColor: theme.border },
+  metricValue: {
+    color: theme.text,
     fontSize: theme.numberSize + 6,
+    lineHeight: theme.numberSize + 14,
+    includeFontPadding: false,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  secondaryValue: {
-    color: theme.text,
-    fontSize: theme.numberSize + 6,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  comparison: { gap: 6, paddingHorizontal: 4, paddingVertical: 2 },
-  previousMetric: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  previousValue: {
-    color: theme.text,
-    fontSize: 17,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
-  },
+  primaryValue: { color: theme.accent },
   highlights: {
     padding: 2,
     borderRadius: Math.max(0, theme.corners - 6),
     backgroundColor: theme.surfaceAlt,
+    ...insetOutline(theme),
   },
 }));

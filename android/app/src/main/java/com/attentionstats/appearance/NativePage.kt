@@ -113,14 +113,14 @@ internal class NativePage(private val activity: Activity) {
             group = this
         }
     }
-    /** Sentence case, matching the JS UI: strings are authored that way; only the first letter is ensured. */
-    private fun titleCase(value: String) = value.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+    /** Headings are authored in title case and keep their casing. */
+    private fun capitalizeFirst(value: String) = value.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
     fun text(value: String, size: Float = 15f): TextView {
         if (size >= 24) {
             group = null
             return TextView(activity).apply {
             breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE;
-                text = titleCase(value); textSize = 34f; letterSpacing = -.025f
+                text = capitalizeFirst(value); textSize = 34f; letterSpacing = -.025f
                 typeface = Typeface.create("sans-serif", Typeface.BOLD)
                 if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
                 add(this, content, 22); bind { setTextColor(it.text) }
@@ -130,7 +130,7 @@ internal class NativePage(private val activity: Activity) {
             group = null
             val heading = TextView(activity).apply {
             breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE;
-                text = titleCase(value); textSize = 13f; letterSpacing = .015f
+                text = capitalizeFirst(value); textSize = 13f; letterSpacing = .015f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setPadding(dp(4), dp(10), 0, dp(2))
                 if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
             }
@@ -146,7 +146,7 @@ internal class NativePage(private val activity: Activity) {
     fun button(label: String, filled: Boolean = false, action: () -> Unit) {
         val button = TextView(activity).apply {
             breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE;
-            text = titleCase(label); textSize = 16f; gravity = Gravity.CENTER; minHeight = dp(52)
+            text = capitalizeFirst(label); textSize = 16f; gravity = Gravity.CENTER; minHeight = dp(52)
             setPadding(dp(18), dp(12), dp(18), dp(12)); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             isClickable = true; isFocusable = true; setOnClickListener { action() }
             accessibilityDelegate = object : View.AccessibilityDelegate() {
@@ -157,12 +157,15 @@ internal class NativePage(private val activity: Activity) {
         }
         add(button, ensureGroup())
         bind {
-            button.background = feedback(it, shape(if (filled) it.accentFill else it.accentSoft, Color.TRANSPARENT, 28))
-            button.setTextColor(if (filled) it.onAccent else it.accent)
+            val outlined = it.outlinedSurfaces
+            val fill = if (outlined) it.control else if (filled) it.accentFill else it.accentSoft
+            val stroke = if (!outlined) Color.TRANSPARENT else if (filled) it.accent else it.border
+            button.background = feedback(it, shape(fill, stroke, 28))
+            button.setTextColor(if (filled && !outlined) it.onAccent else it.accent)
         }
     }
     fun toggle(view: Switch) {
-        view.text = titleCase(view.text.toString()); view.textSize = 16f; view.minHeight = dp(56); view.setPadding(0, dp(8), 0, dp(8))
+        view.text = capitalizeFirst(view.text.toString()); view.textSize = 16f; view.minHeight = dp(56); view.setPadding(0, dp(8), 0, dp(8))
         add(view, ensureGroup())
         bind {
             view.setTextColor(it.text)
@@ -178,7 +181,7 @@ internal class NativePage(private val activity: Activity) {
         val row = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val heading = TextView(activity).apply {
             breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE;
-            text = titleCase(title); textSize = 16f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            text = capitalizeFirst(title); textSize = 16f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true
         }
         row.addView(heading, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -217,7 +220,10 @@ internal class NativePage(private val activity: Activity) {
         }
         help(card, if (selected) "$title (selected)" else title, detail)
         add(card, content, 10)
-        bind { card.background = feedback(it, shape(if (selected) it.accentSoft else it.surface, if (selected) it.accent else it.border)) }
+        bind {
+            val fill = if (it.outlinedSurfaces) it.control else if (selected) it.accentSoft else it.surface
+            card.background = feedback(it, shape(fill, if (selected) it.accent else it.border))
+        }
     }
     fun custom(view: View, heightDp: Int) {
         group = null
@@ -247,11 +253,20 @@ internal fun styleSwitch(view: Switch, palette: NativePalette) {
     view.thumbTintList = null
     view.switchMinWidth = dp(50)
     view.splitTrack = false
-    view.trackDrawable = StateListDrawable().apply {
-        addState(intArrayOf(android.R.attr.state_checked), capsule(50, 30, palette.accentFill))
-        addState(intArrayOf(), capsule(50, 30, palette.track))
+    val outlined = palette.outlinedSurfaces
+    fun track(checked: Boolean) = capsule(50, 30, if (outlined) palette.control else if (checked) palette.accentFill else palette.track).apply {
+        if (outlined) setStroke(dp(1).coerceAtLeast(1), if (checked) palette.accent else palette.border)
     }
-    view.thumbDrawable = InsetDrawable(capsule(24, 24, Color.WHITE).apply {
-        setStroke(dp(1).coerceAtLeast(1), palette.border)
-    }, dp(3))
+    fun thumb(fill: Int) = capsule(24, 24, fill).apply {
+        if (!outlined) setStroke(dp(1).coerceAtLeast(1), palette.border)
+    }
+    view.trackDrawable = StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_checked), track(true))
+        addState(intArrayOf(), track(false))
+    }
+    val thumbDrawable = if (outlined) StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_checked), thumb(palette.accent))
+        addState(intArrayOf(), thumb(palette.muted))
+    } else thumb(Color.WHITE)
+    view.thumbDrawable = InsetDrawable(thumbDrawable, dp(3))
 }

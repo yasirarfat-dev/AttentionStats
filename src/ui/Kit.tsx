@@ -10,6 +10,11 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import {
+  insetOutline,
+  OUTLINE_WIDTH,
+  usesOutlinedSurfaces,
+} from './customPalette';
 import { Icon, type IconName } from './Icon';
 import { useMotion } from './Motion';
 
@@ -42,6 +47,7 @@ export function Card({
         tone === 'soft' && styles.soft,
         tone === 'hero' && styles.hero,
         tone === 'warn' && styles.warn,
+        tone !== 'plain' && styles.outlinedTone,
       ]}
     >
       {title && (
@@ -361,9 +367,41 @@ function SwitchIndicator({ checked }: { checked: boolean }) {
   return (
     <View style={[styles.switchTrack, checked && styles.switchOn]}>
       <Animated.View
-        style={[styles.switchThumb, { transform: [{ translateX: thumb }] }]}
+        style={[
+          styles.switchThumb,
+          checked && styles.switchThumbOn,
+          { transform: [{ translateX: thumb }] },
+        ]}
       />
     </View>
+  );
+}
+
+export function InlineSwitch({
+  accessibilityLabel,
+  accessibilityHint,
+  value,
+  onValueChange,
+  disabled = false,
+}: {
+  accessibilityLabel: string;
+  accessibilityHint?: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      onPress={() => onValueChange(!value)}
+      style={[styles.inlineSwitch, disabled && styles.disabled]}
+    >
+      <SwitchIndicator checked={value} />
+    </Pressable>
   );
 }
 
@@ -467,6 +505,7 @@ export function CheckRow({
   compact?: boolean;
 }) {
   const { theme } = useUnistyles();
+  const outlined = usesOutlinedSurfaces(theme);
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -490,14 +529,24 @@ export function CheckRow({
           width: 24,
           height: 24,
           borderRadius: 12,
-          borderWidth: 1.5,
+          borderWidth: outlined ? OUTLINE_WIDTH : 1.5,
           borderColor: value ? theme.accent : theme.muted,
-          backgroundColor: value ? theme.accentFill : 'transparent',
+          backgroundColor: outlined
+            ? theme.control
+            : value
+              ? theme.accentFill
+              : 'transparent',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {value && <Icon name="check" size={18} color={theme.onAccent} />}
+        {value && (
+          <Icon
+            name="check"
+            size={18}
+            color={outlined ? theme.accent : theme.onAccent}
+          />
+        )}
       </View>
     </Pressable>
   );
@@ -621,8 +670,9 @@ export function Button({
         isInteraction: false,
       }).start();
   };
+  const outlined = usesOutlinedSurfaces(theme);
   const color =
-    variant === 'filled'
+    variant === 'filled' && !outlined
       ? theme.onAccent
       : variant === 'safe'
         ? theme.safe
@@ -646,6 +696,12 @@ export function Button({
           variant === 'text' && styles.textButton,
           variant === 'danger' && styles.dangerButton,
           variant === 'safe' && { backgroundColor: theme.safeSoft },
+          outlined && {
+            backgroundColor: theme.control,
+            borderColor:
+              variant === 'tonal' || variant === 'text' ? theme.border : color,
+            borderWidth: OUTLINE_WIDTH,
+          },
           pressed && styles.buttonPressed,
           disabled && styles.disabled,
         ]}
@@ -889,13 +945,18 @@ const styles = StyleSheet.create(theme => ({
     borderRadius: theme.corners,
     padding: theme.spacing,
     gap: 14,
-    borderWidth: NativeStyleSheet.hairlineWidth,
+    borderWidth: usesOutlinedSurfaces(theme)
+      ? OUTLINE_WIDTH
+      : NativeStyleSheet.hairlineWidth,
     borderColor: theme.border,
   },
   unpadded: { paddingHorizontal: 6, paddingVertical: 4, gap: 0 },
   soft: { backgroundColor: theme.surfaceAlt, borderColor: theme.surfaceAlt },
   hero: { backgroundColor: theme.hero, borderColor: theme.hero },
   warn: { backgroundColor: theme.warnSoft, borderColor: theme.warnSoft },
+  outlinedTone: usesOutlinedSurfaces(theme)
+    ? { backgroundColor: theme.surface, borderColor: theme.border }
+    : {},
   sectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -934,7 +995,10 @@ const styles = StyleSheet.create(theme => ({
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: theme.accentSoft,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.surface
+      : theme.accentSoft,
+    ...insetOutline(theme),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -953,24 +1017,41 @@ const styles = StyleSheet.create(theme => ({
     maxWidth: '45%',
   },
   toggleWithHelp: { flexDirection: 'row', alignItems: 'center', paddingEnd: 8 },
+  inlineSwitch: {
+    minHeight: 48,
+    minWidth: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   switchTrack: {
     width: 50,
     height: 30,
     borderRadius: 15,
     justifyContent: 'center',
-    paddingHorizontal: 3,
-    backgroundColor: theme.track,
+    paddingHorizontal: usesOutlinedSurfaces(theme) ? 3 - OUTLINE_WIDTH : 3,
+    backgroundColor: usesOutlinedSurfaces(theme) ? theme.control : theme.track,
+    ...insetOutline(theme),
   },
-  switchOn: { backgroundColor: theme.accentFill },
+  switchOn: {
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.control
+      : theme.accentFill,
+    borderColor: usesOutlinedSurfaces(theme) ? theme.accent : undefined,
+  },
   switchThumb: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: usesOutlinedSurfaces(theme) ? theme.muted : '#FFFFFF',
     borderColor: theme.border,
-    borderWidth: NativeStyleSheet.hairlineWidth,
+    borderWidth: usesOutlinedSurfaces(theme)
+      ? 0
+      : NativeStyleSheet.hairlineWidth,
     elevation: 1,
   },
+  switchThumbOn: usesOutlinedSurfaces(theme)
+    ? { backgroundColor: theme.accent }
+    : {},
   divider: {
     height: NativeStyleSheet.hairlineWidth,
     backgroundColor: theme.border,
@@ -1029,6 +1110,7 @@ const styles = StyleSheet.create(theme => ({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.surfaceAlt,
+    ...insetOutline(theme),
     borderRadius: 16,
     padding: 4,
   },
@@ -1060,6 +1142,7 @@ const styles = StyleSheet.create(theme => ({
   segmented: {
     flexDirection: 'row',
     backgroundColor: theme.surfaceAlt,
+    ...insetOutline(theme),
     borderRadius: 14,
     padding: 4,
     gap: 4,
@@ -1072,10 +1155,15 @@ const styles = StyleSheet.create(theme => ({
     justifyContent: 'center',
     paddingHorizontal: 6,
     paddingVertical: 6,
-    borderWidth: NativeStyleSheet.hairlineWidth,
-    borderColor: 'transparent',
+    borderWidth: usesOutlinedSurfaces(theme)
+      ? OUTLINE_WIDTH
+      : NativeStyleSheet.hairlineWidth,
+    borderColor: usesOutlinedSurfaces(theme) ? theme.border : 'transparent',
   },
-  segmentOn: { backgroundColor: theme.raised, borderColor: theme.border },
+  segmentOn: {
+    backgroundColor: usesOutlinedSurfaces(theme) ? theme.control : theme.raised,
+    borderColor: usesOutlinedSurfaces(theme) ? theme.accent : theme.border,
+  },
   segmentText: {
     flexShrink: 1,
     textAlign: 'center',

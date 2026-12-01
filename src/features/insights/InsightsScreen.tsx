@@ -9,6 +9,11 @@ import { dayPageEnd, fixedRange, shiftDate } from './dateRange';
 import { Icon } from '../../ui/Icon';
 import { AppIcon, BarChart } from '../../ui/Charts';
 import {
+  insetOutline,
+  OUTLINE_WIDTH,
+  usesOutlinedSurfaces,
+} from '../../ui/customPalette';
+import {
   calendarDate,
   duration,
   exactCount,
@@ -339,7 +344,7 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
       {diary.error && (
         <Card
           tone="warn"
-          title="History couldn’t refresh"
+          title="History Couldn’t Refresh"
           info={`Troubleshooting code: ${diary.errorCode}. You can include this code when reporting a problem; it contains no history. Nothing is sent automatically.`}
         >
           <Body>{diary.error}</Body>
@@ -365,7 +370,7 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
         <>
           <Card
             tone="hero"
-            title="Video encounters"
+            title="Video Encounters"
             info={`Totals cover the selected range, not only the day below. An encounter is a recognized visible item, not proof of watching. On screen is recorded video-surface time, which can overlap whole-app time. Missing time is unknown; calendar dates are not coverage. Dates use ${diary.snapshot.zone}.`}
           >
             <View style={styles.stats}>
@@ -413,7 +418,7 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
               />
               {showSources && (
                 <Card
-                  title="Range by video app"
+                  title="Range by Video App"
                   info="These counts and recorded surface times cover the full selected range. Source totals can combine supported app editions; they are separate from whole-app usage. Missing time remains unknown."
                   padded={false}
                 >
@@ -450,8 +455,8 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
               value={view}
               onChange={setView}
               options={[
-                { value: 'day', label: 'By day' },
-                { value: 'app', label: 'By app' },
+                { value: 'day', label: 'By Day' },
+                { value: 'app', label: 'By App' },
               ]}
             />
           </View>
@@ -459,7 +464,7 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
             <>
               {history && range === 'all' && (
                 <Card
-                  title="App history dates"
+                  title="App History Dates"
                   info={`App totals and daily rows cover only these ${days.length} dates, not the entire range above. Dates use ${history.zone}. Older and newer replace this window with at most 30 dates; choose end date replaces the window with up to 30 days ending on that date. Pages are never appended into a years-long list.`}
                 >
                   <Title>
@@ -689,7 +694,7 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
                 )}
               </Card>
               <Card
-                title="Day by video app"
+                title="Day by Video App"
                 scope={dayScope}
                 info="Video encounters and recorded surface time for the selected day. Supported app editions may be combined here. These are not whole-app time or confirmed playback."
                 padded={false}
@@ -729,7 +734,7 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
                 )}
               </Card>
               <Card
-                title="Hourly encounters"
+                title="Hourly Encounters"
                 scope={dayScope}
                 info={`Counts include recognized videos, photos and ads, grouped in ${diary.snapshot.zone}. They do not measure attention or completed viewing. Open hourly values for exact bins.`}
               >
@@ -767,7 +772,7 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
                   ))}
               </Card>
               <Card
-                title="Day app time & opens"
+                title="Day App Time & Opens"
                 scope={dayScope}
                 info={`${usageExplanation(diary.snapshot.usageStatus)} Whole-app time overlaps video-surface time; do not add them. Opens are observed entries and returns, not exact cold starts.`}
                 padded={false}
@@ -871,9 +876,12 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
 
 const styles = StyleSheet.create(theme => ({
   dayGroup: {
-    borderWidth: 1,
+    borderWidth: OUTLINE_WIDTH,
     borderColor: theme.accent,
-    backgroundColor: theme.accentSoft,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.surface
+      : theme.accentSoft,
+    ...insetOutline(theme),
     borderRadius: 28,
     padding: 8,
     gap: 12,
@@ -885,7 +893,10 @@ const styles = StyleSheet.create(theme => ({
     minWidth: 125,
     minHeight: 76,
     borderRadius: 16,
-    backgroundColor: theme.surfaceAlt,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.control
+      : theme.surfaceAlt,
+    ...insetOutline(theme),
     padding: 12,
     gap: 8,
   },
@@ -932,12 +943,16 @@ const styles = StyleSheet.create(theme => ({
     justifyContent: 'center',
     paddingHorizontal: 14,
     borderRadius: 24,
-    borderWidth: 1,
+    borderWidth: OUTLINE_WIDTH,
     borderColor: theme.border,
-    backgroundColor: theme.surface,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.control
+      : theme.surface,
   },
   selectedDate: {
-    backgroundColor: theme.accentSoft,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.control
+      : theme.accentSoft,
     borderColor: theme.accent,
   },
   dateText: { color: theme.text, fontSize: 14, fontWeight: '600' },

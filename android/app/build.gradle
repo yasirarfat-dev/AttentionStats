@@ -24,6 +24,7 @@ def generateLocalization = tasks.register("generateLocalizationCatalogs", Exec) 
 tasks.named("preBuild").configure { dependsOn(generateLocalization) }
 tasks.withType(com.facebook.react.tasks.BundleHermesCTask).configureEach {
     dependsOn(generateLocalization)
+    inputs.file("../../src/ui/paletteTokens.json")
     inputs.dir(localizationAssets)
     inputs.file(languageReleaseFile)
     inputs.file("../../tools/generate_localization.cjs")

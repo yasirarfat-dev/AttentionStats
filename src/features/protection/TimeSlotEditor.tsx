@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { TextField } from '../../ui/TextField';
+import { Pressable, Text, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 import {
   Body,
@@ -45,7 +46,7 @@ function ClockInput({
       info="Enter hours 1–12 and minutes 00–59, then choose AM or PM. Overnight slots end on the following date; weekdays refer to their start."
     >
       <View style={styles.row}>
-        <TextInput
+        <TextField
           accessibilityLabel={`${label} hour`}
           value={value.hour}
           editable={!disabled}
@@ -59,7 +60,7 @@ function ClockInput({
         <Text textBreakStrategy="balanced" style={styles.time}>
           :
         </Text>
-        <TextInput
+        <TextField
           accessibilityLabel={`${label} minute`}
           value={value.minute}
           editable={!disabled}
@@ -173,13 +174,13 @@ export function TimeSlotEditor({
   };
   return (
     <Screen
-      title={initial ? 'Edit time slot' : 'A little time away'}
+      title={initial ? 'Edit Time Slot' : 'A Little Time Away'}
       subtitle="Make room for what matters"
       back={{ label: 'Back to schedules', onPress: onBack, disabled: busy }}
     >
       {!initial && (
         <Card
-          title="Start with a preset"
+          title="Start With a Preset"
           info="Presets fill in days and times only. Choose your apps and rule, adjust any time, then save off and enable separately. Nothing starts when you tap a preset."
         >
           {schedulePresets.map(preset => (
@@ -205,8 +206,8 @@ export function TimeSlotEditor({
         value={allowOnly ? 'allow' : 'block'}
         disabled={busy}
         options={[
-          { value: 'block', label: 'Block apps' },
-          { value: 'allow', label: 'Allow only' },
+          { value: 'block', label: 'Block Apps' },
+          { value: 'allow', label: 'Allow Only' },
         ]}
         onChange={value => {
           setAllowOnly(value === 'allow');
@@ -222,8 +223,8 @@ export function TimeSlotEditor({
       />
       {!existingGroup && packages.length > 0 && (
         <>
-          <SectionTitle>Save selection as</SectionTitle>
-          <TextInput
+          <SectionTitle>Save Selection As</SectionTitle>
+          <TextField
             accessibilityLabel="Selection group name"
             value={customName}
             onChangeText={setCustomName}
@@ -239,7 +240,7 @@ export function TimeSlotEditor({
         </>
       )}
       <Card
-        title="What to block"
+        title="What to Block"
         info={
           slot.allowOnly
             ? 'Other installed launchable apps are blocked. The selected apps and essential recovery controls remain available; other rules still apply.'
@@ -255,10 +256,10 @@ export function TimeSlotEditor({
           options={
             !allowOnly && (canSelectShortVideos || scope === 'short_videos')
               ? [
-                  { value: 'app', label: 'Whole app' },
-                  { value: 'short_videos', label: 'Short videos' },
+                  { value: 'app', label: 'Whole App' },
+                  { value: 'short_videos', label: 'Short Videos' },
                 ]
-              : [{ value: 'app', label: 'Whole app' }]
+              : [{ value: 'app', label: 'Whole App' }]
           }
           onChange={setScope}
         />
@@ -278,7 +279,7 @@ export function TimeSlotEditor({
           disabled={busy}
           value={allDay ? 'always' : 'custom'}
           options={[
-            { value: 'custom', label: 'Time slot' },
+            { value: 'custom', label: 'Time Slot' },
             { value: 'always', label: 'Always' },
           ]}
           onChange={value => setAllDay(value === 'always')}
@@ -336,7 +337,7 @@ export function TimeSlotEditor({
       )}
       <Card
         tone="soft"
-        title="Review time slot"
+        title="Review Time Slot"
         info="New slots save Off so you can review them before enabling. A 5 to 15 minute allowance and essential recovery controls remain available. Overnight days refer to the date the slot starts."
       >
         <Title>{valid ? slotLabel(slot) : 'Check your time slot'}</Title>

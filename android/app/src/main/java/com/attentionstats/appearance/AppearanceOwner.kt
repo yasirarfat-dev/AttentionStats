@@ -6,6 +6,9 @@ import android.content.res.Configuration
 import org.json.JSONObject
 import com.attentionstats.R
 
+internal val NativePalette.outlinedSurfaces: Boolean
+    get() = canvas == surface && androidx.core.graphics.ColorUtils.calculateLuminance(canvas) < 0.179
+
 /** Non-sensitive visual preferences, independent of observation consent and history. */
 internal object AppearanceOwner {
     fun snapshot(context: Context): JSONObject {

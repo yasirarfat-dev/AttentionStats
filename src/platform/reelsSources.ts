@@ -23,7 +23,7 @@ export const reelsSources = {
   },
   tiktok: {
     name: 'TikTok',
-    observation: 'TikTok videos',
+    observation: 'TikTok Videos',
     mark: 'TT',
     packageName: 'com.zhiliaoapp.musically',
     color: '#25F4EE',

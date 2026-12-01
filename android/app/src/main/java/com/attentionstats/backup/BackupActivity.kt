@@ -26,10 +26,10 @@ class BackupActivity : Activity() {
         try { SystemBackupState.initialize(this) } catch (_: RuntimeException) { }
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         page = com.attentionstats.appearance.NativePage(this)
-        text("Backup & restore", 24f)
-        page.section("Backup files", "Keep a portable copy of your history and choices using Android's file picker. Your chosen provider may upload it. Files use the app's public package name as their key: anyone with a file can read or modify it. Keep files private and protect your cloud account. Snapshots support up to 20 MiB / 100,000 records. Restore validates and previews replacement; tracking and protection stay off afterward until enabled. System permissions are not imported. Protection Lock PIN/recovery verifiers and biometric keys stay on this installation and are not backed up. Set up Protection Lock again on a new installation.")
+        text("Backup & Restore", 24f)
+        page.section("Backup Files", "Keep a portable copy of your history and choices using Android's file picker. Your chosen provider may upload it. Files use the app's public package name as their key: anyone with a file can read or modify it. Keep files private and protect your cloud account. Snapshots support up to 20 MiB / 100,000 records. Restore validates and previews replacement; tracking and protection stay off afterward until enabled. System permissions are not imported. Protection Lock PIN/recovery verifiers and biometric keys stay on this installation and are not backed up. Set up Protection Lock again on a new installation.")
         status = text(SystemBackupState.status(this))
-        page.section("Automatic Android backup", "Starts enabled unless you saved an off choice. Android uses the backup account configured on this phone, typically roughly nightly when idle and eligible; timing is not guaranteed. Android backup must be enabled in device settings. Android 9+, screen lock and an encrypted transport are required. This is recovery, not live history synchronization. The app does not connect to the Drive API or choose an account.")
+        page.section("Automatic Android Backup", "Starts enabled unless you saved an off choice. Android uses the backup account configured on this phone, typically roughly nightly when idle and eligible; timing is not guaranteed. Android backup must be enabled in device settings. Android 9+, screen lock and an encrypted transport are required. This is recovery, not live history synchronization. The app does not connect to the Drive API or choose an account.")
         @Suppress("DEPRECATION")
         var changingAutomatic = false
         val automatic = Switch(this).apply {
@@ -74,7 +74,7 @@ class BackupActivity : Activity() {
                 }
             }
         }
-        page.section("Manual files", "Create a backup through Android's file picker, or restore a file after its replacement preview. Exports rely on the destination's access controls; the public app key is not secret protection. Disabling automatic backup does not remove existing provider copies.")
+        page.section("Manual Files", "Create a backup through Android's file picker, or restore a file after its replacement preview. Exports rely on the destination's access controls; the public app key is not secret protection. Disabling automatic backup does not remove existing provider copies.")
         button("Create backup") { createBackup() }
         button("Restore backup") { restore() }
         button("Done") { finish() }
@@ -95,7 +95,7 @@ class BackupActivity : Activity() {
     private fun text(value: String, size: Float = 15f): TextView = page.text(value, size)
     private fun button(value: String, action: () -> Unit) = page.button(value, filled = value == "Create backup") { if (!operation) action() }
     private fun createBackup() {
-        AlertDialog.Builder(this).setTitle("Keep this backup private")
+        AlertDialog.Builder(this).setTitle("Keep This Backup Private")
             .setMessage("No password to remember. The app package name is the public backup key, so anyone with the file can open it. Your selected storage provider controls access. Continue only with a destination you trust.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Choose destination") { _, _ ->
@@ -173,7 +173,7 @@ class BackupActivity : Activity() {
             operation = false
             if (isFinishing || isDestroyed) { coordinator.cancelArchive(); return@runOnUiThread }
             status.text = "Archive verified: $rows records. Current history has not changed."
-            AlertDialog.Builder(this).setTitle("Replace current history?")
+            AlertDialog.Builder(this).setTitle("Replace Current History?")
                 .setMessage("This backup has $rows records. Its public package key does not prove who created it. Restore only files you trust. Replacement removes current history. Observation and protection will stay off. Create a backup of current data first if you want to keep it.")
                 .setNegativeButton("Cancel") { _, _ -> coordinator.cancelArchive() }
                 .setNeutralButton("Back up current data first") { _, _ -> coordinator.cancelArchive(); createBackup() }

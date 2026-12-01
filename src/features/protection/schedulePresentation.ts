@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native-unistyles';
+import { usesOutlinedSurfaces } from '../../ui/customPalette';
 import type { TimeSlot } from '../../platform/protectionStatus';
 
 export const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -80,9 +81,16 @@ export const scheduleStyles = StyleSheet.create(theme => ({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: theme.border,
-    backgroundColor: theme.surfaceAlt,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.control
+      : theme.surfaceAlt,
   },
-  dayOn: { backgroundColor: theme.accentSoft, borderColor: theme.accent },
+  dayOn: {
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.control
+      : theme.accentSoft,
+    borderColor: theme.accent,
+  },
   dayText: { color: theme.muted, fontSize: 13, fontWeight: '600' },
   dayTextOn: { color: theme.text },
   empty: { paddingVertical: 16, gap: 8, alignItems: 'center' },

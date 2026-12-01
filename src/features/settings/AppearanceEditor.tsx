@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
+import { TextField } from '../../ui/TextField';
 import {
+  Keyboard,
   Pressable,
   Text,
-  TextInput,
   View,
   useWindowDimensions,
 } from 'react-native';
@@ -10,6 +11,8 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import {
   Body,
   Button,
+  Card,
+  Row,
   SectionTitle,
   Explanation,
   Divider,
@@ -22,6 +25,7 @@ import {
   type Appearance,
 } from '../../ui/theme';
 import { ColorCanvas } from './ColorCanvas';
+import { usesOutlinedSurfaces } from '../../ui/customPalette';
 
 export function AppearanceEditor({
   value,
@@ -29,7 +33,7 @@ export function AppearanceEditor({
   onDragChange,
 }: {
   value: Appearance;
-  onSave: (value: Appearance) => Promise<unknown>;
+  onSave: (changes: Partial<Appearance>) => Promise<unknown>;
   onDragChange: (dragging: boolean) => void;
 }) {
   const { rt } = useUnistyles();
@@ -38,6 +42,7 @@ export function AppearanceEditor({
   const [scope, setScope] = useState<
     'foregroundColor' | 'backgroundColor' | 'customColor'
   >('customColor');
+  const [customExpanded, setCustomExpanded] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [precision, setPrecision] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -66,10 +71,8 @@ export function AppearanceEditor({
     );
   }
   /** Templates are always readable presets, so they apply (and save) at once. */
-  function applyTemplate(next: Appearance) {
-    setDraft(next);
-    setHex(selectedColor(next, scope));
-    void onSave(next);
+  function applyTemplate(changes: Partial<Appearance>) {
+    void onSave(changes);
   }
   const updateChannel = (index: number, next: number) => {
     const base = valid ? hex : '#5676A6';
@@ -86,261 +89,280 @@ export function AppearanceEditor({
         <Explanation compact title="Templates">
           Templates apply as soon as you tap them. Light, Dark and System
           restore that theme's text and background colors; an accent preset
-          replaces only the custom accent. Your layout stays the same.
+          replaces only the custom accent. Applying a template refreshes the
+          custom draft from your saved appearance.
         </Explanation>
-        <SectionTitle compact>Theme mode</SectionTitle>
+        <SectionTitle compact>Theme Mode</SectionTitle>
         <AppearanceChoices
           label="Theme"
-          value={draft.mode}
+          value={value.mode}
           options={[
             { value: 'light', label: 'Light' },
             { value: 'dark', label: 'Dark' },
             { value: 'system', label: 'System' },
           ]}
-          onChange={mode => {
-            const next = {
-              ...draft,
-              mode,
-              foregroundColor: '',
-              backgroundColor: '',
-            };
-            applyTemplate(next);
-          }}
+          onChange={mode =>
+            applyTemplate({ mode, foregroundColor: '', backgroundColor: '' })
+          }
         />
-        <SectionTitle compact>Accent presets</SectionTitle>
+        <SectionTitle compact>Accent Presets</SectionTitle>
         <AppearanceChoices
           grid
           label="Accent presets"
-          value={draft.accent}
+          value={value.accent}
           options={[
             { value: 'blue', label: 'Blue' },
             { value: 'graphite', label: 'Graphite' },
             { value: 'teal', label: 'Teal' },
             { value: 'violet', label: 'Violet' },
           ]}
-          onChange={accent => {
-            const next = {
-              ...draft,
-              accent,
-              customColor: '',
-            };
-            applyTemplate(next);
-          }}
+          onChange={accent => applyTemplate({ accent, customColor: '' })}
         />
       </View>
-      <View style={styles.colorGroup}>
-        <Explanation compact title="Customization">
-          Text changes text and numbers; Background changes page and card
-          backgrounds; Accent changes buttons and highlights. Choose a scope,
-          drag the hue strip and color canvas, or enter hex/RGB. Your selected
-          background is preserved; text and accent tones adjust for readability.
-          Status and deletion colors retain their meaning. Custom colors stay a
-          preview until you tap Save appearance.
-        </Explanation>
-        <AppearanceChoices
-          label="Color scope"
-          value={scope}
-          options={[
-            { value: 'foregroundColor', label: 'Text' },
-            { value: 'backgroundColor', label: 'Background' },
-            { value: 'customColor', label: 'Accent' },
-          ]}
-          onChange={next => {
-            setScope(next);
-            setHex(selectedColor(draft, next));
-          }}
-        />
-        <ColorCanvas
-          onDragChange={onDragChange}
-          key={scope}
-          color={valid ? hex : '#5676A6'}
-          onChange={color => {
-            setHex(color);
-            setDraft({ ...draft, [scope]: color });
-          }}
-        />
-        <Button
-          label="Use preset for this color"
-          variant="text"
+      <Card padded={false}>
+        <Row
+          title="Custom"
+          expanded={customExpanded}
           onPress={() => {
-            const next = { ...draft, [scope]: '' };
-            setDraft(next);
-            setHex(selectedColor(next, scope));
+            if (customExpanded) Keyboard.dismiss();
+            setCustomExpanded(!customExpanded);
           }}
         />
-        <View
-          style={[
-            styles.preview,
-            {
-              backgroundColor: preview.surface,
-              borderWidth: 1,
-              borderColor: preview.border,
-              borderRadius: draft.corners,
-              padding: draft.spacing,
-            },
-          ]}
-          accessible
-          accessibilityLabel="Appearance preview. Video encounters 965. Recorded surface time 6 hours 51 minutes."
-        >
-          <Text
-            textBreakStrategy="balanced"
-            style={{ color: preview.text, fontWeight: '600', fontSize: 14 }}
-          >
-            Video encounters
-          </Text>
-          <Text
-            textBreakStrategy="balanced"
-            style={{
-              color: preview.text,
-              fontWeight: '700',
-              fontSize: draft.numberSize,
-              fontVariant: ['tabular-nums'],
-            }}
-          >
-            965
-          </Text>
-          <Text
-            textBreakStrategy="balanced"
-            style={{ color: preview.muted, fontSize: 14 }}
-          >
-            6h 51m of recorded surface time
-          </Text>
-          <Text
-            textBreakStrategy="balanced"
-            style={{ color: preview.accent, fontSize: 16, fontWeight: '600' }}
-          >
-            Accent color
-          </Text>
-        </View>
-        {
+        {customExpanded && (
           <>
-            <SectionTitle compact>Selected color</SectionTitle>
-            <TextInput
-              accessibilityLabel="Selected hex color"
-              value={hex}
-              autoCorrect={false}
-              autoCapitalize="characters"
-              maxLength={7}
-              style={styles.input}
-              onChangeText={text => {
-                setHex(text);
-                if (/^#[0-9a-f]{6}$/i.test(text))
-                  setDraft({ ...draft, [scope]: text });
-              }}
-            />
-            {!valid && (
-              <Body>Enter a six-digit color, for example #5676A6.</Body>
-            )}
-            <Button
-              label={precision ? 'Hide RGB controls' : 'Fine-tune RGB'}
-              variant="text"
-              onPress={() => setPrecision(!precision)}
-            />
-            {precision &&
-              ['Red', 'Green', 'Blue'].map((label, i) => (
-                <ColorChannel
-                  key={label}
-                  label={label}
-                  value={
-                    valid ? parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) : 0
-                  }
-                  color={['#B55D5D', '#44816A', '#5B78B3'][i]!}
-                  onChange={next => updateChannel(i, next)}
-                />
-              ))}
+            <Divider />
+            <View style={styles.customContents}>
+              <Explanation compact title="Custom Colors">
+                Text changes text and numbers; Background changes page and card
+                backgrounds; Accent changes buttons and highlights. Choose a
+                scope, drag the hue strip and color canvas, or enter hex/RGB.
+                Your selected background is preserved; text and accent tones
+                adjust for readability. Status and deletion colors retain their
+                meaning. Custom colors stay a preview until you tap Save
+                appearance.
+              </Explanation>
+              <AppearanceChoices
+                label="Color scope"
+                value={scope}
+                options={[
+                  { value: 'foregroundColor', label: 'Text' },
+                  { value: 'backgroundColor', label: 'Background' },
+                  { value: 'customColor', label: 'Accent' },
+                ]}
+                onChange={next => {
+                  setScope(next);
+                  setHex(selectedColor(draft, next));
+                }}
+              />
+              <ColorCanvas
+                onDragChange={onDragChange}
+                key={scope}
+                color={valid ? hex : '#5676A6'}
+                onChange={color => {
+                  setHex(color);
+                  setDraft({ ...draft, [scope]: color });
+                }}
+              />
+              <Button
+                label="Use preset for this color"
+                variant="text"
+                onPress={() => {
+                  const next = { ...draft, [scope]: '' };
+                  setDraft(next);
+                  setHex(selectedColor(next, scope));
+                }}
+              />
+              <View
+                style={[
+                  styles.preview,
+                  {
+                    backgroundColor: preview.surface,
+                    borderWidth: 1,
+                    borderColor: preview.border,
+                    borderRadius: draft.corners,
+                    padding: draft.spacing,
+                  },
+                ]}
+                accessible
+                accessibilityLabel="Appearance preview. Video encounters 965. Recorded surface time 6 hours 51 minutes."
+              >
+                <Text
+                  textBreakStrategy="balanced"
+                  style={{
+                    color: preview.text,
+                    fontWeight: '600',
+                    fontSize: 14,
+                  }}
+                >
+                  Video encounters
+                </Text>
+                <Text
+                  textBreakStrategy="balanced"
+                  style={{
+                    color: preview.text,
+                    fontWeight: '700',
+                    fontSize: draft.numberSize,
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  965
+                </Text>
+                <Text
+                  textBreakStrategy="balanced"
+                  style={{ color: preview.muted, fontSize: 14 }}
+                >
+                  6h 51m of recorded surface time
+                </Text>
+                <Text
+                  textBreakStrategy="balanced"
+                  style={{
+                    color: preview.accent,
+                    fontSize: 16,
+                    fontWeight: '600',
+                  }}
+                >
+                  Accent color
+                </Text>
+              </View>
+              {
+                <>
+                  <SectionTitle compact>Selected Color</SectionTitle>
+                  <TextField
+                    accessibilityLabel="Selected hex color"
+                    value={hex}
+                    autoCorrect={false}
+                    autoCapitalize="characters"
+                    maxLength={7}
+                    style={styles.input}
+                    onChangeText={text => {
+                      setHex(text);
+                      if (/^#[0-9a-f]{6}$/i.test(text))
+                        setDraft({ ...draft, [scope]: text });
+                    }}
+                  />
+                  {!valid && (
+                    <Body>Enter a six-digit color, for example #5676A6.</Body>
+                  )}
+                  <Button
+                    label={precision ? 'Hide RGB controls' : 'Fine-tune RGB'}
+                    variant="text"
+                    onPress={() => setPrecision(!precision)}
+                  />
+                  {precision &&
+                    ['Red', 'Green', 'Blue'].map((label, i) => (
+                      <ColorChannel
+                        key={label}
+                        label={label}
+                        value={
+                          valid
+                            ? parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)
+                            : 0
+                        }
+                        color={['#B55D5D', '#44816A', '#5B78B3'][i]!}
+                        onChange={next => updateChannel(i, next)}
+                      />
+                    ))}
+                </>
+              }
+              <Divider />
+              <Button
+                label={
+                  advanced
+                    ? 'Hide layout controls'
+                    : 'Customize layout & numbers'
+                }
+                variant="text"
+                onPress={() => setAdvanced(!advanced)}
+              />
+              {advanced && (
+                <>
+                  <Divider />
+                  <Explanation compact title="Layout & Numbers">
+                    Adjust app-card corners, spacing and statistic size. System
+                    text scaling still applies. Native tools and launcher
+                    widgets retain their own layout controls.
+                  </Explanation>
+                  <SectionTitle compact>Card Corners</SectionTitle>
+                  <Stepper
+                    label="Card corners"
+                    value={draft.corners}
+                    min={0}
+                    max={32}
+                    step={2}
+                    suffix="dp"
+                    onChange={corners => setDraft({ ...draft, corners })}
+                  />
+                  <SectionTitle compact>Card Spacing</SectionTitle>
+                  <Stepper
+                    label="Card spacing"
+                    value={draft.spacing}
+                    min={12}
+                    max={24}
+                    step={2}
+                    suffix="dp"
+                    onChange={spacing => setDraft({ ...draft, spacing })}
+                  />
+                  <SectionTitle compact>Statistic Size</SectionTitle>
+                  <Stepper
+                    label="Statistic size"
+                    value={draft.numberSize}
+                    min={24}
+                    max={40}
+                    step={2}
+                    suffix="sp"
+                    onChange={numberSize => setDraft({ ...draft, numberSize })}
+                  />
+                  <Body muted>
+                    The statistic size scales with your system text size.
+                  </Body>
+                </>
+              )}
+              <ToggleRow
+                title="Gentle Animations"
+                value={draft.motion}
+                onChange={motion => setDraft({ ...draft, motion })}
+              />
+              <Button
+                label={busy ? 'Saving appearance…' : 'Save appearance'}
+                disabled={busy || !valid}
+                onPress={() => {
+                  setBusy(true);
+                  void onSave(draft).finally(() => setBusy(false));
+                }}
+              />
+              <Button
+                label="Discard appearance changes"
+                variant="text"
+                disabled={busy}
+                onPress={() => {
+                  setDraft(value);
+                  setHex(selectedColor(value, scope));
+                }}
+              />
+              <Button
+                label="Reset appearance draft"
+                variant="text"
+                disabled={busy}
+                onPress={() => {
+                  const next: Appearance = {
+                    mode: 'system',
+                    accent: DEFAULT_ACCENT,
+                    motion: true,
+                    customColor: '',
+                    foregroundColor: '',
+                    backgroundColor: '',
+                    corners: 24,
+                    spacing: 20,
+                    numberSize: 30,
+                  };
+                  setDraft(next);
+                  setHex(selectedColor(next, scope));
+                }}
+              />
+            </View>
           </>
-        }
-      </View>
-      <Button
-        label={advanced ? 'Hide layout controls' : 'Customize layout & numbers'}
-        variant="text"
-        onPress={() => setAdvanced(!advanced)}
-      />
-      {advanced && (
-        <>
-          <Divider />
-          <Explanation compact title="Layout & numbers">
-            Adjust app-card corners, spacing and statistic size. System text
-            scaling still applies. Native tools and launcher widgets retain
-            their own layout controls.
-          </Explanation>
-          <SectionTitle compact>Card corners</SectionTitle>
-          <Stepper
-            label="Card corners"
-            value={draft.corners}
-            min={0}
-            max={32}
-            step={2}
-            suffix="dp"
-            onChange={corners => setDraft({ ...draft, corners })}
-          />
-          <SectionTitle compact>Card spacing</SectionTitle>
-          <Stepper
-            label="Card spacing"
-            value={draft.spacing}
-            min={12}
-            max={24}
-            step={2}
-            suffix="dp"
-            onChange={spacing => setDraft({ ...draft, spacing })}
-          />
-          <SectionTitle compact>Statistic size</SectionTitle>
-          <Stepper
-            label="Statistic size"
-            value={draft.numberSize}
-            min={24}
-            max={40}
-            step={2}
-            suffix="sp"
-            onChange={numberSize => setDraft({ ...draft, numberSize })}
-          />
-          <Body muted>
-            The statistic size scales with your system text size.
-          </Body>
-        </>
-      )}
-      <ToggleRow
-        title="Gentle animations"
-        value={draft.motion}
-        onChange={motion => setDraft({ ...draft, motion })}
-      />
-      <Button
-        label={busy ? 'Saving appearance…' : 'Save appearance'}
-        disabled={busy || !valid}
-        onPress={() => {
-          setBusy(true);
-          void onSave(draft).finally(() => setBusy(false));
-        }}
-      />
-      <Button
-        label="Discard appearance changes"
-        variant="text"
-        disabled={busy}
-        onPress={() => {
-          setDraft(value);
-          setHex(selectedColor(value, scope));
-        }}
-      />
-      <Button
-        label="Reset appearance draft"
-        variant="text"
-        disabled={busy}
-        onPress={() => {
-          const next: Appearance = {
-            mode: 'system',
-            accent: DEFAULT_ACCENT,
-            motion: true,
-            customColor: '',
-            foregroundColor: '',
-            backgroundColor: '',
-            corners: 24,
-            spacing: 20,
-            numberSize: 30,
-          };
-          setDraft(next);
-          setHex(selectedColor(next, scope));
-        }}
-      />
+        )}
+      </Card>
     </View>
   );
 }
@@ -481,12 +503,15 @@ const styles = StyleSheet.create(theme => ({
     paddingVertical: 12,
     borderWidth: 1,
     borderColor: theme.border,
+    backgroundColor: usesOutlinedSurfaces(theme) ? theme.control : undefined,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   choiceSelected: {
-    backgroundColor: theme.accentSoft,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.control
+      : theme.accentSoft,
     borderColor: theme.accent,
   },
   choiceLabel: {
@@ -505,6 +530,7 @@ const styles = StyleSheet.create(theme => ({
     borderColor: theme.border,
     backgroundColor: theme.surfaceAlt,
   },
+  customContents: { gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
   preview: { gap: 6, minHeight: 125 },
   input: {
     color: theme.text,

@@ -151,7 +151,7 @@ export function FocusScreen({
         <>
           <Card
             tone="soft"
-            title="Review focus"
+            title="Review Focus"
             info="Existing schedules and limits still apply. Settings, emergency access and system navigation remain available. You can end at any time or allow a short visit (5, 10 or 15 minutes). Blocking depends on Accessibility; closing this screen does not end the session."
           >
             <Title>{review.minutes} minutes for yourself</Title>
@@ -197,8 +197,8 @@ export function FocusScreen({
             label="Focus timing"
             value="now"
             options={[
-              { value: 'now', label: 'Focus now' },
-              { value: 'slots', label: 'By time slots' },
+              { value: 'now', label: 'Focus Now' },
+              { value: 'slots', label: 'By Time Slots' },
             ]}
             onChange={value => {
               if (value === 'slots') onSchedules();
@@ -227,8 +227,8 @@ export function FocusScreen({
             value={allowOnly ? 'allow' : 'block'}
             onChange={value => setAllowOnly(value === 'allow')}
             options={[
-              { value: 'block', label: 'Block apps' },
-              { value: 'allow', label: 'Allow only' },
+              { value: 'block', label: 'Block Apps' },
+              { value: 'allow', label: 'Allow Only' },
             ]}
           />
 

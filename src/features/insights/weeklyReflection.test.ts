@@ -48,6 +48,45 @@ test.each([
   expect(reflectionWeeks(today).previous.end).toBe(shiftDate(start, -1));
 });
 
+test('completed weeks respect the selected first weekday and exclude the current day', () => {
+  expect(reflectionWeeks('2026-11-28', 6).current).toEqual({
+    start: '2026-11-21',
+    end: '2026-11-27',
+  });
+  expect(reflectionWeeks('2026-11-29', 0).current).toEqual({
+    start: '2026-11-22',
+    end: '2026-11-28',
+  });
+  const days = Array.from({ length: 28 }, (_, index) =>
+    day(shiftDate('2026-10-31', index), [
+      app({ videoCount: String(index + 1) }),
+    ]),
+  );
+  const summary = weeklyReflection(days.reverse(), '2026-11-28', 6);
+  expect(summary.current.daily.at(0)).toEqual({
+    date: '2026-11-21',
+    videos: '22',
+  });
+  expect(summary.previous.daily.at(0)).toEqual({
+    date: '2026-11-14',
+    videos: '15',
+  });
+  expect(summary.trend.map(week => week.videos)).toEqual([
+    '175',
+    '126',
+    '77',
+    '28',
+  ]);
+  const gap = weeklyReflection(
+    days.filter(item => item.day !== '2026-11-19'),
+    '2026-11-28',
+    6,
+  );
+  expect(gap.previous.available).toBe(false);
+  expect(gap.difference).toBeNull();
+  expect(gap.trend.map(week => week.videos)).toEqual(['175', '77', '28']);
+});
+
 test('comparison excludes current-week and older facts, preserving exact counts', () => {
   const days = fortnight();
   days[0]!.apps = [app({ videoCount: '9007199254740993' })];

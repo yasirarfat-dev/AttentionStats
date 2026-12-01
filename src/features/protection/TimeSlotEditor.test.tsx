@@ -259,7 +259,7 @@ test('a per-app shortcut saves the requested group instead of the first group', 
   const draft = editor(undefined, other.id);
   const shortcut = draft.render();
   expect(shortcut.control('Blocking scope').options).toEqual([
-    { value: 'app', label: 'Whole app' },
+    { value: 'app', label: 'Whole App' },
   ]);
   expect(shortcut.control('Save time slot (off)').disabled).toBe(false);
   shortcut.control('Save time slot (off)').onPress();

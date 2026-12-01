@@ -17,6 +17,7 @@ import {
 } from '../../platform';
 import NativeDiary from '../../platform/specs/NativeDiary';
 import { AppIcon } from '../../ui/Charts';
+import { insetOutline } from '../../ui/customPalette';
 import { ago } from '../../ui/format';
 import {
   Body,
@@ -42,7 +43,6 @@ import { applyAppearance, useAppearance } from '../../ui/theme';
 import { saveAppearance } from '../../platform/appearance';
 import { LanguageScreen } from './LanguageScreen';
 import { AboutCard } from './AboutCard';
-import { PermissionActivityScreen } from './PermissionActivityScreen';
 import { useLanguage } from '../../localization/LanguageContext';
 import { languageName, languages, messages } from '../../localization/catalog';
 
@@ -59,24 +59,18 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
   const [editingLanguage, setEditingLanguage] = useState(false);
   const [counter, setCounter] = useState(false);
   const [licenses, setLicenses] = useState(false);
-  const [permissionActivity, setPermissionActivity] = useState(false);
   const [colorDragging, setColorDragging] = useState(false);
   const focused = useIsFocused();
   useEffect(() => {
-    if (
-      !focused ||
-      (!counter && !licenses && !editingLanguage && !permissionActivity)
-    )
-      return;
+    if (!focused || (!counter && !licenses && !editingLanguage)) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       setCounter(false);
       setLicenses(false);
       setEditingLanguage(false);
-      setPermissionActivity(false);
       return true;
     });
     return () => back.remove();
-  }, [focused, counter, licenses, editingLanguage, permissionActivity]);
+  }, [focused, counter, licenses, editingLanguage]);
   const reels = useReels();
   const diary = useDiary(1);
   const snapshot = reels.snapshot;
@@ -86,29 +80,33 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
   const [autoScroll, setAutoScroll] = useState(false);
   const [skipAds, setSkipAds] = useState(false);
   const appearance = useAppearance();
-  const appearancePending = useRef(false);
+  const appearancePending = useRef<typeof appearance | null>(null);
   const appearanceQueued = useRef<typeof appearance | null>(null);
   // Template taps apply at once, so quick taps queue: the latest choice always wins.
-  async function chooseAppearance(next: typeof appearance) {
+  async function chooseAppearance(changes: Partial<typeof appearance>) {
+    const next = {
+      ...(appearanceQueued.current ?? appearancePending.current ?? appearance),
+      ...changes,
+    };
     if (appearancePending.current) {
       appearanceQueued.current = next;
       return;
     }
-    appearancePending.current = true;
-    let current: typeof appearance | null = next;
+    appearancePending.current = next;
     try {
-      while (current) {
+      while (appearancePending.current) {
         appearanceQueued.current = null;
-        applyAppearance(await saveAppearance(current));
-        current = appearanceQueued.current;
+        applyAppearance(await saveAppearance(appearancePending.current));
+        appearancePending.current = appearanceQueued.current;
       }
     } catch {
       Alert.alert(
-        'Could not save appearance',
+        'Could Not Save Appearance',
         'Your choice was not saved. Please try again.',
       );
     } finally {
-      appearancePending.current = false;
+      appearancePending.current = null;
+      appearanceQueued.current = null;
     }
   }
   useEffect(() => {
@@ -173,7 +171,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         '\n```',
     );
     Alert.alert(
-      'Report a problem',
+      'Report a Problem',
       'Your report includes your phone model, Android and app versions and which supported apps are installed or turned off, never your history or what you watched.',
       [
         { text: 'Cancel', style: 'cancel' },
@@ -198,7 +196,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
   /** Ideas go wherever people are comfortable: the app's listing, GitHub or email. */
   function suggestIdea() {
     Alert.alert(
-      'Suggest an idea',
+      'Suggest an Idea',
       'What would make Attention Stats more useful for you?\n\nShare your idea on VibeCodedProjects (vibedprojects.com) platform. You can also open a GitHub issue or send an email.',
       [
         { text: 'Project page', onPress: () => Linking.openURL(IDEAS) },
@@ -232,10 +230,6 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
   if (editingLanguage)
     return <LanguageScreen onBack={() => setEditingLanguage(false)} />;
   if (licenses) return <LicensesScreen onBack={() => setLicenses(false)} />;
-  if (permissionActivity)
-    return (
-      <PermissionActivityScreen onBack={() => setPermissionActivity(false)} />
-    );
   if (counter)
     return (
       <ProtectionToolScreen
@@ -302,7 +296,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         <Divider />
         <ToggleRow
           icon="pause"
-          title="Pause all counting"
+          title="Pause All Counting"
           value={paused}
           onChange={value => reels.setPaused(value)}
           disabled={!snapshot}
@@ -310,7 +304,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         <Divider />
         <ToggleRow
           icon="chart"
-          title="Count ads as videos"
+          title="Count Ads as Videos"
           value={!!diary.snapshot?.includeRecognizedAds}
           onChange={value => diary.configure('ads', value)}
           disabled={!diary.snapshot}
@@ -347,7 +341,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         <Divider />
         <Row
           icon="clock"
-          title="Usage access"
+          title="Usage Access"
           trailing={
             <Pill
               label={
@@ -484,7 +478,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
           />
           <Row
             icon="play"
-            title="Built-in Reels auto-scroll"
+            title="Built-in Reels Auto-Scroll"
             onPress={() =>
               Alert.alert(
                 'Facebook & Instagram',
@@ -497,33 +491,26 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         <Divider />
         <Row
           icon="layers"
-          title="Add a home-screen widget"
+          title="Add a Home-Screen Widget"
           onPress={async () => {
             const ok = await NativeDiary?.pinWidget();
             if (!ok)
               Alert.alert(
-                'Add it from your home screen',
+                'Add It From Your Home Screen',
                 'Long-press an empty spot on your home screen, choose Widgets, then find Attention Stats.',
               );
           }}
         />
       </SettingsGroup>
 
-      <SettingsGroup title="Data & privacy" entries={settingsHelp.privacy}>
-        <Row
-          icon="shield"
-          title="Permission activity"
-          detail="Camera, microphone and location access in Android"
-          onPress={() => setPermissionActivity(true)}
-        />
-        <Divider />
+      <SettingsGroup title="Data & Privacy" entries={settingsHelp.privacy}>
         <Row
           icon="lock"
-          title="Backup & restore"
+          title="Backup & Restore"
           onPress={async () => {
             if (!(await NativeDiary?.openBackup()))
               Alert.alert(
-                'Backup unavailable',
+                'Backup Unavailable',
                 'Could not open backup. Please try again.',
               );
           }}
@@ -531,13 +518,13 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         <Divider />
         <Row
           icon="lock"
-          title="Privacy policy"
+          title="Privacy Policy"
           onPress={() => Linking.openURL(PRIVACY)}
         />
         <Divider />
         <Row
           icon="trash"
-          title="Erase history"
+          title="Erase History"
           detail="Permanent. Three confirmations."
           onPress={deleter.start}
         />
@@ -555,10 +542,10 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         />
       </SettingsGroup>
 
-      <SettingsGroup title="Help & feedback" entries={settingsHelp.help}>
-        <Row icon="bug" title="Report a problem" onPress={reportProblem} />
+      <SettingsGroup title="Help & Feedback" entries={settingsHelp.help}>
+        <Row icon="bug" title="Report a Problem" onPress={reportProblem} />
         <Divider />
-        <Row icon="idea" title="Suggest an idea" onPress={suggestIdea} />
+        <Row icon="idea" title="Suggest an Idea" onPress={suggestIdea} />
         <Divider />
         <Row
           icon="heart"
@@ -576,7 +563,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
           onPress={() => Linking.openURL(STORE)}
         />
         <Divider />
-        <Row icon="info" title="Show the welcome tour" onPress={onWelcome} />
+        <Row icon="info" title="Show the Welcome Tour" onPress={onWelcome} />
       </SettingsGroup>
 
       {reels.error ? <Body muted>{reels.error}</Body> : null}
@@ -598,6 +585,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
 const styles = StyleSheet.create(theme => ({
   subgroup: {
     backgroundColor: theme.surfaceAlt,
+    ...insetOutline(theme),
     borderRadius: 16,
     padding: 8,
     marginTop: 8,

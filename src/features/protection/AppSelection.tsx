@@ -1,9 +1,18 @@
 import { useState } from 'react';
-import { Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { TextField } from '../../ui/TextField';
+import { Pressable, Switch, Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { Body, Card, Divider, SectionTitle, CheckRow } from '../../ui/Kit';
+import {
+  Body,
+  Card,
+  Divider,
+  SectionTitle,
+  CheckRow,
+  InlineSwitch,
+} from '../../ui/Kit';
 import { Icon } from '../../ui/Icon';
 import { AppIcon } from '../../ui/Charts';
+import { insetOutline, usesOutlinedSurfaces } from '../../ui/customPalette';
 import { useAppIcons } from '../diary';
 import type { AppGroup, ProtectableApp } from '../../platform/protectionStatus';
 import { scheduleStyles } from './schedulePresentation';
@@ -23,6 +32,7 @@ export function AppSelection({
   disabled?: boolean;
 }) {
   const { theme } = useUnistyles();
+  const GroupSwitch = usesOutlinedSurfaces(theme) ? InlineSwitch : Switch;
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<string[]>([]);
   const matching = (name: string) =>
@@ -55,8 +65,8 @@ export function AppSelection({
   };
   return (
     <>
-      <SectionTitle>All apps</SectionTitle>
-      <TextInput
+      <SectionTitle>All Apps</SectionTitle>
+      <TextField
         accessibilityLabel="Search focus apps"
         placeholder="Search apps or groups"
         placeholderTextColor={theme.muted}
@@ -69,7 +79,7 @@ export function AppSelection({
       />
       <Body muted>{selected.length} selected</Body>
       <Card
-        title="Apps & groups"
+        title="Apps & Groups"
         info="Group and individual choices stay in sync. Expand a group to inspect its members; its switch selects all members. Apps remain alphabetical and may appear in more than one group. Up to 100 apps can be selected."
         padded={false}
       >
@@ -119,7 +129,7 @@ export function AppSelection({
                     </Text>
                   </View>
                 </Pressable>
-                <Switch
+                <GroupSwitch
                   accessibilityLabel={`Select all in ${group.name}`}
                   accessibilityHint={`${selectedCount} of ${group.packages.length} selected`}
                   value={checked}
@@ -202,6 +212,7 @@ const styles = StyleSheet.create(theme => ({
   members: {
     paddingLeft: 28,
     backgroundColor: theme.surfaceAlt,
+    ...insetOutline(theme),
     borderRadius: 12,
     margin: 4,
   },

@@ -2,6 +2,11 @@ import { CommonActions } from '@react-navigation/native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import {
+  insetOutline,
+  OUTLINE_WIDTH,
+  usesOutlinedSurfaces,
+} from '../ui/customPalette';
 
 /** An inset tab bar that reflows when the available width cannot fit four labels. */
 export function ResponsiveTabBar(props: BottomTabBarProps) {
@@ -99,7 +104,7 @@ const styles = StyleSheet.create(theme => ({
     flexWrap: 'wrap',
     backgroundColor: theme.raised,
     borderColor: theme.border,
-    borderWidth: 1,
+    borderWidth: OUTLINE_WIDTH,
     borderRadius: 30,
     padding: 4,
   },
@@ -114,7 +119,12 @@ const styles = StyleSheet.create(theme => ({
     gap: 2,
   },
   tabWide: { width: '50%' },
-  selected: { backgroundColor: theme.accentSoft },
+  selected: {
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.control
+      : theme.accentSoft,
+    ...insetOutline(theme),
+  },
   pressed: { opacity: 0.65 },
   label: { fontSize: 11, fontWeight: '500', textAlign: 'center' },
   labelSelected: { fontWeight: '700' },

@@ -118,7 +118,7 @@ internal class ProtectionBiometric(private val context: Context,
                 finish(matches && redeemed)
             }
         })
-        val info = BiometricPrompt.PromptInfo.Builder().setTitle("Parent approval").setAllowedAuthenticators(allowed)
+        val info = BiometricPrompt.PromptInfo.Builder().setTitle("Parent Approval").setAllowedAuthenticators(allowed)
         if (authority == ParentAuthority.WEAK_BIOMETRIC) info.setSubtitle("Use a parent's face or fingerprint").setNegativeButtonText(negative)
         else info.setSubtitle("Use the phone screen lock")
         try { prompt.authenticate(info.build()) } catch (failure: Exception) { challenges.revoke(challenge); throw failure }

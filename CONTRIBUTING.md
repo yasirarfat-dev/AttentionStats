@@ -82,7 +82,7 @@ Edit a JSON collection in [the Perspective catalogs](src/features/perspective/ca
 - **Respect module boundaries:** pure Kotlin domain logic in `native/`, Android adapters in `android/app`, one folder per feature in `src/features` with a public `index.ts`.
 - **Database changes** add a schema version with a migration and a populated-fixture test; never use destructive fallbacks (ADR-106, ADR-108).
 - **Safety of protection:** never block Android Settings, Home, the dialer or uninstalling; no autonomous accessibility actions.
-- **Design:** calm, honest wording; no streaks, guilt or scores; unknown is not zero (ADR-019).
+- **Design:** calm, honest wording; no streaks, guilt or scores; unknown is not zero (ADR-019). Write English titles, headings and view labels in title case. Use sentence case for descriptions and preserve proper names.
 - Work on `develop`. Merging to `main` and publishing are maintainer decisions (ADR-068).
 
 ## Issues and pull requests

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Keyboard, Text, TextInput, View } from 'react-native';
+import { TextField } from '../../ui/TextField';
+import { Keyboard, Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { Icon } from '../../ui/Icon';
 import { Body, Button } from '../../ui/Kit';
@@ -48,8 +49,8 @@ export function useDeleteHistory({
             style={styles.title}
           >
             {step === 1
-              ? 'Before erasing history'
-              : 'Review permanent deletion'}
+              ? 'Before Erasing History'
+              : 'Review Permanent Deletion'}
           </Text>
           <Body>
             {step === 1
@@ -116,10 +117,10 @@ function TypeToConfirm({
         accessibilityRole="header"
         style={styles.title}
       >
-        Type {WORD} to erase your history
+        Type {WORD} to Erase Your History
       </Text>
       <Body muted>This is the last step. It cannot be undone.</Body>
-      <TextInput
+      <TextField
         value={text}
         onChangeText={value => {
           setText(value);

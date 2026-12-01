@@ -40,7 +40,7 @@ If you allow Usage Access, the app reads Android's app-usage events (app package
 - For each short video counted: time, app, whether it was in a full-screen player or a feed, its kind (video, photo or ad), how long it stayed on screen, whether you had already seen it in this unlock session, the app version, and a random key derived on your device so repeat views can be recognised. No caption, name or other content is stored.
 - Time a recognized surface was on screen, separate optional numeric playback evidence and, if allowed, time and observed opens per app. Paused visibility is not automatically a watched video.
 - Break and block events, and what you chose (for example "took a break").
-- Your settings, consent choices and selected app-group/schedule configuration. Appearance and motion are device-local visual preferences.
+- Your settings, consent choices and selected app-group/schedule configuration. Appearance, motion and Weekly Reflection’s starting weekday are device-local display preferences.
 
 This data is kept in an encrypted database in the app's private storage, protected by a key in the Android Keystore. The live database, device keys and preferences are excluded from Android backup and device transfer. Unless you turn off Android-managed backup, only a bounded logical copy of your history and supported choices is offered to Android. Local history stays until you delete it.
 

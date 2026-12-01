@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, Keyboard, TextInput, View } from 'react-native';
+import { TextField } from '../../ui/TextField';
+import { BackHandler, Keyboard, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { AppIcon } from '../../ui/Charts';
@@ -121,7 +122,7 @@ export function AppHistoryExplorer({
           </View>
         </Card>
         <Card
-          title="Daily app history"
+          title="Daily App History"
           info={`Dates use ${zone}. Select a date to open its full-day overview. Bars compare recorded app time within the current window; missing values have no bar. Only up to 30 dates are loaded, and changing the date window replaces these rows.`}
           padded={false}
         >
@@ -159,7 +160,7 @@ export function AppHistoryExplorer({
   return (
     <>
       <Card
-        title="Explore an app"
+        title="Explore an App"
         info={`Search and sort recorded app time and observed opens for the current ${days.length}-day window. Missing values sort after recorded values. These are page subtotals, not all-time app totals.`}
       >
         {usageStatus && usageStatus !== 'partial' && (
@@ -177,7 +178,7 @@ export function AppHistoryExplorer({
             }
           </Body>
         )}
-        <TextInput
+        <TextField
           accessibilityLabel="Search app history"
           placeholder="Search apps"
           placeholderTextColor={theme.muted}
@@ -211,7 +212,7 @@ export function AppHistoryExplorer({
             setLimit(10);
           }}
           options={[
-            { value: 'time', label: 'App time' },
+            { value: 'time', label: 'App Time' },
             { value: 'opens', label: 'Opens' },
             { value: 'name', label: 'A–Z' },
           ]}
@@ -222,7 +223,7 @@ export function AppHistoryExplorer({
         </Body>
       </Card>
       <Card
-        title="Apps in this window"
+        title="Apps in This Window"
         info="Select an app for daily values. Missing time or opens are shown as unavailable, not zero. More apps adds ten rows at a time; date windows stay bounded separately."
         padded={false}
       >

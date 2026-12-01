@@ -15,6 +15,7 @@ jest.mock('../../ui/Kit', () => ({
   Divider: 'Divider',
   SectionTitle: 'SectionTitle',
   CheckRow: 'CheckRow',
+  InlineSwitch: 'InlineSwitch',
 }));
 type Element = React.ReactElement<Record<string, any>>;
 function elements(value: unknown): Element[] {

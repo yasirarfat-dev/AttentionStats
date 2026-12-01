@@ -405,7 +405,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         val app = ReelApp.byPackage(entry.packageName) ?: return
         val remaining = (entry.deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0)
         val copy = pending.copy
-        val view = InterventionOverlay(this, InterventionOverlay.Mode.ENTRY, copy?.title ?: "Take a breath",
+        val view = InterventionOverlay(this, InterventionOverlay.Mode.ENTRY, copy?.title ?: "Take a Breath",
             copy?.detail?.replace("{app}", app.displayName) ?: "A short pause before opening ${app.displayName}.",
             ((remaining + 999) / 1000).toInt(), copy?.home ?: "Go home", copy?.proceed ?: "Open anyway",
             {
@@ -446,7 +446,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         if (target == scheduleOverlayPackage && scheduleOverlay != null) return
         removeSchedule()
         if (target == null) return
-        val view = InterventionOverlay(this, InterventionOverlay.Mode.BLOCK, "A little time away",
+        val view = InterventionOverlay(this, InterventionOverlay.Mode.BLOCK, "A Little Time Away",
             "This app is covered by your focus session or a blocking period. End focus or change schedules in Attention Stats, or allow a short visit.",
             0, "Open Attention Stats", "Allow more time",
             { scheduledPackage = null; removeSchedule(); open("attentionstats://protect") },
@@ -498,7 +498,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         val minutes = ((reminder?.durationMs ?: 0) / 60_000).toInt()
         val budgetCopy = pending?.budgetCopy.takeIf { wanted == "budget" }
         val view = when (wanted) {
-            "break" -> InterventionOverlay(this, InterventionOverlay.Mode.BREAK, "Time for something real?",
+            "break" -> InterventionOverlay(this, InterventionOverlay.Mode.BREAK, "Time for Something Real?",
                 buildString {
                     append("$session short videos")
                     if (minutes > 0) append(" and $minutes min of video time")
@@ -509,8 +509,8 @@ class ReelsAccessibilityService : AccessibilityService() {
                 { dismissBreak("continued") }, compact = compactBreak,
                 stats = InterventionOverlay.Stats(session, coordinator.liveOverlay?.today ?: 0, minutes))
             else -> InterventionOverlay(this, InterventionOverlay.Mode.BLOCK,
-                if (wanted == "budget") budgetCopy?.title ?: "Daily video budget reached"
-                else if (wanted == "limit") "Daily limit reached" else if (wanted == "schedule") "Short videos are on a pause" else "${current.observationLabel} are off",
+                if (wanted == "budget") budgetCopy?.title ?: "Daily Video Budget Reached"
+                else if (wanted == "limit") "Daily Limit Reached" else if (wanted == "schedule") "Short Videos Are on a Pause" else "${current.observationLabel} Are Off",
                 if (wanted == "schedule") "A time slot you chose is active. Everything else in ${current.displayName} still works."
                 else if (wanted == "budget") budgetCopy?.let {
                     it.detail.replace("{count}", java.text.NumberFormat.getIntegerInstance(it.locale).format(checkNotNull(decision).limit))

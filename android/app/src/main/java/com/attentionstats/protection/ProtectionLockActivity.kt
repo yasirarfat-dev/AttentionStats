@@ -233,7 +233,7 @@ class ProtectionLockActivity : FragmentActivity() {
     private inner class PhraseSet {
         private val cards = mutableListOf<LinearLayout>()
         private val pairs = (1..ParentSecretRules.PHRASE_COUNT).map { n ->
-            val card = ui.card(if (n == 1) "Backup phrase" else "Backup phrase $n", if (n == 1) null else "Optional")
+            val card = ui.card(if (n == 1) "Backup Phrase" else "Backup Phrase $n", if (n == 1) null else "Optional")
             cards.add(card)
             if (n > 1) card.visibility = View.GONE
             ui.secretField(card, "Phrase", ProtectionForm.Kind.PHRASE) to ui.secretField(card, "Type it again", ProtectionForm.Kind.PHRASE)
@@ -274,7 +274,7 @@ class ProtectionLockActivity : FragmentActivity() {
         private val weak: Switch
         private val device: Switch
         init {
-            val card = ui.card("Also accept", "Optional. Only turn these on if your child cannot unlock this phone with their own face or code.")
+            val card = ui.card("Also Accept", "Optional. Only turn these on if your child cannot unlock this phone with their own face or code.")
             weak = ui.toggle(card, "Face unlock", "Any face saved on this phone will work.",
                 "Less secure: some phones accept a photo or a lookalike.", initial.weak, weakHardware, "No face is saved on this phone.")
             device = ui.toggle(card, "Phone's PIN, pattern or password", "The code that unlocks this phone.",
@@ -335,19 +335,19 @@ class ProtectionLockActivity : FragmentActivity() {
     private fun status(current: ProtectionCredentials.State, strongKey: Boolean) {
         val card = ui.card()
         when {
-            !current.enabled -> ui.feature(card, R.drawable.ic_lock_shield, "Protection Lock is off",
+            !current.enabled -> ui.feature(card, R.drawable.ic_lock_shield, "Protection Lock Is Off",
                 "Pick how a parent approves extra time and changes.", "Off")
-            current.keyless && !strongKey -> ui.feature(card, R.drawable.ic_lock_fingerprint, "Fingerprint approval is paused",
+            current.keyless && !strongKey -> ui.feature(card, R.drawable.ic_lock_fingerprint, "Fingerprint Approval Is Paused",
                 "A fingerprint was added to this phone or the sensor changed. Reset it below to approve again.", "Paused")
-            current.keyless -> ui.feature(card, R.drawable.ic_lock_fingerprint, "Protection Lock is on",
+            current.keyless -> ui.feature(card, R.drawable.ic_lock_fingerprint, "Protection Lock Is On",
                 "A parent's fingerprint approves extra time and protection changes, one action at a time.", "On")
-            else -> ui.feature(card, R.drawable.ic_lock_key, "Protection Lock is on",
+            else -> ui.feature(card, R.drawable.ic_lock_key, "Protection Lock Is On",
                 "Your app ${keyName(current)} approves extra time and protection changes, one action at a time.", "On")
         }
     }
 
     private fun noFingerprint(holder: LinearLayout, offerApp: Boolean) {
-        ui.hero(R.drawable.ic_lock_fingerprint, "No fingerprint on this phone",
+        ui.hero(R.drawable.ic_lock_fingerprint, "No Fingerprint on This Phone",
             "Save a fingerprint in the phone's settings first${if (offerApp) ", or use an app PIN instead" else ""}.")
         ui.action(holder, "Open phone settings", true) {
             val enroll = if (Build.VERSION.SDK_INT >= 30) Intent(Settings.ACTION_BIOMETRIC_ENROLL) else Intent(Settings.ACTION_SECURITY_SETTINGS)
@@ -357,9 +357,9 @@ class ProtectionLockActivity : FragmentActivity() {
     }
     private fun fingerprintFacts() {
         val card = ui.card()
-        ui.feature(card, R.drawable.ic_lock_phone, "Uses the phone's saved fingerprints",
+        ui.feature(card, R.drawable.ic_lock_phone, "Uses the Phone's Saved Fingerprints",
             "Any fingerprint saved on this phone approves, so choose this only if your child's is not saved.")
-        ui.feature(card, R.drawable.ic_lock_shield, "New fingerprints pause it",
+        ui.feature(card, R.drawable.ic_lock_shield, "New Fingerprints Pause It",
             "If anyone adds a fingerprint later, approval pauses until a parent resets it.")
     }
 
@@ -367,7 +367,7 @@ class ProtectionLockActivity : FragmentActivity() {
         when {
             !current.enabled && !hardware -> noFingerprint(holder, offerApp = true)
             !current.enabled -> {
-                ui.hero(R.drawable.ic_lock_fingerprint, "Approve with your fingerprint", "One touch on this phone's sensor.\nNothing new to remember.")
+                ui.hero(R.drawable.ic_lock_fingerprint, "Approve With Your Fingerprint", "One touch on this phone's sensor.\nNothing new to remember.")
                 progress(holder)
                 ui.action(holder, "Turn on with fingerprint", true) { fingerprintSetup() }
                 fingerprintFacts()
@@ -375,12 +375,12 @@ class ProtectionLockActivity : FragmentActivity() {
             current.keyless -> {
                 // The status card above already says on or paused; this card holds what goes with it.
                 val card = ui.card()
-                if (strongKey) ui.feature(card, R.drawable.ic_lock_phone, "Keep only parents' fingerprints saved",
+                if (strongKey) ui.feature(card, R.drawable.ic_lock_phone, "Keep Only Parents' Fingerprints Saved",
                     "Any fingerprint saved on this phone approves.")
                 val extras = listOfNotNull("Face".takeIf { current.methods.weak }, "Phone code".takeIf { current.methods.device })
-                if (extras.isNotEmpty()) ui.feature(card, R.drawable.ic_lock_phone, "Also accepted",
+                if (extras.isNotEmpty()) ui.feature(card, R.drawable.ic_lock_phone, "Also Accepted",
                     "Anything saved on this phone works, including a child's.", extras.joinToString(" + "))
-                ui.feature(card, R.drawable.ic_lock_note, "Backup phrase",
+                ui.feature(card, R.drawable.ic_lock_note, "Backup Phrase",
                     if (current.phrases > 0) "Any one resets fingerprint approval if it pauses."
                     else "None saved. Recommended: with one, only you can reset fingerprint approval. Without, the phone's screen lock resets it.",
                     if (current.phrases > 0) "${current.phrases} saved" else "None")
@@ -399,7 +399,7 @@ class ProtectionLockActivity : FragmentActivity() {
             !hardware -> noFingerprint(holder, offerApp = false)
             else -> {
                 val key = keyName(current)
-                ui.hero(R.drawable.ic_lock_fingerprint, "Switch to fingerprint",
+                ui.hero(R.drawable.ic_lock_fingerprint, "Switch to Fingerprint",
                     "Approve with one touch instead of your app $key.\nThe $key is deleted; backup phrases stay.")
                 ui.action(holder, "Switch to fingerprint", true) { switchToFingerprint(current) }
                 fingerprintFacts()
@@ -410,20 +410,20 @@ class ProtectionLockActivity : FragmentActivity() {
     private fun appTab(holder: LinearLayout, current: ProtectionCredentials.State, strongKey: Boolean) {
         when {
             !current.enabled -> {
-                ui.hero(R.drawable.ic_lock_key, "Approve with an app PIN",
+                ui.hero(R.drawable.ic_lock_key, "Approve With an App PIN",
                     "A PIN or pattern that works only in this app.\nIt is not the code that unlocks the phone.")
                 ui.action(holder, "Create app PIN", true) { keyFlow(KeyFlow(Purpose.SETUP, current)) }
                 val card = ui.card()
-                ui.feature(card, R.drawable.ic_lock_shield, "Safe with a child's fingerprint here", "Only someone who knows the PIN or pattern can approve.")
-                ui.feature(card, R.drawable.ic_lock_note, "A backup phrase resets it", "Written on paper, in case the PIN is ever forgotten.")
+                ui.feature(card, R.drawable.ic_lock_shield, "Safe With a Child's Fingerprint Here", "Only someone who knows the PIN or pattern can approve.")
+                ui.feature(card, R.drawable.ic_lock_note, "A Backup Phrase Resets It", "Written on paper, in case the PIN is ever forgotten.")
             }
             !current.keyless -> {
                 val key = keyName(current)
                 // The status card above already names the key and says it is on.
                 val card = ui.card()
-                ui.feature(card, R.drawable.ic_lock_note, "Backup phrases", "Any one resets a forgotten $key.", "${current.phrases} saved")
+                ui.feature(card, R.drawable.ic_lock_note, "Backup Phrases", "Any one resets a forgotten $key.", "${current.phrases} saved")
                 val shortcuts = listOfNotNull("Fingerprint".takeIf { current.methods.strong }, "Face".takeIf { current.methods.weak }, "Phone code".takeIf { current.methods.device })
-                if (shortcuts.isNotEmpty()) ui.feature(card, R.drawable.ic_lock_phone, "Phone unlock also approves",
+                if (shortcuts.isNotEmpty()) ui.feature(card, R.drawable.ic_lock_phone, "Phone Unlock Also Approves",
                     if (current.methods.strong && !strongKey) "Turned on in an earlier version. Fingerprints changed since, so only the app $key works now."
                     else "Turned on in an earlier version. Anything saved on this phone works, including a child's.", shortcuts.joinToString(" + "))
                 val manage = ui.card("Manage")
@@ -443,12 +443,12 @@ class ProtectionLockActivity : FragmentActivity() {
                 ui.option(manage, R.drawable.ic_lock_shield, "Turn off Protection Lock", "Deletes the app $key and backup phrases.", danger = true) { change("disable", current) }
             }
             strongKey -> {
-                ui.hero(R.drawable.ic_lock_key, "Switch to an app PIN",
+                ui.hero(R.drawable.ic_lock_key, "Switch to an App PIN",
                     "Approve with a PIN or pattern instead of fingerprint.\nBest if your child also has a fingerprint on this phone.")
                 ui.action(holder, "Switch to app PIN", true) { keyFlow(KeyFlow(Purpose.SWITCH, current)) }
             }
             else -> {
-                ui.hero(R.drawable.ic_lock_key, "Switch to an app PIN",
+                ui.hero(R.drawable.ic_lock_key, "Switch to an App PIN",
                     if (current.phrases > 0) "Fingerprint approval is paused. Enter a backup phrase, then choose an app PIN or pattern."
                     else "Fingerprint approval is paused. Reset it in Phone fingerprint first, then switch here.")
                 if (current.phrases > 0) ui.action(holder, "Use a backup phrase", true) { keyFlow(KeyFlow(Purpose.RESET, current)) }
@@ -485,9 +485,9 @@ class ProtectionLockActivity : FragmentActivity() {
     }
     /** Android 8–10 only: no screen-lock fallback, so fingerprint setup also asks for a backup phrase. */
     private fun fingerprintPhrase() {
-        val screen = start("Add a backup phrase", "Protection Lock") { overview(Tab.PHONE) }
+        val screen = start("Add a Backup Phrase", "Protection Lock") { overview(Tab.PHONE) }
         ui.stepper(2, 2)
-        ui.card("Your way back in", "If fingerprints on this phone change, a backup phrase turns fingerprint approval back on. " +
+        ui.card("Your Way Back In", "If fingerprints on this phone change, a backup phrase turns fingerprint approval back on. " +
             "Pick something you will remember and write it on paper away from this phone.")
         val phrases = PhraseSet()
         progress()
@@ -514,7 +514,7 @@ class ProtectionLockActivity : FragmentActivity() {
     /** From an app key: prove the key, then a fresh fingerprint key and one touch replace it. */
     private fun switchToFingerprint(state: ProtectionCredentials.State) {
         val key = keyName(state)
-        val screen = start("Switch to fingerprint", "Protection Lock") { overview(Tab.PHONE) }
+        val screen = start("Switch to Fingerprint", "Protection Lock") { overview(Tab.PHONE) }
         screen.text("Enter your app $key, then touch the fingerprint sensor. The $key is deleted and your backup phrases stay.")
         val kinds = listOfNotNull(ParentAuthority.PIN.takeIf { state.pin }, ParentAuthority.PATTERN.takeIf { state.pattern })
         if (kinds.isEmpty()) { overview(); return }
@@ -557,11 +557,11 @@ class ProtectionLockActivity : FragmentActivity() {
     /** Re-arms fingerprint approval after an enrollment change: a backup phrase, or the screen lock when none is saved. */
     private fun fingerprintReset(state: ProtectionCredentials.State) {
         val toOverview = { if (request != null) overview() else overview(Tab.PHONE) }
-        val screen = start("Reset fingerprint approval", home, toOverview)
+        val screen = start("Reset Fingerprint Approval", home, toOverview)
         val withPhrase = state.phrases > 0
         screen.text(if (withPhrase) "Enter any one of your backup phrases. Fingerprint approval then trusts the fingerprints saved on this phone now."
             else "Confirm with the phone's screen lock. Fingerprint approval then trusts the fingerprints saved on this phone now.")
-        val field = if (withPhrase) ui.secretField(ui.card("Backup phrase"), "Any one backup phrase", ProtectionForm.Kind.PHRASE) else null
+        val field = if (withPhrase) ui.secretField(ui.card("Backup Phrase"), "Any one backup phrase", ProtectionForm.Kind.PHRASE) else null
         progress()
         val generation = pageGeneration
         fun rearmed() {
@@ -637,10 +637,10 @@ class ProtectionLockActivity : FragmentActivity() {
         fun dropKey() { first?.fill('\u0000'); first = null }
         fun wipe() { proof?.fill('\u0000'); proof = null; dropKey() }
         val title get() = when (purpose) {
-            Purpose.SETUP -> "Create app ${keyName(kind)}"
-            Purpose.SWITCH -> "Switch to app ${keyName(kind)}"
-            Purpose.CHANGE -> if ((kind == ParentAuthority.PIN) == state.pin && !(state.pin && state.pattern)) "Change app ${keyName(kind)}" else "Use a ${keyName(kind)} instead"
-            Purpose.RESET -> "Reset with a backup phrase"
+            Purpose.SETUP -> "Create App ${keyName(kind)}"
+            Purpose.SWITCH -> "Switch to App ${keyName(kind)}"
+            Purpose.CHANGE -> if ((kind == ParentAuthority.PIN) == state.pin && !(state.pin && state.pattern)) "Change App ${keyName(kind)}" else "Use a ${keyName(kind)} Instead"
+            Purpose.RESET -> "Reset With a Backup Phrase"
         }
     }
     private var flow: KeyFlow? = null
@@ -651,7 +651,7 @@ class ProtectionLockActivity : FragmentActivity() {
     }
     private fun leave(@Suppress("UNUSED_PARAMETER") f: KeyFlow) = endFlow { if (request != null) overview() else overview(Tab.APP) }
     /** Back-link name for pages that return to the overview, or to the approval when one is pending. */
-    private val home get() = if (request != null) "Parent approval" else "Protection Lock"
+    private val home get() = if (request != null) "Parent Approval" else "Protection Lock"
 
     private fun proofStep(f: KeyFlow) {
         f.proof?.fill('\u0000'); f.proof = null
@@ -707,7 +707,7 @@ class ProtectionLockActivity : FragmentActivity() {
             ui.chain(go = true) { go() }
             ui.focus(field)
         } else {
-            val card = ui.card("Draw a pattern", "Connect at least 4 dots. It works only in this app, not on the phone's lock screen.")
+            val card = ui.card("Draw a Pattern", "Connect at least 4 dots. It works only in this app, not on the phone's lock screen.")
             lateinit var clear: () -> Unit
             val status = ui.statusRow(card, "Draw your pattern.", "Clear") { clear() }
             val view = ProtectionPatternView(this, ui.palette)
@@ -745,7 +745,7 @@ class ProtectionLockActivity : FragmentActivity() {
         }
         val next = { if (f.phrases) phraseStep(f) else commit(f, null) }
         if (f.kind == ParentAuthority.PIN) {
-            val card = ui.card("Enter the PIN again", "Type the same PIN to make sure it's right.")
+            val card = ui.card("Enter the PIN Again", "Type the same PIN to make sure it's right.")
             val field = ui.secretField(card, "Confirm PIN", ProtectionForm.Kind.PIN)
             val go = go@{
                 if (busy) return@go
@@ -761,7 +761,7 @@ class ProtectionLockActivity : FragmentActivity() {
             ui.chain(go = true) { go() }
             ui.focus(field)
         } else {
-            val card = ui.card("Draw the pattern again", "Draw the same pattern to make sure it's right.")
+            val card = ui.card("Draw the Pattern Again", "Draw the same pattern to make sure it's right.")
             val status = ui.statusRow(card, "Draw your pattern again.", "Start over") { createStep(f) }
             val view = ProtectionPatternView(this, ui.palette)
             patterns.add(view)
@@ -789,9 +789,9 @@ class ProtectionLockActivity : FragmentActivity() {
     }
 
     private fun phraseStep(f: KeyFlow) {
-        val screen = start("Add a backup phrase", "Back") { confirmStep(f) }
+        val screen = start("Add a Backup Phrase", "Back") { confirmStep(f) }
         ui.stepper(f.step("phrase"), f.total)
-        val intro = ui.card("Your way back in",
+        val intro = ui.card("Your Way Back In",
             "If the app ${keyName(f.kind)} is forgotten, a backup phrase resets it.\n" +
                 "Pick words you'll remember, like a song line, and write them on paper.")
         ui.body(intro, "It shows as you type, so check nobody is watching.\nCapital letters matter; extra spaces do not.", ui.palette.faint)
@@ -863,20 +863,20 @@ class ProtectionLockActivity : FragmentActivity() {
 
     /** The lock just turned on: say plainly what happens next. [kind] is null for phone fingerprint. */
     private fun setupDone(kind: ParentAuthority?, phrases: Int) {
-        val screen = start("Protection Lock is on")
+        val screen = start("Protection Lock Is On")
         val fingerprint = kind == null
         val name = kind?.let(::keyName)
-        ui.hero(R.drawable.ic_lock_shield, "You're all set",
+        ui.hero(R.drawable.ic_lock_shield, "You're All Set",
             if (fingerprint) "From now on, extra time and changes to protection need a parent's fingerprint."
             else "From now on, extra time and changes to protection need your app $name.")
-        val how = ui.card("What happens next")
-        if (fingerprint) ui.feature(how, R.drawable.ic_lock_fingerprint, "Touch to approve", "When approval is needed, this phone asks for a fingerprint.")
-        else ui.feature(how, R.drawable.ic_lock_key, "Enter your app $name", "It only works in this app, not on the phone's lock screen.")
-        if (phrases > 0) ui.feature(how, R.drawable.ic_lock_note, "Keep your backup phrase safe",
+        val how = ui.card("What Happens Next")
+        if (fingerprint) ui.feature(how, R.drawable.ic_lock_fingerprint, "Touch to Approve", "When approval is needed, this phone asks for a fingerprint.")
+        else ui.feature(how, R.drawable.ic_lock_key, "Enter Your App $name", "It only works in this app, not on the phone's lock screen.")
+        if (phrases > 0) ui.feature(how, R.drawable.ic_lock_note, "Keep Your Backup Phrase Safe",
             if (fingerprint) "It resets fingerprint approval if fingerprints change." else "It resets a forgotten app $name.")
-        ui.feature(how, R.drawable.ic_lock_phone, "Change it any time", "In Protect, under Parent approval. Changes need a parent's approval too.")
+        ui.feature(how, R.drawable.ic_lock_phone, "Change It Any Time", "In Protect, under Parent approval. Changes need a parent's approval too.")
         if (fingerprint && phrases == 0) {
-            val tip = ui.card("Recommended: a backup phrase")
+            val tip = ui.card("Recommended: a Backup Phrase")
             ui.body(tip, "If anyone adds a fingerprint, approval pauses. With a backup phrase only you can turn it back on; without one, the phone's screen lock does.")
             ui.option(tip, R.drawable.ic_lock_note, "Add a backup phrase", "Takes a minute. Write it on paper.") { withState { change("phrases", it) } }
         }
@@ -907,13 +907,13 @@ class ProtectionLockActivity : FragmentActivity() {
             if (kinds.isEmpty()) { overview(); return }
             ProofEntry(kinds, "Your app ${keyName(state)}")
         }
-        if (keyless) ui.feature(ui.card("Confirm it's a parent"), R.drawable.ic_lock_fingerprint, "Fingerprint",
+        if (keyless) ui.feature(ui.card("Confirm It's a Parent"), R.drawable.ic_lock_fingerprint, "Fingerprint",
             "You'll be asked to touch the fingerprint sensor when you confirm.")
         var oldPhrase: ProtectionForm.Field? = null
         var phrases: PhraseSet? = null
         if (action == "phrases") {
-            if (state.phrases > 0) oldPhrase = ui.secretField(ui.card("Current backup phrase"), "Any current backup phrase", ProtectionForm.Kind.PHRASE)
-            ui.card(if (firstPhrase) "New backup phrase" else "New backup phrases",
+            if (state.phrases > 0) oldPhrase = ui.secretField(ui.card("Current Backup Phrase"), "Any current backup phrase", ProtectionForm.Kind.PHRASE)
+            ui.card(if (firstPhrase) "New Backup Phrase" else "New Backup Phrases",
                 "Pick something you will remember and write it on paper away from this phone. One is enough; up to three.")
             phrases = PhraseSet()
         }
@@ -979,8 +979,8 @@ class ProtectionLockActivity : FragmentActivity() {
     }
     /** One big action: touch the sensor. The prompt opens by itself; an app key (if any) stays one tap away. */
     private fun fingerprintChallenge(label: String, state: ProtectionCredentials.State, token: String, keyed: Boolean) {
-        val screen = start("Parent approval", "Cancel", ::finish)
-        ui.hero(R.drawable.ic_lock_fingerprint, "Touch the fingerprint sensor", label)
+        val screen = start("Parent Approval", "Cancel", ::finish)
+        ui.hero(R.drawable.ic_lock_fingerprint, "Touch the Fingerprint Sensor", label)
         progress()
         screen.button(if (state.methods.weak) "Use fingerprint or face" else "Use fingerprint", true) { biometricChallenge(label, state, token, keyed) }
         if (keyed) screen.button("Use app ${keyName(state)} instead") { keyChallenge(label, state, token, fingerprint = true) }
@@ -996,7 +996,7 @@ class ProtectionLockActivity : FragmentActivity() {
     private fun keyChallenge(label: String, state: ProtectionCredentials.State, token: String, fingerprint: Boolean) {
         val kinds = listOfNotNull(ParentAuthority.PIN.takeIf { state.pin }, ParentAuthority.PATTERN.takeIf { state.pattern })
         if (kinds.isEmpty()) { finish(); return }
-        val screen = start("Parent approval", "Cancel", ::finish)
+        val screen = start("Parent Approval", "Cancel", ::finish)
         screen.text(label)
         lateinit var proof: ProofEntry
         fun authorize() {
@@ -1023,8 +1023,8 @@ class ProtectionLockActivity : FragmentActivity() {
     }
     /** Fingerprint-only, but an enrollment change invalidated the key: reset first (or an allowed phone code approves). */
     private fun pausedChallenge(label: String, state: ProtectionCredentials.State, token: String) {
-        val screen = start("Parent approval", "Cancel", ::finish)
-        ui.hero(R.drawable.ic_lock_fingerprint, "Fingerprint approval is paused",
+        val screen = start("Parent Approval", "Cancel", ::finish)
+        ui.hero(R.drawable.ic_lock_fingerprint, "Fingerprint Approval Is Paused",
             "Fingerprints on this phone changed, so the lock no longer trusts them. A parent can reset it, then approve.")
         screen.text(label)
         progress()

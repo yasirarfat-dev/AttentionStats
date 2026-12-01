@@ -26,6 +26,7 @@ import android.widget.TextView
 import com.attentionstats.R
 import com.attentionstats.appearance.AppearanceOwner
 import com.attentionstats.appearance.NativePage
+import com.attentionstats.appearance.outlinedSurfaces
 import com.attentionstats.appearance.styleSwitch
 import org.attentionstats.protection.ParentSecretRules
 
@@ -231,7 +232,8 @@ internal class ProtectionForm(private val activity: Activity, private val page: 
     fun advice(parent: LinearLayout): TextView = TextView(activity).apply {
             breakStrategy = android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED; hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE;
         textSize = 14f; setTextColor(palette.text); setLineSpacing(dp(2).toFloat(), 1.05f)
-        background = shape(palette.surfaceAlt, palette.surfaceAlt, radius = 14); setPadding(dp(14), dp(12), dp(14), dp(12))
+        val stroke = if (palette.outlinedSurfaces) palette.border else palette.surfaceAlt
+        background = shape(palette.surfaceAlt, stroke, radius = 14); setPadding(dp(14), dp(12), dp(14), dp(12))
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         parent.addView(this, params(top = 2, bottom = 10))
     }
@@ -319,9 +321,12 @@ internal class ProtectionForm(private val activity: Activity, private val page: 
         text = label; textSize = 16f; gravity = Gravity.CENTER; minHeight = dp(52)
         setPadding(dp(18), dp(12), dp(18), dp(12)); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         isClickable = true; isFocusable = true; setOnClickListener { action() }; role(this, "android.widget.Button")
+        val outlined = palette.outlinedSurfaces
+        val fill = if (outlined) palette.control else if (filled) palette.accentFill else palette.accentSoft
+        val stroke = if (outlined && filled) palette.accent else palette.border
         background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(palette.tint),
-            shape(if (filled) palette.accentFill else palette.accentSoft, palette.border, radius = 26), null)
-        setTextColor(if (filled) palette.onAccent else palette.accent)
+            shape(fill, stroke, radius = 26), null)
+        setTextColor(if (filled && !outlined) palette.onAccent else palette.accent)
         parent.addView(this, params(bottom = 12))
     }
 
@@ -338,12 +343,15 @@ internal class ProtectionForm(private val activity: Activity, private val page: 
     /** The segmented track shared by [tabs] and [segmented], matching the React Native Segmented control. */
     private fun track() = LinearLayout(activity).apply {
         orientation = LinearLayout.HORIZONTAL; setPadding(dp(4), dp(4), dp(4), dp(4))
-        background = shape(palette.surfaceAlt, palette.surfaceAlt, 0, radius = 14)
+        val outlined = palette.outlinedSurfaces
+        background = shape(palette.surfaceAlt, if (outlined) palette.border else palette.surfaceAlt, if (outlined) 1 else 0, radius = 14)
     }
     private fun segmentParams(i: Int) = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (i > 0) marginStart = dp(4) }
     private fun paintSegment(item: View, on: Boolean) {
         item.isSelected = on
-        item.background = shape(if (on) palette.raised else palette.surfaceAlt, if (on) palette.border else palette.surfaceAlt, 1, radius = 10)
+        val fill = if (palette.outlinedSurfaces && on) palette.control else if (on) palette.raised else palette.surfaceAlt
+        val stroke = if (palette.outlinedSurfaces && on) palette.accent else if (on) palette.border else palette.surfaceAlt
+        item.background = shape(fill, stroke, radius = 10)
         if (Build.VERSION.SDK_INT >= 30) item.stateDescription = if (on) "Selected" else "Not selected"
     }
 

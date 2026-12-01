@@ -66,7 +66,7 @@ The Sunday reflection reminder owns one inexact Android alarm and a local notifi
 
 New-slot timing presets (ADR-125) are static suggestions in `src/features/protection/schedulePresets.ts`, applied only to React Native editor state. They use the existing schedule save contract, approval checks and native evaluation; no new storage or schema is involved.
 
-Weekly reflection (ADR-126) derives completed civil weeks from the native history date and zone and uses the existing bounded, memory-only 30-day history page. It shares the source deduplication used by Insights. `CounterTileService` binds only through Android’s Quick Settings permission and calls the existing revision-checked `setOverlay`; no new persistence or collection path is introduced.
+Weekly reflection (ADR-126, ADR-148) derives completed civil weeks from the native history date and zone and uses the existing bounded, memory-only 30-day history page. The weekly and daily charts share the source deduplication used by Insights. The chosen first weekday is an MMKV display preference outside the history archive. `CounterTileService` binds only through Android’s Quick Settings permission and calls the existing revision-checked `setOverlay`.
 
 Shared daily budgets (ADR-127) add `budgetEnabled` and `budgetCount` to `DiaryConfiguration` in schema 10 through an automatic 9→10 migration. The existing parent-guarded diary mutation writes a reviewed draft with its original revision. A pure `DailyVideoTotal` checks the cached aggregate's civil day and zone before applying `DailyVideoBudget`. Native snapshot contract 4 returns one current-day budget aggregate, independently of the historical page being read. `FocusTileService` opens an explicit activity link to the existing focus flow; it performs no settings mutation.
 
@@ -75,8 +75,6 @@ Opening pauses (ADR-128) are optional entries in the encrypted protection docume
 ## Native contract
 
 The device-local language key is read and written through `NativeDiary`. Each language has one JSON catalog in `src/localization/assets/locales`. English defines the keys. The build validates message and placeholder parity and generates a typed React registry from the catalog filenames. Navigation route IDs stay independent of the labels. Android bundles the same catalog files for native covers and the weekly reminder. The shared `src/localization/release.json` flag gates the picker and the native language preference. When off, both surfaces use English and an existing choice stays dormant (ADR-144). The private preference is outside the logical history snapshot. See [Add a translation](../CONTRIBUTING.md#add-a-translation).
-
-The Permission activity guide uses Android settings intents through React Native Linking. Android owns both permission history and live privacy indicators (ADR-146).
 
 All bridge calls are asynchronous and return JSON strings validated by parsers in `src/platform/`. Mutations carry an `expectedRevision`; a stale revision is rejected so two screens cannot overwrite each other. Consent changes carry the current notice revision (6). Key calls:
 

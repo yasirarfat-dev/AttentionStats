@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TextInput } from 'react-native';
+import { TextField } from '../../ui/TextField';
 import { useUnistyles } from 'react-native-unistyles';
 import { Body, Button, Card, Row, SectionTitle, CheckRow } from '../../ui/Kit';
 import { Screen } from '../../ui/Screen';
@@ -47,12 +47,12 @@ export function GroupEditor({
     selected.size <= 100;
   return (
     <Screen
-      title={initial ? 'Edit app group' : 'Create app group'}
+      title={initial ? 'Edit App Group' : 'Create App Group'}
       subtitle="Apps you choose"
       back={{ label: 'Back to schedules', onPress: onBack, disabled: busy }}
     >
-      <SectionTitle>Group name</SectionTitle>
-      <TextInput
+      <SectionTitle>Group Name</SectionTitle>
+      <TextField
         accessibilityLabel="Group name"
         placeholder="For example, Distracting apps"
         placeholderTextColor={theme.faint}
@@ -63,8 +63,8 @@ export function GroupEditor({
         style={styles.input}
         selectionColor={theme.accent}
       />
-      <SectionTitle>Choose apps</SectionTitle>
-      <TextInput
+      <SectionTitle>Choose Apps</SectionTitle>
+      <TextField
         accessibilityLabel="Search apps"
         placeholder="Search installed apps"
         placeholderTextColor={theme.faint}
@@ -80,7 +80,7 @@ export function GroupEditor({
         {selected.size} selected, {choices.length} shown
       </Body>
       <Card
-        title="Installed apps"
+        title="Installed Apps"
         info={
           shortVideosOnly
             ? 'This group has short-video slots, so only supported apps can be added. Remove those slots first to include other apps. Up to 100 selected apps; Save applies the draft.'
@@ -117,7 +117,7 @@ export function GroupEditor({
         {visible.length === 0 && (
           <Row
             icon="info"
-            title="No matching apps"
+            title="No Matching Apps"
             detail="Try a different name."
           />
         )}

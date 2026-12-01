@@ -113,7 +113,7 @@ internal object ScheduleUiVerification {
         try {
             if (presets) {
                 open("protect/schedules")
-                act("By app groups")
+                act("By App Groups")
                 act("+ Create app group")
                 act("Group name", name)
                 act("Search apps", "YouTube")
@@ -131,7 +131,7 @@ internal object ScheduleUiVerification {
                 expect(slot.startMinute == 960 && slot.endMinute == 1080 && !slot.allDay)
                 expect(slot.days == 47 && !slot.enabled && !slot.allowOnly && slot.scope == org.attentionstats.protection.BlockScope.APP)
                 expect(saved.windows.filter { it.id != slot.id } == initial.windows)
-                act("By time slots")
+                act("By Time Slots")
                 act("$name, off")
                 act("Back to schedules")
                 expect(plan(state()).windows.single { it.id == slot.id } == slot)
@@ -157,7 +157,7 @@ internal object ScheduleUiVerification {
             instrumentation.sendStatus(1, Bundle().apply { putString("stream", "App-group selection and save verified") })
             act("+ Add time slot")
             act(name)
-            act("Short videos")
+            act("Short Videos")
             capture("slot-editor")
             act("Save time slot (off)")
             var windows = plan(state()).windows.filter { it.groupId == group.id }
@@ -165,7 +165,7 @@ internal object ScheduleUiVerification {
                 windows.single().scope == org.attentionstats.protection.BlockScope.SHORT_VIDEOS && !windows.single().enabled)
             act("+ Add time slot")
             act(name)
-            act("Whole app")
+            act("Whole App")
             act("Always")
             act("Save time slot (off)")
             windows = plan(state()).windows.filter { it.groupId == group.id }

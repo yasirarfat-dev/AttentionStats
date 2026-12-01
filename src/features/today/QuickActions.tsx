@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { insetOutline, usesOutlinedSurfaces } from '../../ui/customPalette';
 import { useLanguage } from '../../localization/LanguageContext';
 import { messages } from '../../localization/catalog';
 import { Icon } from '../../ui/Icon';
@@ -137,7 +138,10 @@ const styles = StyleSheet.create(theme => ({
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: theme.accentSoft,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.control
+      : theme.accentSoft,
+    ...insetOutline(theme),
   },
   pressed: { opacity: 0.7 },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
