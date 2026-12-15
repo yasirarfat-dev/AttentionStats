@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import NativeDiary from '../../platform/specs/NativeDiary';
 import { FocusChooser } from './FocusChooser';
@@ -108,29 +108,33 @@ export function ProtectScreen({
         padded={false}
       >
         {snapshot?.groups.map(group => (
-          <Row
-            key={group.id}
-            icon="layers"
-            title={group.name}
-            detail={`${group.packages.length} ${group.packages.length === 1 ? 'app' : 'apps'}`}
-            onPress={() => onSchedules('groups')}
-          />
+          <Fragment key={group.id}>
+            <Row
+              icon="layers"
+              title={group.name}
+              detail={`${group.packages.length} ${group.packages.length === 1 ? 'app' : 'apps'}`}
+              onPress={() => onSchedules('groups')}
+            />
+            <Divider />
+          </Fragment>
         ))}
         {snapshot?.windows.map(slot => (
-          <Row
-            key={slot.id}
-            icon="clock"
-            title={
-              snapshot.groups.find(group => group.id === slot.groupId)?.name ??
-              'Time slot'
-            }
-            detail={`${slotLabel(slot)}, ${daysLabel(slot.days)}`}
-            value={slot.enabled ? 'On' : 'Off'}
-            onPress={() => onSchedules('slots')}
-          />
+          <Fragment key={slot.id}>
+            <Row
+              icon="clock"
+              title={
+                snapshot.groups.find(group => group.id === slot.groupId)
+                  ?.name ?? 'Time slot'
+              }
+              detail={`${slotLabel(slot)}, ${daysLabel(slot.days)}`}
+              value={slot.enabled ? 'On' : 'Off'}
+              onPress={() => onSchedules('slots')}
+            />
+            <Divider />
+          </Fragment>
         ))}
         <Row
-          icon="layers"
+          icon="grid"
           title="Edit Groups & Time Slots"
           detail="App lists and recurring schedules"
           onPress={() => onSchedules('groups')}
@@ -151,7 +155,7 @@ export function ProtectScreen({
         <Row
           icon="sun"
           title={copy.dailyBudget}
-          detail={copy.budgetAcrossSources}
+          detail="One limit across all video apps"
           onPress={() => onTool('Budget')}
         />
         <Divider />
@@ -185,7 +189,7 @@ export function ProtectScreen({
         />
         <Divider />
         <Row
-          icon="lock"
+          icon="chart"
           title={copy.parentSummary}
           detail={copy.parentSummaryLink}
           onPress={onParentSummary}

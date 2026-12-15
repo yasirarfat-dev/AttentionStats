@@ -8,38 +8,58 @@ import {
   type ProtectableApp,
 } from '../../platform/protectionStatus';
 
+// Native calls share one serial queue that can be busy with a diary snapshot, so a
+// newly opened protection screen starts from the latest result any screen received.
+// Saves stay revision-checked natively, so an older starting value cannot overwrite.
+let latestSnapshot: ProtectionSnapshot | null = null;
+let latestApps: ProtectableApp[] = [];
+
 export function useSchedules(loadCatalog = true) {
-  const [snapshot, setSnapshot] = useState<ProtectionSnapshot | null>(null);
-  const [apps, setApps] = useState<ProtectableApp[]>([]);
+  const [snapshot, setShown] = useState<ProtectionSnapshot | null>(
+    () => latestSnapshot,
+  );
+  const [apps, setAppsShown] = useState<ProtectableApp[]>(() => latestApps);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  // The first load starts on mount, so controls begin disabled instead of flashing.
+  const [busy, setBusy] = useState(() => !!NativeDiary);
+  const setSnapshot = useCallback((value: ProtectionSnapshot) => {
+    latestSnapshot = value;
+    setShown(value);
+  }, []);
+  const setApps = useCallback((value: ProtectableApp[]) => {
+    latestApps = value;
+    setAppsShown(value);
+  }, []);
   const alive = useRef(true);
   const pending = useRef(false);
   const generation = useRef(0);
-  const refresh = useCallback(async (catalog = true) => {
-    if (!NativeDiary || pending.current) return;
-    const request = ++generation.current;
-    setBusy(true);
-    try {
-      const [raw, installed] = await Promise.all([
-        NativeDiary.getAppSchedules(),
-        catalog ? NativeDiary.getProtectableApps() : Promise.resolve(null),
-      ]);
-      const value = parseProtection(raw);
-      const choices =
-        installed === null ? null : parseProtectableApps(installed);
-      if (alive.current && request === generation.current) {
-        setSnapshot(value);
-        if (choices) setApps(choices);
-        setError(null);
+  const refresh = useCallback(
+    async (catalog = true) => {
+      if (!NativeDiary || pending.current) return;
+      const request = ++generation.current;
+      setBusy(true);
+      try {
+        const [raw, installed] = await Promise.all([
+          NativeDiary.getAppSchedules(),
+          catalog ? NativeDiary.getProtectableApps() : Promise.resolve(null),
+        ]);
+        const value = parseProtection(raw);
+        const choices =
+          installed === null ? null : parseProtectableApps(installed);
+        if (alive.current && request === generation.current) {
+          setSnapshot(value);
+          if (choices) setApps(choices);
+          setError(null);
+        }
+      } catch {
+        if (alive.current && request === generation.current)
+          setError('Could not load schedules. Saved rules are unchanged.');
+      } finally {
+        if (alive.current && request === generation.current) setBusy(false);
       }
-    } catch {
-      if (alive.current && request === generation.current)
-        setError('Could not load schedules. Saved rules are unchanged.');
-    } finally {
-      if (alive.current && request === generation.current) setBusy(false);
-    }
-  }, []);
+    },
+    [setApps, setSnapshot],
+  );
   useEffect(() => {
     alive.current = true;
     void refresh(loadCatalog);

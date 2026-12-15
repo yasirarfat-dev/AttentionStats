@@ -15,8 +15,8 @@ type ActivityFamily = {
 export const activityCatalogs = [
   { icon: 'heart', families: connection },
   { icon: 'spark', families: curiosity },
-  { icon: 'layers', families: home },
+  { icon: 'home', families: home },
   { icon: 'idea', families: learning },
-  { icon: 'play', families: making },
+  { icon: 'layers', families: making },
   { icon: 'sun', families: movement },
 ] satisfies { icon: IconName; families: ActivityFamily[] }[];

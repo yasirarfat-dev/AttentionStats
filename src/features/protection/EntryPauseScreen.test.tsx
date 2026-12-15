@@ -22,9 +22,16 @@ jest.mock('../../ui/Kit', () => ({
   Button: 'Button',
   Card: 'Card',
   CheckRow: 'CheckRow',
+  Divider: 'Divider',
   Stepper: 'Stepper',
 }));
 jest.mock('../../ui/Screen', () => ({ Screen: 'Screen' }));
+jest.mock('../../ui/Charts', () => ({ AppIcon: 'AppIcon' }));
+jest.mock('../diary', () => ({ useAppIcons: () => ({}) }));
+jest.mock('react-native-unistyles', () => ({
+  StyleSheet: { create: (styles: unknown) => styles },
+  useUnistyles: () => ({ theme: { faint: '#888' } }),
+}));
 
 function props(tree: any): Record<string, any>[] {
   if (Array.isArray(tree)) return tree.flatMap(props);

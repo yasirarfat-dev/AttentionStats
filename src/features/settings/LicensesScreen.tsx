@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Linking, Modal, Text } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
-import { Card, Divider, Row, SectionTitle } from '../../ui/Kit';
+import { Card, Divider, Row } from '../../ui/Kit';
 import { Screen } from '../../ui/Screen';
 import { useMotion } from '../../ui/Motion';
 import components from './licenses.json';
@@ -33,8 +33,7 @@ export function LicensesScreen({ onBack }: { onBack: () => void }) {
           />
         </Card>
         {groups.map(license => (
-          <Card key={license} padded={false}>
-            <SectionTitle>{license}</SectionTitle>
+          <Card key={license} title={license} padded={false}>
             <Row
               title="Read License"
               icon="code"

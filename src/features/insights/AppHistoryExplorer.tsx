@@ -27,8 +27,10 @@ import type { HistoryDay } from './historySummary';
 
 const time = (value: string | null) =>
   duration(value === null ? null : Number(value));
-const opens = (value: string | null) =>
-  value === null ? 'Opens unavailable' : `${exactCount(value)} observed opens`;
+export const opens = (value: string | null) =>
+  value === null
+    ? 'Opens unavailable'
+    : `${exactCount(value)} observed ${Number(value) === 1 ? 'open' : 'opens'}`;
 const dateLabel = (day: string) =>
   new Date(day + 'T12:00:00Z').toLocaleDateString('en', {
     timeZone: 'UTC',

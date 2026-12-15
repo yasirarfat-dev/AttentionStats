@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useLanguage } from '../../localization/LanguageContext';
 import { interpolate, messages } from '../../localization/catalog';
 import { localeFormats } from '../../localization/localeFormats';
@@ -7,8 +9,10 @@ import {
   parseProtection,
   type ProtectionSnapshot,
 } from '../../platform/protectionStatus';
-import { Body, Button, Card, CheckRow, Stepper } from '../../ui/Kit';
+import { AppIcon } from '../../ui/Charts';
+import { Body, Button, Card, CheckRow, Divider, Stepper } from '../../ui/Kit';
 import { Screen } from '../../ui/Screen';
+import { useAppIcons } from '../diary';
 import { useSchedules } from './useSchedules';
 
 type Pause = NonNullable<ProtectionSnapshot['entryPauses']>[number];
@@ -37,6 +41,8 @@ export function EntryPauseScreen({ onBack }: { onBack: () => void }) {
       ...choices.map(choice => choice.packageName),
     ]),
   ];
+  const icons = useAppIcons(packages);
+  const { theme } = useUnistyles();
   const name = (pkg: string) =>
     catalog.find(app => app.packageName === pkg)?.name ?? pkg;
   const pauseSummary = (app: string, seconds: number) =>
@@ -91,11 +97,12 @@ export function EntryPauseScreen({ onBack }: { onBack: () => void }) {
     >
       {error && <Body>{copy.entryPauseLoadError}</Body>}
       {saveError && <Body>{copy.entryPauseSaveError}</Body>}
-      {!current ? (
+      {!current && busy ? (
+        <Body muted>{copy.loadingEntryPauseApps}</Body>
+      ) : !current ? (
         <Button
           label={copy.refreshEntryPauses}
           onPress={() => void refresh()}
-          disabled={busy}
         />
       ) : review ? (
         <>
@@ -135,34 +142,49 @@ export function EntryPauseScreen({ onBack }: { onBack: () => void }) {
                 {busy ? copy.loadingEntryPauseApps : copy.noEntryPauseApps}
               </Body>
             )}
-            {packages.map(pkg => {
+            {packages.map((pkg, index) => {
               const choice = choices.find(item => item.packageName === pkg);
               const app = name(pkg);
               return (
-                <Card key={pkg}>
+                <Fragment key={pkg}>
+                  {index > 0 && <Divider />}
                   <CheckRow
+                    leading={
+                      <AppIcon
+                        uri={icons[pkg]}
+                        mark={app.slice(0, 1).toUpperCase()}
+                        color={theme.faint}
+                        size={36}
+                      />
+                    }
                     title={app}
                     value={!!choice}
                     disabled={busy}
                     onChange={on => edit(pkg, on ? 5 : null)}
                   />
                   {choice && (
-                    <Stepper
-                      label={interpolate(copy.pauseForApp, { app })}
-                      value={choice.seconds}
-                      displayValue={format.count(String(choice.seconds))}
-                      min={1}
-                      max={30}
-                      suffix={copy.pauseSecondsUnit}
-                      accessibilityLabels={{
-                        value: pauseSummary(app, choice.seconds),
-                        decrease: interpolate(copy.decreaseEntryPause, { app }),
-                        increase: interpolate(copy.increaseEntryPause, { app }),
-                      }}
-                      onChange={seconds => edit(pkg, seconds)}
-                    />
+                    <View style={styles.stepper}>
+                      <Stepper
+                        label={interpolate(copy.pauseForApp, { app })}
+                        value={choice.seconds}
+                        displayValue={format.count(String(choice.seconds))}
+                        min={1}
+                        max={30}
+                        suffix={copy.pauseSecondsUnit}
+                        accessibilityLabels={{
+                          value: pauseSummary(app, choice.seconds),
+                          decrease: interpolate(copy.decreaseEntryPause, {
+                            app,
+                          }),
+                          increase: interpolate(copy.increaseEntryPause, {
+                            app,
+                          }),
+                        }}
+                        onChange={seconds => edit(pkg, seconds)}
+                      />
+                    </View>
                   )}
-                </Card>
+                </Fragment>
               );
             })}
           </Card>
@@ -186,3 +208,6 @@ export function EntryPauseScreen({ onBack }: { onBack: () => void }) {
     </Screen>
   );
 }
+
+// Line the stepper up with the app row above it, as in Mindful Breaks.
+const styles = StyleSheet.create({ stepper: { paddingHorizontal: 12 } });

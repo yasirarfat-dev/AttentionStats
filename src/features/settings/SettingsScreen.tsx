@@ -391,10 +391,10 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         title="Display & Experience"
         entries={settingsHelp.measurement}
       >
-        <Row icon="eye" title="Live Counter" onPress={() => setCounter(true)} />
+        <Row icon="hud" title="Live Counter" onPress={() => setCounter(true)} />
         <Divider />
         <ToggleRow
-          icon="layers"
+          icon="image"
           title="Count Photo Encounters"
           value={diary.snapshot?.countPhotos ?? true}
           disabled={!diary.snapshot}
@@ -402,7 +402,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         />
         <Divider />
         <ToggleRow
-          icon="play"
+          icon="timer"
           title="Measure Video Watches (Experimental)"
           value={diary.snapshot?.measurePlayback ?? false}
           detail="Time videos from the player, leaving out pauses."
@@ -428,7 +428,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         <View style={styles.subgroup}>
           <SectionTitle>Extras</SectionTitle>
           <ToggleRow
-            icon="play"
+            icon="scroll"
             title="Allow Auto-Scroll (Experimental)"
             value={autoScroll}
             detail="Start and stop scrolling from the floating counter."
@@ -467,7 +467,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
             }}
           />
           <ToggleRow
-            icon="play"
+            icon="noads"
             title="Skip Ads (Experimental)"
             value={skipAds}
             detail="Swipe past recognized ad pages during a running session."
@@ -488,7 +488,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
             }}
           />
           <Row
-            icon="play"
+            icon="phone"
             title="Built-in Reels Auto-Scroll"
             onPress={() =>
               Alert.alert(
@@ -501,7 +501,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         </View>
         <Divider />
         <Row
-          icon="layers"
+          icon="grid"
           title="Add a Home-Screen Widget"
           onPress={async () => {
             const ok = await NativeDiary?.pinWidget();
@@ -516,7 +516,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
 
       <SettingsGroup title="Data & Privacy" entries={settingsHelp.privacy}>
         <Row
-          icon="lock"
+          icon="archive"
           title="Backup & Restore"
           onPress={async () => {
             if (!(await NativeDiary?.openBackup()))
@@ -559,7 +559,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         <Row icon="idea" title="Suggest an Idea" onPress={suggestIdea} />
         <Divider />
         <Row
-          icon="heart"
+          icon="share"
           title="Share Attention Stats"
           onPress={() =>
             Share.share({

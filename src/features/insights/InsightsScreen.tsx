@@ -40,7 +40,7 @@ import {
   useHistoryPage,
   ViewingDetail,
 } from '../diary';
-import { AppHistoryExplorer } from './AppHistoryExplorer';
+import { AppHistoryExplorer, opens } from './AppHistoryExplorer';
 import { WeeklyReflectionCard } from './WeeklyReflectionCard';
 import { useLanguage } from '../../localization/LanguageContext';
 import { interpolate, messages } from '../../localization/catalog';
@@ -807,11 +807,7 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
                       }
                       title={app.name}
                       value={time(app.appMs)}
-                      detail={
-                        app.appOpens === null
-                          ? 'Opens unavailable'
-                          : `${exactCount(app.appOpens)} observed opens`
-                      }
+                      detail={opens(app.appOpens)}
                     />
                   </View>
                 ))}

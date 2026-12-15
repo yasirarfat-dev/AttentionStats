@@ -252,7 +252,7 @@ export function ProtectionToolScreen({
       {tool === 'Blocks' && (
         <>
           <Card
-            title="Short-Video Blocks"
+            title="Rule for Each App"
             info="Daily limits count videos. Blocking leaves the player; other app screens stay available. A 5 to 15 minute allowance remains available. Saved time slots apply separately, targeting whole apps or short videos independently of Off / Limit / Always."
           >
             {reelsSourceKeys
@@ -322,11 +322,11 @@ export function ProtectionToolScreen({
       {tool === 'Counter' && (
         <>
           <Card
-            title="Live Counter"
-            info="The floating counter shows recognized encounters for this unlock session and today. Tap to expand, move or pause it. Today’s total across all apps combines supported sources; Off shows only the current app. Hiding the counter affects display; separate source and counting choices remain authoritative."
+            title="Counter Display"
+            info="The floating counter shows recognized encounters for this unlock session and today. Tap to expand, move or pause it. Drag it to the bottom to hide it until you next open a supported app. Today’s total across all apps combines supported sources; Off shows only the current app. Hiding the counter affects display; separate source and counting choices remain authoritative."
           >
             <ToggleRow
-              icon="eye"
+              icon="hud"
               title="Show the Floating Counter"
               value={!!reels.snapshot?.overlayEnabled}
               onChange={value => reels.setOverlay(value)}
@@ -338,7 +338,7 @@ export function ProtectionToolScreen({
               sources and Accessibility are still required to show the counter.
             </Body>
             <ToggleRow
-              icon="layers"
+              icon="chart"
               title="Today’s Total Across All Apps"
               value={!!reels.snapshot?.counterAppearance.allAppsToday}
               onChange={value =>
@@ -350,7 +350,7 @@ export function ProtectionToolScreen({
               disabled={!reels.snapshot}
             />
             <ToggleRow
-              icon="info"
+              icon="image"
               title="Show Icons on the Counter"
               value={!!reels.snapshot?.counterAppearance.showIcons}
               onChange={value =>

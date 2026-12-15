@@ -1,6 +1,6 @@
 # Status
 
-Current release state, what has been verified, known issues and what comes next. Updated 15/12/26 (dates in this file are DD/MM/YY).
+Current release state, what has been verified, known issues and what comes next. Updated 16/12/26 (dates in this file are DD/MM/YY).
 
 ## Release
 
@@ -11,6 +11,20 @@ Current release state, what has been verified, known issues and what comes next.
 | Branches | `main` is the release line; work has resumed on `develop` at the maintainer's request, including the latest release fixes (ADR-068, ADR-125) |
 | Data baseline | Room schema 9 is the first production schema; later releases must migrate it (ADR-108) |
 | Resource baseline | Seven-day battery/CPU comparison waived for this release (ADR-112); still to do |
+
+## Faster first values and interface review (16/12/26)
+
+Settings, Protect and the Protect tools start from the latest counting status, diary summary and schedules any screen received, instead of placeholders. All native requests share one serial queue, so a fresh request could wait 5 to 10 s behind a diary summary on the debuggable preview. Erasing history clears the shared diary summary, and a request started before the erase cannot restore it. Saves remain revision-checked. On the phone, Settings showed every app as Ready and Accessibility On one second after a cold start (it previously showed "Not installed" and greyed toggles for over 8 s). Pause Before Opening showed "Loading apps…" while waiting instead of a disabled Refresh button. Its app list arrived 4 to 7 s after a cold start; load times are to be re-measured on the release build, because debuggable builds run slower.
+
+The interface review on the phone:
+- **Icons:** Settings, Protect and the Live Counter page give each row its own icon (new counter, timer, scroll, grid, archive, share, book and home). Perspective lines use book and home icons.
+- **Settings and lists:** Open-Source Licenses moved from a full row to a small link under the version in About, keeping the third-party notices the bundled libraries require. List-card titles now line up with padded cards, using the theme spacing. Protect separates its groups with dividers.
+- **Protect tools:** Pause Before Opening lists apps with their icons in one list, with the stepper aligned. The Blocks card no longer repeats the page title. The Live Counter card mentions drag-to-hide.
+- **Copy:** "1 observed open" is now singular. The budget subtitle is in sentence case.
+
+The unsigned release APK and AAB built from `e8035d2` with lintRelease. The static audit passed: version, manifest, backup rules, matching native libraries, 16 KB alignment and R8 mapping.
+
+TypeScript, lint, formatting and all 237 Jest tests passed. The arm64 preview upgraded in place as `com.attentionstats.debug` 1.1.0-brainrot-shield (11), and the Accessibility selection stayed enabled. Captures were in Dark at default font scale. Large text, TalkBack and Light theme were not checked.
 
 ## Watch statistics, counter dismissal and picture-in-picture (15/12/26)
 

@@ -27,7 +27,15 @@ export type IconName =
   | 'info'
   | 'spark'
   | 'idea'
-  | 'layers';
+  | 'layers'
+  | 'hud'
+  | 'timer'
+  | 'scroll'
+  | 'grid'
+  | 'archive'
+  | 'share'
+  | 'book'
+  | 'home';
 
 /** Simple 24px line icons; colour comes from the caller so they follow the theme. */
 export function Icon({
@@ -182,6 +190,58 @@ export function Icon({
       {name === 'layers' && (
         <Path
           d="M12 4l8.5 4.5L12 13 3.5 8.5 12 4zM3.5 12.5L12 17l8.5-4.5M3.5 16.5L12 21l8.5-4.5"
+          {...stroke}
+        />
+      )}
+      {name === 'hud' && (
+        <>
+          <Rect x={6} y={2.5} width={12} height={19} rx={2.5} {...stroke} />
+          <Rect x={8.5} y={5.5} width={7} height={3.5} rx={1.75} {...stroke} />
+        </>
+      )}
+      {name === 'timer' && (
+        <>
+          <Circle cx={12} cy={13.5} r={7.5} {...stroke} />
+          <Path d="M12 10v3.5l2.5 1.5M10 2.5h4M12 2.5V6" {...stroke} />
+        </>
+      )}
+      {name === 'scroll' && (
+        <Path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4" {...stroke} />
+      )}
+      {name === 'grid' && (
+        <>
+          <Rect x={4} y={4} width={7} height={7} rx={2} {...stroke} />
+          <Rect x={13} y={4} width={7} height={7} rx={2} {...stroke} />
+          <Rect x={4} y={13} width={7} height={7} rx={2} {...stroke} />
+          <Rect x={13} y={13} width={7} height={7} rx={2} {...stroke} />
+        </>
+      )}
+      {name === 'archive' && (
+        <>
+          <Rect x={3.5} y={4} width={17} height={5} rx={1.5} {...stroke} />
+          <Path
+            d="M5 9v9.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V9M10 13h4"
+            {...stroke}
+          />
+        </>
+      )}
+      {name === 'share' && (
+        <>
+          <Circle cx={18} cy={5} r={2.5} {...stroke} />
+          <Circle cx={6} cy={12} r={2.5} {...stroke} />
+          <Circle cx={18} cy={19} r={2.5} {...stroke} />
+          <Path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" {...stroke} />
+        </>
+      )}
+      {name === 'book' && (
+        <Path
+          d="M12 6.5C10 5 7.5 4.5 4 4.5v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-14c-3.5 0-6 .5-8 2zM12 6.5v14"
+          {...stroke}
+        />
+      )}
+      {name === 'home' && (
+        <Path
+          d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 01-1.5 1.5h-4v-6h-5v6h-4A1.5 1.5 0 014 19v-8.5z"
           {...stroke}
         />
       )}

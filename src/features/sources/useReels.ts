@@ -9,13 +9,27 @@ import {
   type ReelsSourceKey,
 } from '../../platform';
 
+// Native calls share one serial queue, so a status request can wait behind a slow diary
+// snapshot. Screens start from the latest status any screen received; native work is
+// ordered, so a later result never predates the one it replaces.
+let latest: ReelsSnapshot | null = null;
+
+/** The latest counting status any screen received, or null before the first. */
+export function cachedReels() {
+  return latest;
+}
+
 /** Live counting state plus every counting-related action, revision-checked natively. */
 export function useReels(poll = 5_000) {
-  const [snapshot, setSnapshot] = useState<ReelsSnapshot | null>(null);
+  const [snapshot, setShown] = useState<ReelsSnapshot | null>(cachedReels);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const live = useRef(true);
   const focused = useIsFocused();
+  const setSnapshot = useCallback((value: ReelsSnapshot) => {
+    latest = value;
+    setShown(value);
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!NativeReels) return;
@@ -28,7 +42,7 @@ export function useReels(poll = 5_000) {
     } catch {
       if (live.current) setError('Counting status is unavailable right now.');
     }
-  }, []);
+  }, [setSnapshot]);
 
   useEffect(() => {
     live.current = true;
@@ -69,7 +83,7 @@ export function useReels(poll = 5_000) {
         if (live.current) setBusy(false);
       }
     },
-    [],
+    [setSnapshot],
   );
 
   const native = NativeReels;

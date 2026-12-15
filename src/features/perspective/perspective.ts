@@ -72,14 +72,14 @@ export function achievements(
     book
       ? line(
           'book',
-          'layers',
+          'book',
           copies === 1
             ? `read all of ${book.title}`
             : `read ${integer(copies)} books the length of ${book.title}`,
         )
       : line(
           'pages',
-          'layers',
+          'book',
           `read ${integer(Math.floor(words / WORDS_PER_PAGE))} pages`,
         ),
   ];

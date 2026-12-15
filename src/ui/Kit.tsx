@@ -897,6 +897,8 @@ export function Meter({ value, color }: { value: number; color: string }) {
   );
 }
 
+const LIST_CARD_INSET = 6;
+
 const styles = StyleSheet.create(theme => ({
   cardHeading: {
     flexDirection: 'row',
@@ -904,9 +906,17 @@ const styles = StyleSheet.create(theme => ({
     justifyContent: 'space-between',
     gap: 12,
   },
-  // Unpadded (list) cards: 8dp card inset + 12dp = the same 20dp title inset as padded cards.
-  cardHeadingInset: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6 },
-  cardTextInset: { paddingHorizontal: 12, paddingVertical: 4 },
+  // Unpadded (list) cards: the card's own inset plus this one equals the padded cards'
+  // spacing, so titles line up whichever card type or Appearance spacing is used.
+  cardHeadingInset: {
+    paddingHorizontal: theme.spacing - LIST_CARD_INSET,
+    paddingTop: 12,
+    paddingBottom: 6,
+  },
+  cardTextInset: {
+    paddingHorizontal: theme.spacing - LIST_CARD_INSET,
+    paddingVertical: 4,
+  },
   cardTitle: {
     flex: 1,
     color: theme.text,
@@ -960,7 +970,7 @@ const styles = StyleSheet.create(theme => ({
       : NativeStyleSheet.hairlineWidth,
     borderColor: theme.border,
   },
-  unpadded: { paddingHorizontal: 6, paddingVertical: 4, gap: 0 },
+  unpadded: { paddingHorizontal: LIST_CARD_INSET, paddingVertical: 4, gap: 0 },
   soft: { backgroundColor: theme.surfaceAlt, borderColor: theme.surfaceAlt },
   hero: { backgroundColor: theme.hero, borderColor: theme.hero },
   warn: { backgroundColor: theme.warnSoft, borderColor: theme.warnSoft },
