@@ -35,7 +35,7 @@ import { SettingsGroup } from './SettingsGroup';
 import { LicensesScreen } from './LicensesScreen';
 import { settingsHelp } from './settingsHelp';
 import { ProtectionToolScreen } from '../protection';
-import { clearHistoryCache } from '../diary';
+import { clearDiaryCache, clearHistoryCache } from '../diary';
 import { sourceIcon, useAppIcons, useDiary } from '../diary';
 import { useDeleteHistory } from './DeleteHistory';
 import { accessibilityReconnectNeeded, useReels } from '../sources';
@@ -222,7 +222,10 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
   const deleter = useDeleteHistory({
     onPause: () => reels.setPaused(true),
     onDelete: async () => {
-      if (await reels.deleteAll()) clearHistoryCache();
+      if (await reels.deleteAll()) {
+        clearHistoryCache();
+        clearDiaryCache();
+      }
     },
     storageBytes: Number(snapshot?.storageBytes ?? 0),
   });
@@ -321,20 +324,22 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
               : undefined
           }
           trailing={
-            <Pill
-              label={
-                accessibilityReconnectNeeded(snapshot)
-                  ? 'Disconnected'
-                  : snapshot?.accessibilityEnabled
-                    ? 'On'
-                    : 'Off'
-              }
-              tone={
-                snapshot?.accessibilityEnabled && snapshot.serviceConnected
-                  ? 'ok'
-                  : 'warn'
-              }
-            />
+            snapshot && (
+              <Pill
+                label={
+                  accessibilityReconnectNeeded(snapshot)
+                    ? 'Disconnected'
+                    : snapshot?.accessibilityEnabled
+                      ? 'On'
+                      : 'Off'
+                }
+                tone={
+                  snapshot?.accessibilityEnabled && snapshot.serviceConnected
+                    ? 'ok'
+                    : 'warn'
+                }
+              />
+            )
           }
           onPress={() => reels.openAccessibility()}
         />
@@ -343,18 +348,20 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
           icon="clock"
           title="Usage Access"
           trailing={
-            <Pill
-              label={
-                diary.snapshot?.usageEnabled && diary.snapshot.usageGranted
-                  ? 'On'
-                  : 'Off'
-              }
-              tone={
-                diary.snapshot?.usageEnabled && diary.snapshot.usageGranted
-                  ? 'ok'
-                  : 'off'
-              }
-            />
+            diary.snapshot && (
+              <Pill
+                label={
+                  diary.snapshot?.usageEnabled && diary.snapshot.usageGranted
+                    ? 'On'
+                    : 'Off'
+                }
+                tone={
+                  diary.snapshot?.usageEnabled && diary.snapshot.usageGranted
+                    ? 'ok'
+                    : 'off'
+                }
+              />
+            )
           }
           onPress={async () => {
             if (!diary.snapshot?.usageEnabled)
@@ -367,12 +374,14 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
           icon="battery"
           title="Battery"
           trailing={
-            <Pill
-              label={
-                diary.snapshot?.batteryOptimized ? 'Optimized' : 'Unrestricted'
-              }
-              tone={diary.snapshot?.batteryOptimized ? 'off' : 'ok'}
-            />
+            diary.snapshot && (
+              <Pill
+                label={
+                  diary.snapshot.batteryOptimized ? 'Optimized' : 'Unrestricted'
+                }
+                tone={diary.snapshot.batteryOptimized ? 'off' : 'ok'}
+              />
+            )
           }
           onPress={() => NativeDiary?.openBatterySettings()}
         />
@@ -391,6 +400,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
           disabled={!diary.snapshot}
           onChange={value => diary.configure('photos', value)}
         />
+        <Divider />
         <ToggleRow
           icon="play"
           title="Measure Video Watches (Experimental)"

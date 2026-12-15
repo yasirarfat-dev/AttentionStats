@@ -9,12 +9,26 @@ import {
   parseDiarySnapshot,
   type DiarySnapshot,
 } from '../../platform/diaryStatus';
+import {
+  cachedDiary,
+  diaryGeneration,
+  rememberDiary,
+} from './diarySnapshotCache';
 
 type DiaryError = 'diaryRefreshError' | 'diaryBusyError' | 'diarySaveError';
 
 export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
   const { language } = useLanguage();
-  const [snapshot, setSnapshot] = useState<DiarySnapshot | null>(null);
+  const [snapshot, setShown] = useState<DiarySnapshot | null>(() =>
+    cachedDiary(days),
+  );
+  const setSnapshot = useCallback(
+    (value: DiarySnapshot, started: number) => {
+      rememberDiary(days, value, started);
+      setShown(value);
+    },
+    [days],
+  );
   const [errorKey, setError] = useState<DiaryError | null>(null);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -32,10 +46,11 @@ export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
     }
     pending.current = true;
     setBusy(true);
+    const started = diaryGeneration();
     try {
       const value = parseDiarySnapshot(await NativeDiary.getSnapshot(days));
       if (live.current && latestDays.current === days) {
-        setSnapshot(value);
+        setSnapshot(value, started);
         setError(null);
       }
     } catch {
@@ -49,10 +64,10 @@ export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
         void latestRefresh.current();
       }
     }
-  }, [days, enabled]);
+  }, [days, enabled, setSnapshot]);
   latestRefresh.current = refresh;
   useEffect(() => {
-    setSnapshot(null);
+    setShown(cachedDiary(days));
     setError(null);
   }, [days]);
   useEffect(() => {
@@ -96,6 +111,7 @@ export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
     }
     pending.current = true;
     setBusy(true);
+    const started = diaryGeneration();
     try {
       // Separate Settings cards can hold different revisions. Read a fresh base
       // for independent switches; reminder drafts retain their conflict check.
@@ -119,7 +135,7 @@ export function useDiary(days: 1 | 7 | 30 | 31 = 1, enabled = true) {
           ? saved
           : parseDiarySnapshot(await NativeDiary.getSnapshot(days));
       if (live.current) {
-        setSnapshot(value);
+        setSnapshot(value, started);
         setError(null);
       }
       return true;
