@@ -23,6 +23,7 @@ const app = (overrides: Partial<DiaryApp> = {}): DiaryApp => ({
   playbackMs: null,
   watchCount: null,
   completionCount: null,
+  playerVideoCount: null,
   ...overrides,
 });
 const day = (key: string, apps: DiaryApp[] = []): HistoryDay => ({

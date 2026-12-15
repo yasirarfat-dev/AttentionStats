@@ -313,7 +313,7 @@ internal class InterventionOverlay(
 
     private fun addChoices() {
         if (trim >= 5) return
-        column.addView(text(openingCopy?.choicesTitle ?: "Do something real", 18f, ink, bold = true), wrap(16))
+        column.addView(text(openingCopy?.choicesTitle ?: "Do Something Real", 18f, ink, bold = true), wrap(16))
         val count = choices.getLong("count", 0)
         if (count >= 1 && trim < 3) {
             val amount = formatCount(count)

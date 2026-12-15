@@ -17,7 +17,7 @@ Four tabs (ADR-083): **Today**, **Insights**, **Protect**, **Settings**. New fea
 ## Today
 
 - **Summary** shows video encounters, this session, video-surface time, breaks, photos, ads and the device totals for the day. A recognized ad can also be a photo or a video.
-- **Viewing Details** appears with watch measurement enabled or when the day has saved measurements. It shows three-second watches, observed completions, confirmed playback, measured visits, average playback per measured visit, the share that reached three seconds and a playback breakdown by app. It uses visits with readable player timing (ADR-149, ADR-151).
+- **Viewing Details** appears whenever the day has video visits. It shows watch time, average watch per video, three-second watches and their rate, video visits, observed completions and watch time by app (ADR-153). With **Measure Video Watches** on, apps that show a progress bar or clock (YouTube Shorts, TikTok, Instagram Reels) are timed from the player, leaving out pauses and skips; other visits use how long the video stayed on screen, and their app row says so.
 - **Reels by Apps** shows video encounters and wraps available Video Time, Opens, Images, Ads and App Time below each app name. A tilde marks partial App Time when it falls below Video Time.
 - **Screen Time** shows a Total row above the individual apps and their opens. Total includes every app with recorded time, including those shown after expanding the list (ADR-151).
 - **Quick Actions** (top-right menu): Focus Now, Breaks, Blocks, Schedules.
@@ -41,7 +41,8 @@ Expand **Weekly reflection** in Insights to see recorded video encounters and su
 An optional floating button drawn by the accessibility service over supported short-video screens.
 
 - Shows this-session and today counts (today across all observed apps by default, or the current app only). A ring fills toward the next break.
-- Tap to expand local statistics; drag anywhere; hide for this visit. Hiding never pauses counting.
+- Tap to expand local statistics; drag anywhere; hide for this visit from its menu or by dragging it onto the "Drop to hide" target near the bottom (ADR-154). It returns the next time you open a supported app. Hiding never pauses counting.
+- Translucent over the video, with a 2 dp outline and soft contrasting halos so counts stay legible on bright and dark frames (ADR-038, ADR-154).
 - Numbers change with a short vertical page animation (instant with reduced motion).
 - It disappears on unknown, private, typing, locked or foreign screens.
 
@@ -72,6 +73,8 @@ Development addition (ADR-125): new time slots offer **Bedtime** (10 PM–7 AM d
 Development additions (ADR-127): **Protect → Daily video budget** offers one optional daily encounter limit across supported sources, initially off. Photos are excluded; the ad-count choice still applies. Editing stays in a draft until Review and Save, with parent approval when configured. Today shows recorded progress and explains collection gaps. At the limit, existing short-video block and temporary-visit controls apply; other app screens remain available. The total resets at local midnight, not when a visit is allowed. **Focus session** can be added to Android Quick Settings; it opens the existing review or active-session page after unlock and changes no rule by itself.
 
 **Pause before opening** (ADR-128) lets you review selected supported apps and a 1–30 second pause for each. The cover offers Go home immediately and Open anyway after the timer. It checks foreground app ownership and keeps no opening history. Counting consent is separate, and continuing leaves other protection rules in effect.
+
+**Picture-in-picture** (ADR-152): a pinned video window from an app gets a small "Paused" cover when a focus session or schedule covers that app, when you left the app through a cover, or when the window came from a short-video player that a limit, block, budget or time slot covers. The cover pauses the video with one media pause key and holds audio focus while it stays. Touches inside the window go to the cover; the rest of the phone stays usable. Close the window from the media notification or by opening the app. Short videos watched in a pinned window are not counted, because the window shows no item details (F-12). Opening-pause covers now also pause audio while they are shown.
 
 **Parent summary** (ADR-129) opens from Protect with Protection Lock approval and shows recorded video encounters from the last completed week. A separate choice records the most recent Accessibility disconnection the app observed on this phone. Android lifecycle events can cause disconnections, and some disconnections are missed. Today and Insights remain available.
 

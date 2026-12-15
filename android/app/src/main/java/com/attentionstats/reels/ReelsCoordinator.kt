@@ -747,7 +747,8 @@ internal class ReelsCoordinator private constructor(private val context: Context
             val eligible = !playbackInterrupted && frame.surface == Surface.REELS && frame.mediaKind == "video" &&
                 frame.identity != null && tracker.focused == frame.identity
             val evidence = playback[app]?.sample(item.atMs, if (eligible) frame.positionMs else null,
-                if (eligible) frame.durationMs else null, frame.playbackResolutionMs, windowId, playbackRevision)
+                if (eligible) frame.durationMs else null, frame.playbackResolutionMs, windowId, playbackRevision,
+                if (eligible) frame.progress else null)
             if (evidence != null && lastPlayback[exposure.id] != evidence) {
                 history.database.withWriteTransaction {
                     if (capturedEpoch != epoch.get() || !diary.measurePlayback || !allowed(app)) throw ObservationInvalidated()

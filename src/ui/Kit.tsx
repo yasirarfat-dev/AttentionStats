@@ -294,7 +294,7 @@ export function Row({
           {value}
         </Text>
       ) : null}
-      {trailing}
+      {trailing ? <View style={styles.rowTrailing}>{trailing}</View> : null}
       {onPress && !trailing ? (
         <View
           style={
@@ -583,20 +583,30 @@ export function Stat({
   accessibilityLabel?: string;
   inverse?: boolean;
 }) {
+  const { theme } = useUnistyles();
+  const { fontScale } = useWindowDimensions();
   return (
     <View
       style={styles.stat}
       accessible
       accessibilityLabel={accessibilityLabel ?? `${label}: ${value}`}
     >
-      <Text
-        textBreakStrategy="balanced"
-        style={[styles.statValue, inverse && styles.inverse]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
+      {/* A value shrunk to fit keeps the full line height, so labels in a row stay level. */}
+      <View
+        style={[
+          styles.statValueLine,
+          { minHeight: Math.ceil(theme.numberSize * fontScale * 1.4) },
+        ]}
       >
-        {value}
-      </Text>
+        <Text
+          textBreakStrategy="balanced"
+          style={[styles.statValue, inverse && styles.inverse]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {value}
+        </Text>
+      </View>
       <Text
         textBreakStrategy="balanced"
         style={[styles.statLabel, inverse && styles.inverseMuted]}
@@ -981,6 +991,8 @@ const styles = StyleSheet.create(theme => ({
   muted: { color: theme.muted },
   center: { textAlign: 'center' },
   caption: { color: theme.faint, fontSize: 12, lineHeight: 17 },
+  // Trailing pills align to the start of their own column; centre the box in the row.
+  rowTrailing: { alignSelf: 'center' },
   row: {
     minHeight: 56,
     flexDirection: 'row',
@@ -1058,6 +1070,7 @@ const styles = StyleSheet.create(theme => ({
     marginHorizontal: 12,
   },
   stat: { flex: 1, gap: 2, minWidth: 0 },
+  statValueLine: { justifyContent: 'flex-end' },
   statValue: {
     color: theme.text,
     fontSize: theme.numberSize,

@@ -49,7 +49,7 @@ export const settingsHelp = {
     {
       term: 'Video Watches',
       detail:
-        'Optional measurement from short-video players that expose readable position and duration. Only confirmed playback counts toward a three-second watch. Saved measurements stay visible when collection is off.',
+        'Watch time adds up how long each video stayed on screen. Turn this on to time playback from the player in apps that show a progress bar or clock, which leaves out pauses and skipped parts and adds completions.',
     },
     {
       term: 'Auto-Scroll',

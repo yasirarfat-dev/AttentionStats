@@ -187,6 +187,42 @@ fun main() {
         "a frozen position and the first tick on resume add no time")
     expect(playback.sample(8_800, 12_000, 20_000, resolutionMs = 1_000)?.confirmedMs == 3_000L,
         "a jump on the rounded clock never adds skipped seconds")
+    // Relative progress (ADR-153): wall time between plausible forward movements, nothing else.
+    fun fraction(at: Long, value: Double?, window: Int = 0, revision: Long = 0) =
+        playback.sample(at, null, null, windowId = window, interactionRevision = revision, progress = value)
+    playback.reset()
+    expect(fraction(0, 0.0)?.confirmedMs == 0L, "first fraction sample only anchors")
+    for (step in 1..7) fraction(step * 400L, step * 0.04)
+    expect(fraction(3_200, 0.32)?.let { it.confirmedMs == 3_200L && it.qualified } == true,
+        "a smoothly advancing fraction credits elapsed wall time")
+    for (step in 9..20) fraction(step * 400L, 0.32)
+    expect(fraction(8_400, 0.32)?.confirmedMs == 3_200L, "a still fraction is a pause, not watching")
+    expect(fraction(8_800, 0.36)?.confirmedMs == 3_200L + 400L,
+        "the first movement after a pause adds only the sample gap")
+    expect(fraction(9_200, 0.95)?.confirmedMs == 3_600L, "a forward jump is a seek, not playback")
+    expect(fraction(9_600, 0.99)?.completed == false, "a seek breaks completion")
+    playback.reset()
+    for (step in 0..24) fraction(step * 400L, step * 0.04)
+    expect(fraction(10_000, 1.0)?.completed == true, "start-to-end progress completes")
+    playback.reset()
+    for (step in 0..22) fraction(step * 400L, step * 0.04)
+    val looped = fraction(9_200, 0.02)
+    expect(looped?.completed == true && looped.confirmedMs == 9_200L, "a loop from the end completes the pass")
+    playback.reset()
+    for (step in 0..1) fraction(step * 1_000L, 0.5)
+    for (step in 0..9) fraction(2_000L + step * 400L, 0.5 + (step / 3) * 0.01)
+    val quantized = fraction(6_000, 0.54)
+    expect(quantized != null && quantized.confirmedMs in 2_400L..3_600L,
+        "a stepped bar credits the time between steps once moving")
+    playback.reset()
+    fraction(0, 0.3); fraction(400, 0.32)
+    expect(fraction(800, 0.1)?.confirmedMs == 400L, "a backward seek adds nothing")
+    expect(fraction(1_200, 0.12, revision = 1)?.confirmedMs == 400L, "an interaction breaks continuity")
+    expect(fraction(1_600, 0.14, revision = 1, window = 3)?.confirmedMs == 400L, "a new window breaks continuity")
+    expect(fraction(5_000, 0.2, revision = 1, window = 3)?.confirmedMs == 400L, "a sampling gap re-anchors")
+    expect(fraction(5_400, null, revision = 1, window = 3)?.confirmedMs == 400L, "missing progress adds nothing")
+    playback.reset(); playback.sample(0, 0, 10_000); playback.sample(1_000, 1_000, 10_000)
+    expect(fraction(1_400, 0.14)?.confirmedMs == 1_000L, "switching from clock to fraction re-anchors")
     for ((label, expected) in listOf(
         "0 minutes 29 seconds of 1 minute 19 seconds" to (29_000L to 79_000L),
         "5 seconds of 42 seconds" to (5_000L to 42_000L),

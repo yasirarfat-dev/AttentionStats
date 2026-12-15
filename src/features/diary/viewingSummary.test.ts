@@ -17,6 +17,7 @@ const app = (overrides: Partial<DiaryApp> = {}): DiaryApp => ({
   playbackMs: null,
   watchCount: null,
   completionCount: null,
+  playerVideoCount: null,
   ...overrides,
 });
 const day = (apps: DiaryApp[]): DiarySnapshot['days'][number] => ({
@@ -33,6 +34,7 @@ test('no observation stays unknown, independently for each playback metric', () 
     watches: null,
     completions: null,
     visits: null,
+    playerVisits: null,
     playbackMs: null,
     averagePlaybackMs: null,
     watchRate: null,
@@ -100,11 +102,18 @@ test('source metrics count once per day across regional packages and ignore non-
     watches: '1',
     completions: '1',
     visits: '1',
+    playerVisits: null,
     playbackMs: '4000',
     averagePlaybackMs: 4000,
     watchRate: 1,
     playbackBySource: [
-      { key: 'instagram', duration: '4000', measured: '1', watched: '1' },
+      {
+        key: 'instagram',
+        duration: '4000',
+        measured: '1',
+        watched: '1',
+        player: null,
+      },
     ],
   });
 });
@@ -166,4 +175,40 @@ test('values from unmatched samples cannot make a watch rate or average', () => 
       ]),
     ]),
   ).toMatchObject({ watchRate: null, averagePlaybackMs: null });
+});
+
+test('player-timed visits are reported per source beside on-screen estimates (ADR-153)', () => {
+  const summary = viewingSummary([
+    day([
+      app({
+        measuredVideoCount: '3',
+        playerVideoCount: '2',
+        playbackMs: '15000',
+        watchCount: '2',
+        completionCount: '1',
+      }),
+      app({
+        social: 'facebook',
+        packageName: 'com.example.facebook',
+        measuredVideoCount: '2',
+        playerVideoCount: '0',
+        playbackMs: '8000',
+        watchCount: '1',
+        completionCount: null,
+      }),
+    ]),
+  ]);
+  expect(summary).toMatchObject({
+    visits: '5',
+    playerVisits: '2',
+    playbackMs: '23000',
+    watches: '3',
+    completions: '1',
+    averagePlaybackMs: 4600,
+    watchRate: 0.6,
+  });
+  expect(summary.playbackBySource.map(row => [row.key, row.player])).toEqual([
+    ['instagram', '2'],
+    ['facebook', '0'],
+  ]);
 });

@@ -302,7 +302,7 @@ internal class DiaryEngine(private val context: Context, private val installatio
             val primaryPhotos = dao.categoryTotalsByApp(from, until, "photo").associate { it.appId to it.count }
             val photos = dao.photoTotals(from, until).associate { it.appId to it.count }
             val videos = dao.videoTotals(from, until).associate { it.appId to it.count }
-            val playback = dao.playbackTotals(from, until).associateBy { it.appId }
+            val playback = dao.playbackTotals(from, until, config.includeRecognizedAds).associateBy { it.appId }
             val revisits = dao.revisitCounts(from, until).associate { it.appId to it.count }
             val packages = appTimes.keys + opens.keys + ReelApp.entries.map { it.packageName }
             val apps = JSONArray()
@@ -324,7 +324,9 @@ internal class DiaryEngine(private val context: Context, private val installatio
                     .put("measuredVideoCount", evidence?.measured?.toString() ?: JSONObject.NULL)
                     .put("playbackMs", evidence?.duration?.toString() ?: JSONObject.NULL)
                     .put("watchCount", evidence?.qualified?.toString() ?: JSONObject.NULL)
-                    .put("completionCount", evidence?.completed?.toString() ?: JSONObject.NULL)
+                    // Completions need player progress; visits timed only by screen time leave them unknown.
+                    .put("completionCount", evidence?.takeIf { it.player > 0 }?.completed?.toString() ?: JSONObject.NULL)
+                    .put("playerVideoCount", evidence?.player?.toString() ?: JSONObject.NULL)
                     .put("revisitCount", (revisits[social?.key] ?: 0).toString()))
             }
             val hours = JSONArray(LongArray(24).also { buckets ->

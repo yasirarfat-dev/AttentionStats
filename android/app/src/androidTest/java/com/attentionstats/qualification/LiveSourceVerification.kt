@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
 
 /** Explicit operator run only. Samples stay in memory; output contains classifications/count deltas only. */
 internal object LiveSourceVerification {
-    fun run(instrumentation: Instrumentation, key: String): String {
+    fun run(instrumentation: Instrumentation, key: String, swipes: Int = 5): String {
         val app = checkNotNull(ReelApp.byKey(key))
         val context = instrumentation.targetContext
         val owner = ReelsCoordinator.get(context)
@@ -34,10 +34,13 @@ internal object LiveSourceVerification {
             val data = snapshot().getJSONObject("counts")
             return listOf("reel", "photo", "ad", "unclassified").associateWith { data.getString(it).toLong() }
         }
+        var owned = false
         fun frame(): AdapterFrame {
+            owned = false
             val root = automation.rootInActiveWindow ?: return AdapterFrame.OUTSIDE
             try {
                 if (!app.owns(root.packageName?.toString())) return AdapterFrame.OUTSIDE
+                owned = true
                 val captured = SnapshotReader.read(root, app.packages)
                 viewport = captured.screen
                 return AdapterRegistry.of(app).read(captured)
@@ -53,26 +56,37 @@ internal object LiveSourceVerification {
         val initial = frame()
         if (initial.surface != Surface.REELS) return "UNVERIFIED $key: current surface=${initial.surface}; open the requested source surface first"
         val before = counts()
-        fun diaryPhotos(): Long {
+        fun diaryFacet(field: String): Long {
             val latch = CountDownLatch(1); var raw: String? = null
             owner.diarySnapshot(1, { raw = it; latch.countDown() }, { latch.countDown() })
             check(latch.await(10, TimeUnit.SECONDS))
             val apps = JSONObject(checkNotNull(raw)).getJSONArray("days").getJSONObject(0).getJSONArray("apps")
             return (0 until apps.length()).map { apps.getJSONObject(it) }
-                .first { it.optString("social") == app.key }.getString("photoCount").toLong()
+                .first { it.optString("social") == app.key }.optString(field, "0").toLong()
         }
+        fun diaryPhotos(): Long = diaryFacet("photoCount")
         val initialPhotoTotal = diaryPhotos()
         SystemClock.sleep(2_000)
         val afterIdle = counts()
+        val revisitsBefore = diaryFacet("revisitCount")
         var moved = 0
         var same = 0
         var photos = if (initial.mediaKind == "photo") 1 else 0
-        repeat(5) {
+        // In-memory identities only: separates first sightings in this run from returns to an item.
+        val seen = mutableSetOf<Long>().apply { initial.identity?.let(::add) }
+        var fresh = 0
+        var revisits = 0
+        // Per swipe: N first sighting, R revisit, S same item, U no item identity (e.g. an interstitial), X not swiped.
+        val outcomes = StringBuilder()
+        var lastPage = initial.page
+        repeat(swipes) {
             val current = frame()
             val feed = initial.route == org.attentionstats.reels.ReelRoute.HOME
-            val page = if (feed) viewport else current.page
-            if (current.method == "typing" || current.surface == Surface.UNKNOWN || page == null || page.empty ||
-                (!feed && current.surface != Surface.REELS)) return@repeat
+            if (!feed && current.surface == Surface.REELS) current.page?.takeUnless { it.empty }?.let { lastPage = it }
+            // A non-video card inside the source's own pager (owned, not typing) is swiped past with the last viewer bounds.
+            val page = if (feed) viewport else if (current.surface == Surface.REELS) current.page else lastPage.takeIf { owned }
+            if (current.method == "typing" || page == null || page.empty ||
+                (feed && current.surface == Surface.UNKNOWN)) { outcomes.append('X'); return@repeat }
             val x = page.left + page.width * 0.4f
             val y1 = page.top + page.height * 0.78f
             val y2 = page.top + page.height * 0.25f
@@ -86,10 +100,20 @@ internal object LiveSourceVerification {
             SystemClock.sleep(1_400)
             val next = frame()
             if (next.mediaKind == "photo") photos++
-            if (next.identity != null && next.identity != current.identity) moved++ else same++
+            val identity = next.identity
+            when {
+                identity == null -> { same++; outcomes.append('U') }
+                identity == current.identity -> { same++; outcomes.append('S') }
+                seen.add(identity) -> { moved++; fresh++; outcomes.append('N') }
+                else -> { moved++; revisits++; outcomes.append('R') }
+            }
         }
+        SystemClock.sleep(2_000) // Let the reducer settle the last item before reading counts.
         val after = counts()
         val delta = before.keys.joinToString(",") { "$it=${after.getValue(it) - afterIdle.getValue(it)}" }
-        return "LIVE $key: initial=${initial.category}/${initial.route}/${initial.mediaKind}, idleDelta=${afterIdle.values.sum() - before.values.sum()}, observedItemChanges=$moved, unchangedOrUnknown=$same, photoLayouts=$photos, initialCount=${before.values.sum()}, newCounts[$delta], photoFacet=$initialPhotoTotal->${diaryPhotos()}, service=${owner.acquisitionStatus}, reducer=${owner.observationStatus}, granted=${owner.grantEnabled()}"
+        val newTotal = before.keys.sumOf { after.getValue(it) - afterIdle.getValue(it) }
+        // Items already seen earlier in this unlock session are recorded as revisits, not new counts.
+        val recordedRevisits = diaryFacet("revisitCount") - revisitsBefore
+        return "LIVE $key: initial=${initial.category}/${initial.route}/${initial.mediaKind}, idleDelta=${afterIdle.values.sum() - before.values.sum()}, swipes=$swipes, outcomes=$outcomes, observedItemChanges=$moved, distinctNewItems=$fresh, observedRevisits=$revisits, newCountTotal=$newTotal, recordedRevisits=$recordedRevisits, countMatchesObserved=${newTotal + recordedRevisits == (fresh + revisits).toLong()}, unchangedOrUnknown=$same, photoLayouts=$photos, initialCount=${before.values.sum()}, newCounts[$delta], photoFacet=$initialPhotoTotal->${diaryPhotos()}, service=${owner.acquisitionStatus}, reducer=${owner.observationStatus}, granted=${owner.grantEnabled()}"
     }
 }

@@ -1,6 +1,6 @@
 # Status
 
-Current release state, what has been verified, known issues and what comes next. Updated 29/11/26 (dates in this file are DD/MM/YY).
+Current release state, what has been verified, known issues and what comes next. Updated 15/12/26 (dates in this file are DD/MM/YY).
 
 ## Release
 
@@ -11,6 +11,18 @@ Current release state, what has been verified, known issues and what comes next.
 | Branches | `main` is the release line; work has resumed on `develop` at the maintainer's request, including the latest release fixes (ADR-068, ADR-125) |
 | Data baseline | Room schema 9 is the first production schema; later releases must migrate it (ADR-108) |
 | Resource baseline | Seven-day battery/CPU comparison waived for this release (ADR-112); still to do |
+
+## Watch statistics, counter dismissal and picture-in-picture (15/12/26)
+
+Watch statistics now cover every supported app (ADR-153). The playback tiles had stayed near zero because only YouTube Shorts exposes a player clock: on the phone, 233 videos and 2h 42m on screen produced 2 measured visits and 21 s. With watch measurement on, TikTok and Instagram Reels are now timed from their progress fraction, and visits without readable progress use the stored on-screen time. Viewing Details shows watch time, average per video, 3-second watches and rate, video visits, observed completions and watch time by app, marking apps timed partly or wholly by time on screen. The same day then showed 2h 22m over 327 visits, 220 3-second watches (67.3%) and per-app rows.
+
+A read-only operator trace (`progressTrace`) on the physical Android 17 (API 37) arm64 phone showed TikTok and Instagram Reels progress fractions advancing at every 400 ms sample, with visible loops from about 0.99 back to under 0.02. Facebook Reels exposed none. With no instrumentation running, new TikTok visits on the installed preview were timed from the player ("Partly on-screen estimate"), and Today recorded 3 observed completions from TikTok visits left to loop. Instagram Reels was not re-run without instrumentation. The Kotlin suites added 15 fraction checks (seek, pause, stepped bar, loop, interaction, window and gap).
+
+The floating counter can be dragged onto a "Drop to hide" target above the navigation bar. Dropping hides it for the visit, like "Hide for this session", and puts it back where the drag began. On the phone the target appeared and armed, the counter stayed hidden on the next TikTok item while counting continued, and it returned at its original position after Home and reopening TikTok. Releasing elsewhere left the counter where it was dropped. The counter is translucent again (ADR-038; the 27/11 theme change had made it opaque). It now uses a 2 dp unclipped outline, contrasting halos on counts and icons, and no elevation. Counts were legible over bright, mixed and black frames.
+
+The Summary values keep a fixed line height so a shrunk value no longer raises its label, and trailing status pills are centred in rows. The picture-in-picture covers from 01/12/26 (ADR-152) passed Android lint after the API 26 guard. Their phone checks (covered and paused window, Go home from an opening pause, untouched normal picture-in-picture) remain open, as do the R8 build with these changes, Instagram revisit counting, and auto-scroll manual page changes.
+
+TypeScript, lint, formatting, all 235 Jest tests, document checks, 71 tooling tests and `git diff --check` passed. The Kotlin suites passed 116 encounter, 533 fixture, 173 parent authorization, 133 protection and 42 analytics checks. The arm64 preview upgraded in place as `com.attentionstats.debug` 1.1.0-brainrot-shield (11). Install identity, history and the Accessibility selection were preserved, and the service stayed bound. Large text, TalkBack and Light theme were not checked for these changes.
 
 ## Today Summary and Viewing Details (29/11/26)
 

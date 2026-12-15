@@ -18,6 +18,7 @@ export function viewingSummary(days: DiarySnapshot['days']) {
       | 'watchCount'
       | 'completionCount'
       | 'measuredVideoCount'
+      | 'playerVideoCount'
       | 'playbackMs',
     rows = apps,
   ): string | null => {
@@ -54,6 +55,8 @@ export function viewingSummary(days: DiarySnapshot['days']) {
     watches,
     completions: sum('completionCount'),
     visits,
+    /** Visits timed by the player; the rest use time on screen (ADR-153). */
+    playerVisits: sum('playerVideoCount'),
     playbackMs,
     watchRate,
     averagePlaybackMs,
@@ -62,9 +65,10 @@ export function viewingSummary(days: DiarySnapshot['days']) {
       const duration = sum('playbackMs', rows);
       const measured = sum('measuredVideoCount', rows);
       const watched = sum('watchCount', rows);
+      const player = sum('playerVideoCount', rows);
       return duration === null && measured === null && watched === null
         ? []
-        : [{ key, duration, measured, watched }];
+        : [{ key, duration, measured, watched, player }];
     }),
   };
 }

@@ -47,7 +47,7 @@ test('an empty history keeps unknown values and hides experimental playback', ()
   ]);
 });
 
-test('saved playback retains localized zero, exact counts and duration with collection off', () => {
+test('watch statistics stay visible with collection off and keep localized exact values', () => {
   const app: DiaryApp = {
     packageName: 'com.example.player',
     name: 'Synthetic player',
@@ -64,6 +64,7 @@ test('saved playback retains localized zero, exact counts and duration with coll
     playbackMs: '9000',
     watchCount: '0',
     completionCount: null,
+    playerVideoCount: null,
   };
   const nodes = inspect(
     ViewingDetail({
@@ -78,44 +79,36 @@ test('saved playback retains localized zero, exact counts and duration with coll
       measurementEnabled: false,
     }),
   );
-  expect(
-    nodes.some(
-      node => node.children === 'সংরক্ষিত প্লেব্যাক পরিমাপ · সংগ্রহ বন্ধ।',
-    ),
-  ).toBe(true);
   expect(nodes.filter(node => node.label).map(node => node.value)).toEqual([
     '৯,০০,৭১,৯৯,২৫,৪৭,৪০,৯৯৩',
     '০',
-    '০',
-    '—',
     '৯ সেকেন্ড',
+    '৯ সেকেন্ড',
+    '০',
+    '০%',
     '১',
+    '—',
   ]);
+  expect(nodes.find(node => node.title === 'Instagram')?.detail).toContain(
+    'স্ক্রিন-সময় থেকে আনুমানিক',
+  );
 });
 
 test('enabled playback with no readable player statistics displays unknown counts and time', () => {
   const nodes = inspect(ViewingDetail({ days: [], measurementEnabled: true }));
-  expect(nodes.filter(node => node.label).map(node => node.value)).toEqual([
-    '—',
-    '—',
-    '—',
-    '—',
-    '—',
-    '—',
-  ]);
+  expect(nodes.filter(node => node.label).map(node => node.value)).toEqual(
+    Array(8).fill('—'),
+  );
 });
 
-test('Today hides Viewing Details when playback is disabled and no measurement is saved', () => {
+test('Today hides Viewing Details when there are no video visits and collection is off', () => {
   expect(
     ViewingDetail({ days: [], playbackOnly: true, measurementEnabled: false }),
   ).toBeNull();
   const enabled = inspect(
     ViewingDetail({ days: [], playbackOnly: true, measurementEnabled: true }),
   );
-  expect(enabled.filter(node => node.label).map(node => node.value)).toEqual([
-    '—',
-    '—',
-    '—',
-    '—',
-  ]);
+  expect(enabled.filter(node => node.label).map(node => node.value)).toEqual(
+    Array(6).fill('—'),
+  );
 });

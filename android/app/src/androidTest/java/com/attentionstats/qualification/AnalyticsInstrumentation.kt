@@ -20,7 +20,9 @@ class AnalyticsInstrumentation : Instrumentation() {
     private var focusScenario: FocusVerification.Scenario? = null
     private var beta = false
     private var source: String? = null
+    private var sourceSwipes = 5
     private var inspect: String? = null
+    private var inspectPip = false
     private var feedTrial: String? = null
     private var feedReverse = false
     private var feedSamples = 90
@@ -82,6 +84,8 @@ class AnalyticsInstrumentation : Instrumentation() {
     private var historyFailure = false
     private var historyStale = false
     private var numericAudit: String? = null
+    private var progressTrace: String? = null
+    private var progressTraceSamples = 150
     private var numericAuditRefresh = false
     private var numericAuditExpanded = false
     private var visualProgressAudit: String? = null
@@ -108,6 +112,8 @@ class AnalyticsInstrumentation : Instrumentation() {
         historyStale = arguments?.getString("historyFailure") == "stale"
         autoScrollLock = arguments?.getString("autoScrollLock") == "true"
         breakTiming = arguments?.getString("breakTiming") == "true"
+        progressTrace = arguments?.getString("progressTrace")?.takeIf { org.attentionstats.reels.ReelApp.byKey(it) != null }
+        progressTraceSamples = arguments?.getString("progressTraceSamples")?.toIntOrNull() ?: 150
         numericAudit = arguments?.getString("numericAudit")?.takeIf { org.attentionstats.reels.ReelApp.byKey(it) != null }
         numericAuditRefresh = arguments?.getString("numericAuditRefresh") == "true"
         numericAuditExpanded = arguments?.getString("numericAuditExpanded") == "true"
@@ -175,7 +181,9 @@ class AnalyticsInstrumentation : Instrumentation() {
         feedReverse = arguments?.getString("feedReverse") == "true"
         feedSamples = arguments?.getString("feedSamples")?.toIntOrNull()?.takeIf { it in 10..90 } ?: 90
         source = arguments?.getString("source")?.takeIf { org.attentionstats.reels.ReelApp.byKey(it) != null }
+        sourceSwipes = arguments?.getString("sourceSwipes")?.toIntOrNull()?.takeIf { it in 1..30 } ?: 5
         inspect = arguments?.getString("inspect")?.takeIf { it in setOf("own", "settings") || org.attentionstats.reels.ReelApp.byKey(it) != null }
+        inspectPip = arguments?.getString("inspectPip") == "true"
         focusLive = arguments?.getString("focusLive") == "true"
         focusExpiryLive = arguments?.getString("focusExpiryLive") == "true"
         focusStatus = arguments?.getString("focusStatus") == "true"
@@ -298,6 +306,11 @@ class AnalyticsInstrumentation : Instrumentation() {
             }
             if (serviceRevocation) {
                 result.putString("stream", "PASS: ${LiveServiceRevocationVerification.run(this)} actual service revocation/reconnection checks; no source gestures")
+                finish(Activity.RESULT_OK, result); return
+            }
+            val trace = progressTrace
+            if (trace != null) {
+                result.putString("stream", ProgressTraceProbe.run(this, trace, progressTraceSamples))
                 finish(Activity.RESULT_OK, result); return
             }
             val audit = numericAudit
@@ -479,12 +492,12 @@ class AnalyticsInstrumentation : Instrumentation() {
             }
             val inspection = inspect
             if (inspection != null) {
-                result.putString("stream", OperatorInspection.run(this, inspection))
+                result.putString("stream", OperatorInspection.run(this, inspection, inspectPip))
                 finish(Activity.RESULT_OK, result); return
             }
             val target = source
             if (target != null) {
-                result.putString("stream", LiveSourceVerification.run(this, target))
+                result.putString("stream", LiveSourceVerification.run(this, target, sourceSwipes))
                 finish(Activity.RESULT_OK, result)
                 return
             }

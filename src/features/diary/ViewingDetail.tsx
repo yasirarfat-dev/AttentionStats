@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { useLanguage } from '../../localization/LanguageContext';
@@ -44,31 +44,29 @@ export function ViewingDetail({
   const stacked = width / fontScale < 330;
   const rowStyle = [styles.row, stacked && styles.stacked];
   const summary = viewingSummary(days);
-  const hasPlayback = [
-    summary.watches,
-    summary.completions,
-    summary.playbackMs,
-    summary.visits,
-  ].some(value => value !== null);
+  // Every closed video visit has a watch time: player timing where readable, else time on screen (ADR-153).
+  const hasPlayback = summary.visits !== null && BigInt(summary.visits) > 0n;
   const showPlayback = hasPlayback || measurementEnabled === true;
   if (playbackOnly && !showPlayback) return null;
   const count = (value: string | null) =>
     value === null ? '—' : format.count(value);
   const duration = (value: string | null) =>
     format.duration(value === null ? null : Number(value));
-  const info =
-    playbackOnly && hasPlayback
-      ? `${copy.viewingPlaybackInfo} ${copy.playbackDerivedInfo}`
-      : showPlayback
-        ? copy.viewingPlaybackInfo
-        : copy.viewingDetailsInfo;
+  const info = showPlayback
+    ? `${copy.viewingPlaybackInfo} ${copy.playbackDerivedInfo}`
+    : copy.viewingDetailsInfo;
   const status = unavailable
     ? copy.viewingDetailsUnavailable
     : loading
       ? copy.loadingViewingDetails
-      : hasPlayback && measurementEnabled === false
-        ? copy.savedPlaybackOff
-        : null;
+      : null;
+  const pair = (left: ReactNode, right: ReactNode) => (
+    <View style={rowStyle}>
+      {left}
+      {!stacked && <StatDivider />}
+      {right}
+    </View>
+  );
   return (
     <Card
       title={copy.viewingDetails}
@@ -79,43 +77,28 @@ export function ViewingDetail({
       info={info}
     >
       {status && <Body muted>{status}</Body>}
-      {!playbackOnly && (
-        <View style={rowStyle}>
-          <Stat value={count(summary.photos)} label={copy.photosEncountered} />
-          {!stacked && <StatDivider />}
-          <Stat value={count(summary.ads)} label={copy.adsEncountered} />
-        </View>
-      )}
-      {showPlayback && (
-        <View style={rowStyle}>
-          <Stat
-            value={count(summary.watches)}
-            label={copy.threeSecondWatches}
-          />
-          {!stacked && <StatDivider />}
-          <Stat
-            value={count(summary.completions)}
-            label={copy.observedCompletions}
-          />
-        </View>
-      )}
-      {showPlayback && (
-        <View style={rowStyle}>
+      {!playbackOnly &&
+        pair(
+          <Stat value={count(summary.photos)} label={copy.photosEncountered} />,
+          <Stat value={count(summary.ads)} label={copy.adsEncountered} />,
+        )}
+      {showPlayback &&
+        pair(
           <Stat
             value={duration(summary.playbackMs)}
             label={copy.confirmedPlayback}
-          />
-          {!stacked && <StatDivider />}
-          <Stat value={count(summary.visits)} label={copy.measuredVisits} />
-        </View>
-      )}
-      {playbackOnly && hasPlayback && (
-        <View style={rowStyle}>
+          />,
           <Stat
             value={format.duration(summary.averagePlaybackMs)}
             label={copy.averageMeasuredPlayback}
-          />
-          {!stacked && <StatDivider />}
+          />,
+        )}
+      {showPlayback &&
+        pair(
+          <Stat
+            value={count(summary.watches)}
+            label={copy.threeSecondWatches}
+          />,
           <Stat
             value={
               summary.watchRate === null
@@ -123,15 +106,22 @@ export function ViewingDetail({
                 : format.percent(summary.watchRate)
             }
             label={copy.threeSecondWatchRate}
-          />
-        </View>
-      )}
-      {playbackOnly && summary.playbackBySource.length > 0 && (
+          />,
+        )}
+      {showPlayback &&
+        pair(
+          <Stat value={count(summary.visits)} label={copy.measuredVisits} />,
+          <Stat
+            value={count(summary.completions)}
+            label={copy.observedCompletions}
+          />,
+        )}
+      {summary.playbackBySource.length > 0 && (
         <View style={styles.breakdown}>
           <Divider />
           <SectionTitle compact>{copy.playbackByApp}</SectionTitle>
           {summary.playbackBySource.map(
-            ({ key, duration: ms, measured, watched }, index) => {
+            ({ key, duration: ms, measured, watched, player }, index) => {
               const source = reelsSources[key];
               const value = duration(ms);
               const visits = interpolate(copy.todayStatValue, {
@@ -142,6 +132,17 @@ export function ViewingDetail({
                 label: copy.threeSecondWatches,
                 value: count(watched),
               });
+              const onScreen =
+                measured !== null && BigInt(measured) > BigInt(player ?? '0')
+                  ? BigInt(player ?? '0') > 0n
+                    ? copy.watchPartlyOnScreen
+                    : copy.watchTimedOnScreen
+                  : null;
+              const summaryLine = interpolate(copy.watchRowDetail, {
+                visits: count(measured),
+                watches: count(watched),
+              });
+              const detail = [summaryLine, onScreen].filter(Boolean).join('\n');
               return (
                 <View key={key}>
                   {index > 0 && <Divider />}
@@ -155,7 +156,7 @@ export function ViewingDetail({
                       />
                     }
                     title={source.name}
-                    detail={`${visits} · ${watches}`}
+                    detail={detail}
                     value={value}
                     accessibilityLabel={[
                       source.name,
@@ -165,7 +166,10 @@ export function ViewingDetail({
                       }),
                       visits,
                       watches,
-                    ].join(', ')}
+                      onScreen,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
                   />
                 </View>
               );

@@ -395,6 +395,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
           icon="play"
           title="Measure Video Watches (Experimental)"
           value={diary.snapshot?.measurePlayback ?? false}
+          detail="Time videos from the player, leaving out pauses."
           disabled={!diary.snapshot}
           onChange={value => {
             if (!value) {
@@ -403,7 +404,7 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
             }
             Alert.alert(
               'Measure Video Watches?',
-              'Attention Stats uses readable position and duration from supported short-video players to record playback time on this device. A watch needs three confirmed seconds in one visit. Playback stays unknown when the player does not expose timing.',
+              'Attention Stats reads the progress bar or clock of supported short-video players to time playback on this device, so pauses and skipped parts are left out. Without it, or when an app shows no progress, watch time is how long each video stayed on screen.',
               [
                 { text: 'Cancel', style: 'cancel' },
                 {

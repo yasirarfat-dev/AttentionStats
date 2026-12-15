@@ -8,3 +8,10 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+
+# react-native-screens: ScreenContainer.requestLayout() runs from the View constructor, before the
+# non-null `layoutCallback` initializer, and relies on an intentional null check. Keeping the field
+# stops R8 from assuming its value and removing that guard (a release-only crash when tabs mount).
+-keepclassmembers class com.swmansion.rnscreens.ScreenContainer {
+    private final android.view.Choreographer$FrameCallback layoutCallback;
+}

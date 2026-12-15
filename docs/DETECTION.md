@@ -78,7 +78,15 @@ Video time is a subset of app time and is never added to it. Because the two com
 
 ### Playback metrics (experimental)
 
-On `develop`, **Measure Video Watches (Experimental)** in Settings restores the opt-in (ADR-149). Viewing Detail counts one watch per visit after 3,000 ms of confirmed playback and shows the measured duration. A full completion requires continuous playback from near the start to near the end. Paused visibility, seeks, buffering and missing samples contribute no elapsed time. Whole-second clocks use consecutive ticks and leave the initial partial tick unmeasured. YouTube Shorts uses a refreshed player-control reading while either playback feature is enabled. Playback stays unknown when the short-video player exposes only a fraction or no timing. Saved measurements remain visible when collection is off.
+Every closed video visit has a watch time (ADR-153). With **Measure Video Watches (Experimental)** on (ADR-149), the player times it: a clock where readable (YouTube Shorts, refreshed while either playback feature is enabled), otherwise the progress fraction (TikTok, Instagram Reels), which credits wall time only between plausible forward movements, at most 2 s each. Paused visibility, seeks, buffering and missing samples contribute no elapsed time. Whole-second clocks use consecutive ticks and leave the initial partial tick unmeasured. A completion requires continuous progress from near the start to near the end, or a loop from the end back to the start. A visit with no readable progress (Facebook, Snapchat Spotlight) or any visit with measurement off uses the time the video stayed on screen, so pauses count there, and has no completion. A 3-second watch is a visit with at least 3,000 ms of watch time. Viewing Detail marks apps timed partly or wholly by time on screen.
+
+| Source | Player timing (watch measurement on) |
+|---|---|
+| YouTube Shorts | Clock from the seek bar (English spoken description or clock pair) |
+| TikTok | Progress fraction, smooth at 400 ms sampling, loops visible (47.x, 15/12/26) |
+| Instagram Reels | Progress fraction, smooth at 400 ms sampling, loops visible (15/12/26) |
+| Facebook Reels | None; time on screen |
+| Snapchat Spotlight | None; time on screen |
 
 ### Not measured
 

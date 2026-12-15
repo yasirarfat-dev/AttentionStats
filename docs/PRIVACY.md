@@ -35,7 +35,7 @@ The device-local item key lets a later view of the same item be recognised as a 
 
 | Access | Why | Notes |
 |---|---|---|
-| AccessibilityService (`BIND_ACCESSIBILITY_SERVICE`) | Recognise supported short-video screens; draw the counter, breaks and covers; Back for blocks; one Pause tap before a break; optional auto-scroll swipes | Static package filter: the seven supported packages. `canRetrieveWindowContent`, `flagReportViewIds`, `flagIncludeNotImportantViews`, `canPerformGestures=true`, `isAccessibilityTool=false`. At runtime the filter widens to apps in the person's schedules/focus and adds interactive-window retrieval, reading only the foreground package for those apps |
+| AccessibilityService (`BIND_ACCESSIBILITY_SERVICE`) | Recognise supported short-video screens; draw the counter, breaks and covers; Back for blocks; one Pause tap before a break; optional auto-scroll swipes; covers and one media pause key for a covered picture-in-picture window (ADR-152) | Static package filter: the seven supported packages. `canRetrieveWindowContent`, `flagReportViewIds`, `flagIncludeNotImportantViews`, `canPerformGestures=true`, `isAccessibilityTool=false`. At runtime the filter widens to apps in the person's schedules/focus and adds interactive-window retrieval, reading only the foreground package for those apps |
 | `PACKAGE_USAGE_STATS` (Usage Access) | Optional app time and opens | Special access granted in Android Settings after a separate in-app consent |
 | Package visibility (`<queries>`) | Name/icon of supported apps; launcher, Home and dialer for app lists and cover exclusions | Seven explicit packages plus MAIN/LAUNCHER, MAIN/HOME and DIAL intents. No `QUERY_ALL_PACKAGES` |
 | `USE_BIOMETRIC` / `USE_FINGERPRINT` | Optional Protection Lock unlock | Normal permissions merged from AndroidX Biometric; the app receives only the authentication result |
@@ -51,7 +51,7 @@ Adding any new permission or data family is a design decision: ADR, in-app discl
 
 ## Consent and revocation
 
-Experimental watch measurement is off by default and asks separately in Settings (ADR-149). The service uses readable position and duration from a supported short-video player. It keeps intermediate positions in memory and saves confirmed duration and watch/completion flags in the existing encrypted history. Withdrawing consent stops new measurements and preserves saved history.
+Experimental watch measurement is off by default and asks separately in Settings (ADR-149). The service uses a readable clock or progress bar from a supported short-video player (ADR-153). Without it, watch statistics are derived from the stored on-screen time of each item. It keeps intermediate positions in memory and saves confirmed duration and watch/completion flags in the existing encrypted history. Withdrawing consent stops new measurements and preserves saved history.
 
 Next-release development (ADR-127): an optional shared daily video budget uses existing encounter totals, excluding photos and following the ad-count choice. Its enabled flag and daily count are encrypted settings, included in logical archives; schema-9 imports default to off, and applying any restore disables it. Budget covers use the existing Back/allowance actions and parent approval. The Focus session Quick Settings tile only opens the existing review page. No new collection family, permission, notification or transfer is introduced.
 

@@ -10,10 +10,20 @@ import java.security.MessageDigest
 
 /** Test-APK-only bounded inspection. Never serializes raw source labels or editable field values. */
 internal object OperatorInspection {
-    fun run(instrumentation: Instrumentation, target: String): String {
+    fun run(instrumentation: Instrumentation, target: String, pip: Boolean = false): String {
         val automation = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         automation.serviceInfo = automation.serviceInfo.apply {
             flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
+        if (pip) {
+            // A source's picture-in-picture window is never the active window; read it from the window list.
+            val packages = ReelApp.byKey(target)?.packages ?: return "UNAVAILABLE: unsupported source"
+            val window = automation.windows.firstOrNull { it.isInPictureInPictureMode && it.root?.packageName?.toString() in packages }
+                ?: return "UNAVAILABLE: no picture-in-picture window for $target"
+            val box = android.graphics.Rect().also { window.getBoundsInScreen(it) }
+            val pipRoot = window.root ?: return "UNAVAILABLE: empty window"
+            return try { "PIP " + inspectSource(instrumentation, target, pipRoot) + "; windowBounds=${box.left},${box.top},${box.right},${box.bottom}" }
+            finally { SnapshotReader.recycle(pipRoot) }
         }
         var pendingRoot = automation.rootInActiveWindow
         val until = android.os.SystemClock.elapsedRealtime() + 3_000
@@ -50,41 +60,46 @@ internal object OperatorInspection {
                 return rows.take(70).joinToString("\n")
             }
             if (app == null) return "UNAVAILABLE: unsupported source"
-            val snapshot = SnapshotReader.read(root, app.packages)
-            if (!snapshot.complete || snapshot.typing) return "UNAVAILABLE: incomplete or editable context"
-            val frame = AdapterRegistry.of(app).read(snapshot)
-            val file = File(context.cacheDir, "beta-layout-${app.key}.xml")
-            file.outputStream().use { output ->
-                val xml = android.util.Xml.newSerializer(); xml.setOutput(output, "UTF-8"); xml.startDocument("UTF-8", true)
-                xml.startTag(null, "hierarchy")
-                fun write(parent: Int) {
-                    snapshot.nodes.filter { it.parent == parent }.forEach { node ->
-                        xml.startTag(null, "node")
-                        xml.attribute(null, "package", snapshot.packageName)
-                        xml.attribute(null, "resource-id", node.id?.let { "${snapshot.packageName}:id/$it" } ?: "")
-                        xml.attribute(null, "class", node.cls)
-                        val box = node.bounds
-                        xml.attribute(null, "bounds", "[${box.left},${box.top}][${box.right},${box.bottom}]")
-                        xml.attribute(null, "text", sanitize(node.label ?: ""))
-                        xml.attribute(null, "content-desc", "")
-                        xml.attribute(null, "clickable", node.clickable.toString())
-                        xml.attribute(null, "scrollable", node.scrollable.toString())
-                        xml.attribute(null, "selected", node.selected.toString())
-                        write(node.index); xml.endTag(null, "node")
-                    }
-                }
-                write(-1); xml.endTag(null, "hierarchy"); xml.endDocument()
-            }
-            val navigation = snapshot.nodes.filter { node ->
-                node.clickable && node.bounds.height < snapshot.screen.height / 6 &&
-                    (node.bounds.top < snapshot.screen.top + snapshot.screen.height / 5 ||
-                        node.bounds.bottom > snapshot.screen.bottom - snapshot.screen.height / 6) &&
-                    node.label?.matches(Regex("Reels(?:[, ]+(?:tab|selected|not selected|[0-9]+|of|new|button))*", RegexOption.IGNORE_CASE)) == true
-            }.take(2).joinToString(";") { node ->
-                "${node.bounds.left},${node.bounds.top},${node.bounds.right},${node.bounds.bottom}"
-            }
-            return "CAPTURE ${app.key}: ${snapshot.nodes.size} sanitized nodes; ${frame.surface}/${frame.route}/${frame.category}; numericPlayback=${frame.positionMs != null}; progress=${frame.progress}; page=${frame.page}; fixedReelsNavigation=$navigation"
+            return inspectSource(instrumentation, target, root)
         } finally { SnapshotReader.recycle(root) }
+    }
+    private fun inspectSource(instrumentation: Instrumentation, target: String, root: android.view.accessibility.AccessibilityNodeInfo): String {
+        val context = instrumentation.targetContext
+        val app = ReelApp.byKey(target) ?: return "UNAVAILABLE: unsupported source"
+        val snapshot = SnapshotReader.read(root, app.packages)
+        if (!snapshot.complete || snapshot.typing) return "UNAVAILABLE: incomplete or editable context"
+        val frame = AdapterRegistry.of(app).read(snapshot)
+        val file = File(context.cacheDir, "beta-layout-${app.key}.xml")
+        file.outputStream().use { output ->
+            val xml = android.util.Xml.newSerializer(); xml.setOutput(output, "UTF-8"); xml.startDocument("UTF-8", true)
+            xml.startTag(null, "hierarchy")
+            fun write(parent: Int) {
+                snapshot.nodes.filter { it.parent == parent }.forEach { node ->
+                    xml.startTag(null, "node")
+                    xml.attribute(null, "package", snapshot.packageName)
+                    xml.attribute(null, "resource-id", node.id?.let { "${snapshot.packageName}:id/$it" } ?: "")
+                    xml.attribute(null, "class", node.cls)
+                    val box = node.bounds
+                    xml.attribute(null, "bounds", "[${box.left},${box.top}][${box.right},${box.bottom}]")
+                    xml.attribute(null, "text", sanitize(node.label ?: ""))
+                    xml.attribute(null, "content-desc", "")
+                    xml.attribute(null, "clickable", node.clickable.toString())
+                    xml.attribute(null, "scrollable", node.scrollable.toString())
+                    xml.attribute(null, "selected", node.selected.toString())
+                    write(node.index); xml.endTag(null, "node")
+                }
+            }
+            write(-1); xml.endTag(null, "hierarchy"); xml.endDocument()
+        }
+        val navigation = snapshot.nodes.filter { node ->
+            node.clickable && node.bounds.height < snapshot.screen.height / 6 &&
+                (node.bounds.top < snapshot.screen.top + snapshot.screen.height / 5 ||
+                    node.bounds.bottom > snapshot.screen.bottom - snapshot.screen.height / 6) &&
+                node.label?.matches(Regex("Reels(?:[, ]+(?:tab|selected|not selected|[0-9]+|of|new|button))*", RegexOption.IGNORE_CASE)) == true
+        }.take(2).joinToString(";") { node ->
+            "${node.bounds.left},${node.bounds.top},${node.bounds.right},${node.bounds.bottom}"
+        }
+        return "CAPTURE ${app.key}: ${snapshot.nodes.size} sanitized nodes; ${frame.surface}/${frame.route}/${frame.category}; numericPlayback=${frame.positionMs != null}; progress=${frame.progress}; page=${frame.page}; fixedReelsNavigation=$navigation"
     }
     private fun sanitize(value: String): String {
         val generic = setOf("home", "reels", "reel", "photo", "photos", "video", "videos", "share", "like", "comment", "comments", "react", "send", "sponsored", "ad", "spotlight", "stories", "camera", "chat", "map", "search", "follow", "following", "save", "more", "play", "pause", "turn sound on", "turn sound off", "play current reel", "watch reel", "story tray", "hide post", "hide ad", "for you", "marketplace")

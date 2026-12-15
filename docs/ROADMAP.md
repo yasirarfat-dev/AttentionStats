@@ -18,7 +18,7 @@ Planned work after 1.1.0, most valuable first within each group. Development pro
 
 - Attention Stats recognized the Reels tab in Instagram 457.0.0.55.73 and recorded a video and an ad. Exact counting on that route, Facebook auto-scroll, and TikTok regional and Lite builds still need qualification.
 - More sources and entry routes (for example short videos inside Reddit, X, LinkedIn and Pinterest), each with fixtures and live checks.
-- Experimental three-second watches and per-visit playback time are back on `develop` with separate consent (ADR-149). Qualify active versus paused playback, seeks and manual page changes by source and app version. Players with duration missing continue to report unknown watch time.
+- Watch statistics cover every source (ADR-153): player clock or progress fraction with measurement on, otherwise time on screen. Qualify completions, paused playback, seeks and manual page changes by source and app version, and look for progress signals in Facebook Reels and Snapchat Spotlight.
 - Non-English seek-bar readings for YouTube auto-scroll.
 
 ## Quality and platform

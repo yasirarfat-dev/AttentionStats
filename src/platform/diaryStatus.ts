@@ -28,6 +28,8 @@ const app = z.strictObject({
   playbackMs: count.nullable().default(null),
   watchCount: count.nullable().default(null),
   completionCount: count.nullable().default(null),
+  /** Visits timed by the player rather than by screen time (ADR-153). */
+  playerVideoCount: count.nullable().default(null),
 });
 const schema = z
   .strictObject({

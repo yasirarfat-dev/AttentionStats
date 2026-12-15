@@ -403,7 +403,7 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                   'Attention Stats uses Android’s Accessibility service to notice when a short-video player or a feed video is on screen in Instagram, Facebook, YouTube, TikTok or Snapchat. It looks at the screen’s layout and labels in memory, only to tell one video from the next.',
                 )}
                 {body(
-                  'It never records, saves or sends what you watch, type or message. Counts are stored encrypted on this phone and are eligible for Android backup. It only presses Back, swipes or taps once to pause a video for you when you turn on blocking, auto-scroll or mindful breaks.',
+                  'It never records, saves or sends what you watch, type or message. Counts are stored encrypted on this phone and are eligible for Android backup. It only presses Back, swipes, or pauses a video with one tap or one media pause for you when you turn on blocking, auto-scroll or mindful breaks.',
                 )}
               </Panel>
 

@@ -192,8 +192,18 @@ interface AttentionDao {
     suspend fun videoTotals(start: Long, end: Long): List<AppCount>
     @Query("SELECT appId, COUNT(*) AS count FROM Exposure WHERE occurredAtMs >= :start AND occurredAtMs < :end AND revisit = 0 AND (category = 'photo' OR mediaKind = 'photo') GROUP BY appId")
     suspend fun photoTotals(start: Long, end: Long): List<AppCount>
-    @Query("SELECT appId, COUNT(*) AS measured, SUM(playbackMs) AS duration, SUM(qualifiedWatch) AS qualified, SUM(observedCompletion) AS completed FROM Exposure WHERE occurredAtMs >= :start AND occurredAtMs < :end AND playbackMs >= 0 GROUP BY appId")
-    suspend fun playbackTotals(start: Long, end: Long): List<PlaybackTotal>
+    /**
+     * Watch totals per source (ADR-153). A video visit uses its player measurement when one was read, otherwise the
+     * time it stayed on screen. Photos are excluded; recognized ads follow the "count ads as videos" choice.
+     */
+    @Query("SELECT appId, COUNT(*) AS measured, " +
+        "SUM(CASE WHEN playbackMs >= 0 THEN playbackMs ELSE dwellMs END) AS duration, " +
+        "SUM(CASE WHEN playbackMs >= 0 THEN qualifiedWatch ELSE dwellMs >= 3000 END) AS qualified, " +
+        "SUM(CASE WHEN playbackMs >= 0 THEN observedCompletion ELSE 0 END) AS completed, " +
+        "SUM(playbackMs >= 0) AS player " +
+        "FROM Exposure WHERE occurredAtMs >= :start AND occurredAtMs < :end AND mediaKind != 'photo' " +
+        "AND (category = 'reel' OR (:ads AND category = 'ad')) AND (playbackMs >= 0 OR dwellMs >= 0) GROUP BY appId")
+    suspend fun playbackTotals(start: Long, end: Long, ads: Boolean): List<PlaybackTotal>
     @Query("SELECT * FROM ProtectionConfiguration WHERE id = 1")
     suspend fun protection(): ProtectionConfiguration?
     @Upsert suspend fun putProtection(value: ProtectionConfiguration)
@@ -297,7 +307,8 @@ data class CategoryTotal(val category: String, val count: Long)
 
 data class HistoryBounds(val firstMs: Long?, val lastMs: Long?)
 data class AppCount(val appId: String, val count: Long)
-data class PlaybackTotal(val appId: String, val measured: Long, val duration: Long, val qualified: Long, val completed: Long)
+data class PlaybackTotal(val appId: String, val measured: Long, val duration: Long, val qualified: Long, val completed: Long,
+    val player: Long)
 data class HourTotal(val category: Int, val count: Long)
 data class InterventionTotal(val kind: String, val choice: String, val count: Long)
 

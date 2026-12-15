@@ -12,7 +12,7 @@ import android.widget.TextSwitcher
 import android.widget.TextView
 
 /** Two clipped pages: the committed old value exits as the new value enters vertically. */
-internal class ScrollingCountView(context: Context, ink: Int, private val motion: Boolean) : TextSwitcher(context) {
+internal class ScrollingCountView(context: Context, ink: Int, private val motion: Boolean, halo: Int? = null) : TextSwitcher(context) {
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         clipChildren = true
@@ -22,6 +22,8 @@ internal class ScrollingCountView(context: Context, ink: Int, private val motion
         setFactory {
             TextView(context).apply {
                 setTextColor(ink); textSize = 14f
+                // A soft contrasting halo keeps the count legible on a translucent counter over any video.
+                halo?.let { setShadowLayer(4f * resources.displayMetrics.density, 0f, 0f, it) }
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 fontFeatureSettings = "tnum"
                 gravity = Gravity.CENTER; setSingleLine()

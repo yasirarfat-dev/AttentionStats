@@ -62,6 +62,8 @@ object FixtureTests {
         "youtube/home_feed.xml" to Expect(Surface.OUTSIDE),
         "youtube/short_opened_from_home.xml" to Expect(Surface.REELS, ReelRoute.VIEWER, PageCategory.REEL),
         "youtube/watch_page.xml" to Expect(Surface.OUTSIDE),
+        // Picture-in-picture Shorts expose structure but no item labels; nothing can be counted from them (ADR-152).
+        "youtube/shorts_pip.xml" to Expect(Surface.OUTSIDE),
         "tiktok/for_you_2.xml" to Expect(Surface.REELS, ReelRoute.VIEWER),
         "tiktok/for_you_3.xml" to Expect(Surface.REELS, ReelRoute.VIEWER),
         "instagram/home_feed_video.xml" to Expect(Surface.REELS, ReelRoute.HOME, PageCategory.REEL),
@@ -124,6 +126,13 @@ object FixtureTests {
             require(unknown.surface == Surface.UNKNOWN && unknown.identity == null, "incomplete layout stays unknown")
         }
         check(failures.isEmpty()) { failures.joinToString("\n", "Fixture failures:\n") }
+        val pip = parse(File(root, "youtube/shorts_pip.xml"))
+        check(PictureInPictureContent.shortVideo(ReelApp.YOUTUBE, pip)) { "Shorts structure in a picture-in-picture window" }
+        check(!PictureInPictureContent.shortVideo(ReelApp.YOUTUBE, parse(File(root, "youtube/watch_page.xml")))) { "long-form watch page is not Shorts" }
+        check(!PictureInPictureContent.shortVideo(ReelApp.YOUTUBE, ScreenSnapshot(pip.packageName, pip.windowId, pip.screen, pip.nodes,
+            complete = false, typing = false))) { "incomplete picture-in-picture layout stays unrecognized" }
+        check(!PictureInPictureContent.shortVideo(ReelApp.INSTAGRAM, parse(File(root, "instagram/reels_tab.xml")))) { "uncaptured sources stay unrecognized" }
+        checks += 4
         val snapchat = AdapterRegistry.of(ReelApp.SNAPCHAT)
         val first = snapchat.read(parse(File(root, "snapchat/spotlight.xml")))
         val next = snapchat.read(parse(File(root, "snapchat/spotlight_next.xml")))

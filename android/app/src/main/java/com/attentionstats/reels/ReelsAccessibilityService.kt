@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import com.attentionstats.MainActivity
@@ -26,6 +27,8 @@ import com.attentionstats.localization.AppLanguage
 import com.attentionstats.localization.BudgetCoverCopy
 import com.attentionstats.localization.OpeningPauseCopy
 import org.attentionstats.protection.EntryPauseGate
+import org.attentionstats.protection.PictureInPictureGate
+import org.attentionstats.detection.PictureInPictureContent
 import org.attentionstats.detection.AdapterFrame
 import org.attentionstats.detection.AdapterRegistry
 import org.attentionstats.detection.LayoutBounds
@@ -79,6 +82,8 @@ class ReelsAccessibilityService : AccessibilityService() {
     private var hud: CounterHudView? = null
     private var hudParams: WindowManager.LayoutParams? = null
     private var hudOffsetX = 0
+    private var dismissTarget: HudDismissTarget? = null
+    private var dragOrigin: Pair<Int, Int?>? = null
     private var hudOffsetY: Int? = null
     private var moveRemainderX = 0f
     private var moveRemainderY = 0f
@@ -108,6 +113,15 @@ class ReelsAccessibilityService : AccessibilityService() {
     @Volatile private var pendingEntry: PendingEntry? = null
     private var entryOverlay: InterventionOverlay? = null
     private var entryOverlayDeadline: Long? = null
+    /** Picture-in-picture windows keep playing outside the active window (ADR-152). */
+    private val pipGate = PictureInPictureGate()
+    private data class PipCover(val packageName: String, val bounds: Rect, val reason: String)
+    @Volatile private var pipCover: PipCover? = null
+    @Volatile private var pinnedPresent = false
+    private var pipOverlay: android.view.View? = null
+    private var pipOverlayParams: WindowManager.LayoutParams? = null
+    private var pipOverlayCover: PipCover? = null
+    private val playbackPauseHolders = HashSet<String>()
 
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -240,12 +254,14 @@ class ReelsAccessibilityService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         if (now - lastScan < 180) return 180 - (now - lastScan)
         lastScan = now
-        if (!interactive()) { coordinator.acquisitionStatus = "not_interactive"; foregroundPackage = null; scheduledPackage = null; pendingEntry = null; entryGate.clear(); outside(true); return null }
+        if (!interactive()) { coordinator.acquisitionStatus = "not_interactive"; foregroundPackage = null; scheduledPackage = null; pendingEntry = null; entryGate.clear(); pipGate.clear(); pipCover = null; pinnedPresent = false; outside(true); return null }
         val root = providerRoot() ?: run { coordinator.acquisitionStatus = "no_active_root"; foregroundPackage = null; scheduledPackage = null; pendingEntry = null; outside(false, transient = true); return 1_000L }
         try {
             val foreground = root.packageName?.toString()
             foregroundPackage = foreground
             coordinator.acquisitionStatus = "root_obtained"
+            if (foreground != packageName) pipGate.foreground(foreground, shortVideo = false, elapsed = now)
+            pipCover = evaluatePip(now)
             // Whole-app schedules read package ownership only. No labels/nodes of arbitrary apps.
             val targeted = foreground != null && foreground in coordinator.schedules.targets()
             val entryChoices = coordinator.schedules.plan.entryPauses.associate { it.packageName to it.seconds }
@@ -281,7 +297,7 @@ class ReelsAccessibilityService : AccessibilityService() {
             if (app == null || !coordinator.allowed(app)) {
                 // System UI (notification shade, volume) is not a departure.
                 outside(foreground != "com.android.systemui")
-                return if (targeted || foreground in entryChoices || foreground == "com.android.systemui") 1_000L else null
+                return if (targeted || foreground in entryChoices || foreground == "com.android.systemui" || pinnedPresent) 1_000L else null
             }
             if (currentApp != null && currentApp != app) outside(true)
             if (currentApp != app) coordinator.pauseDiarySurface()
@@ -307,6 +323,7 @@ class ReelsAccessibilityService : AccessibilityService() {
                 previousPage != null && currentPage != null &&
                 kotlin.math.abs(previousPage.top - currentPage.top) < snapshot.screen.height / 2
             if (frame.surface == Surface.REELS) lastReels = Seen(app, snapshot.windowId, now, frame, scrollSequence[app]?.get() ?: 0L)
+            pipGate.foreground(foreground, shortVideo = frame.surface == Surface.REELS && frame.route == ReelRoute.VIEWER, elapsed = now)
             lastFrame = frame
 
             val decision = coordinator.blockDecision(app, frame, foreground.orEmpty())
@@ -348,6 +365,41 @@ class ReelsAccessibilityService : AccessibilityService() {
         } finally { SnapshotReader.recycle(root) }
     }
 
+    /**
+     * Worker thread. Window type, bounds and package for each pinned window. Only an allowed source's own pinned
+     * window is read, and only its view IDs decide whether it shows short videos (ADR-152).
+     */
+    private fun evaluatePip(now: Long): PipCover? {
+        if (Build.VERSION.SDK_INT < 26) return null // Picture-in-picture starts with Android 8.
+        val pinned = try {
+            windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && it.isInPictureInPictureMode }
+        } catch (_: RuntimeException) { emptyList() }
+        val seen = LinkedHashMap<String, Pair<Rect, Boolean>>()
+        for (window in pinned) {
+            val root = window.root ?: continue
+            try {
+                val pinnedPackage = root.packageName?.toString() ?: continue
+                if (pinnedPackage == packageName || pinnedPackage in seen) continue
+                val app = ReelApp.byPackage(pinnedPackage)
+                val shortVideo = app != null && coordinator.allowed(app) &&
+                    PictureInPictureContent.shortVideo(app, SnapshotReader.read(root, app.packages))
+                seen[pinnedPackage] = Rect().also { window.getBoundsInScreen(it) } to shortVideo
+            } finally { SnapshotReader.recycle(root) }
+        }
+        pinnedPresent = seen.isNotEmpty()
+        for (pin in pipGate.observe(seen.keys, now)) {
+            val (bounds, structural) = seen[pin.packageName] ?: continue
+            val effective = if (structural) pin.copy(origin = PictureInPictureGate.Origin.SHORT_VIDEO) else pin
+            val wholeApp = coordinator.schedules.decision(pin.packageName, now).isNotEmpty()
+            val app = ReelApp.byPackage(pin.packageName)
+            val shortVideoBlocked = app != null &&
+                coordinator.blockDecision(app, AdapterFrame(Surface.REELS, ReelRoute.VIEWER), pin.packageName) != null
+            if (PictureInPictureGate.covers(effective, wholeApp, shortVideoBlocked)) return PipCover(pin.packageName, bounds,
+                when { wholeApp -> "app"; effective.leftThroughCover -> "left"; else -> "short_videos" })
+        }
+        return null
+    }
+
     private fun outside(departed: Boolean, transient: Boolean = false) {
         transientAcquisition = transient
         val app = currentApp
@@ -380,6 +432,8 @@ class ReelsAccessibilityService : AccessibilityService() {
 
     private fun renderOverlays() {
         if (destroyed) return
+        renderPip()
+        if (pipOverlay != null) schedule(1_000)
         if (com.attentionstats.protection.ProtectionLock.approving) { removeSchedule(); removeEntry(); removeIntervention(); removeHud(); return }
         renderSchedule()
         // Watchdog: while any cover is up, keep re-checking the screen even if no app sends events,
@@ -410,6 +464,7 @@ class ReelsAccessibilityService : AccessibilityService() {
             ((remaining + 999) / 1000).toInt(), copy?.home ?: "Go home", copy?.proceed ?: "Open anyway",
             {
                 pendingEntry = null
+                pipGate.leftThroughCover(entry.packageName)
                 removeEntry()
                 performGlobalAction(GLOBAL_ACTION_HOME)
                 schedule(0)
@@ -430,6 +485,7 @@ class ReelsAccessibilityService : AccessibilityService() {
             getSystemService(WindowManager::class.java).addView(view, params)
             entryOverlay = view
             entryOverlayDeadline = entry.deadline
+            pausePlayback(true, "entry")
         } catch (_: RuntimeException) { view.finish() }
     }
 
@@ -439,6 +495,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         try { getSystemService(WindowManager::class.java).removeView(view) } catch (_: RuntimeException) { }
         entryOverlay = null
         entryOverlayDeadline = null
+        pausePlayback(false, "entry")
     }
 
     private fun renderSchedule() {
@@ -449,10 +506,10 @@ class ReelsAccessibilityService : AccessibilityService() {
         val view = InterventionOverlay(this, InterventionOverlay.Mode.BLOCK, "A Little Time Away",
             "This app is covered by your focus session or a blocking period. End focus or change schedules in Attention Stats, or allow a short visit.",
             0, "Open Attention Stats", "Allow more time",
-            { scheduledPackage = null; removeSchedule(); open("attentionstats://protect") },
+            { scheduledPackage = null; pipGate.leftThroughCover(target); removeSchedule(); open("attentionstats://protect") },
             {},
             stats = coordinator.liveOverlay?.let { InterventionOverlay.Stats(it.visit, it.today, 0) },
-            onChoice = { performGlobalAction(GLOBAL_ACTION_HOME) },
+            onChoice = { pipGate.leftThroughCover(target); performGlobalAction(GLOBAL_ACTION_HOME) },
             onAllow = { minutes -> coordinator.allowScheduled(target, minutes) { scheduledPackage = null; removeSchedule(); schedule(0) } })
         val params = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
@@ -460,7 +517,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         try {
             getSystemService(WindowManager::class.java).addView(view, params)
             scheduleOverlay = view; scheduleOverlayPackage = target
-            pausePlayback(true)
+            pausePlayback(true, "schedule")
         } catch (_: RuntimeException) { view.finish(); scheduleOverlay = null; scheduleOverlayPackage = null }
     }
     private fun removeSchedule() {
@@ -468,7 +525,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         view.finish()
         try { getSystemService(WindowManager::class.java).removeView(view) } catch (_: RuntimeException) { }
         scheduleOverlay = null; scheduleOverlayPackage = null
-        pausePlayback(false)
+        pausePlayback(false, "schedule")
     }
 
     private fun renderIntervention() {
@@ -505,7 +562,7 @@ class ReelsAccessibilityService : AccessibilityService() {
                     append(" since you unlocked.")
                     if (compactBreak) append("\nPause the video when you're ready for a quiet moment.")
                 }, coordinator.breakSeconds, "I'm done for now", "Keep watching",
-                { dismissBreak("left"); performGlobalAction(GLOBAL_ACTION_HOME) },
+                { dismissBreak("left"); foregroundPackage?.let(pipGate::leftThroughCover); performGlobalAction(GLOBAL_ACTION_HOME) },
                 { dismissBreak("continued") }, compact = compactBreak,
                 stats = InterventionOverlay.Stats(session, coordinator.liveOverlay?.today ?: 0, minutes))
             else -> InterventionOverlay(this, InterventionOverlay.Mode.BLOCK,
@@ -525,7 +582,7 @@ class ReelsAccessibilityService : AccessibilityService() {
                 },
                 {},
                 stats = InterventionOverlay.Stats(coordinator.liveOverlay?.visit ?: 0, coordinator.liveOverlay?.today ?: 0, 0),
-                onChoice = { decide("left"); blockActedAt = 0; removeIntervention(); performGlobalAction(GLOBAL_ACTION_HOME) },
+                onChoice = { decide("left"); blockActedAt = 0; foregroundPackage?.let(pipGate::leftThroughCover); removeIntervention(); performGlobalAction(GLOBAL_ACTION_HOME) },
                 onAllow = { minutes -> coordinator.allowFor(current, minutes) { decide("allowed"); removeIntervention(); schedule(0) } },
                 budgetCopy = budgetCopy)
         }
@@ -551,7 +608,7 @@ class ReelsAccessibilityService : AccessibilityService() {
             val receipt = org.attentionstats.protection.InterventionOutcome { id, choice -> coordinator.decideIntervention(id, choice) }
             interventionReceipt = receipt
             view.alpha = 0f; view.animate().alpha(1f).setDuration(220).start()
-            if (wanted != "break") pausePlayback(true)
+            if (wanted != "break") pausePlayback(true, "intervention")
             coordinator.recordIntervention(current, wanted) { id ->
                 receipt.recorded(id)
             }
@@ -671,7 +728,7 @@ class ReelsAccessibilityService : AccessibilityService() {
             view.finish()
             try { getSystemService(WindowManager::class.java).removeView(view) } catch (_: RuntimeException) { }
         }
-        if (intervention != null) pausePlayback(false)
+        if (intervention != null) pausePlayback(false, "intervention")
         intervention = null; interventionKind = null; interventionApp = null; interventionReceipt = null
     }
 
@@ -706,10 +763,12 @@ class ReelsAccessibilityService : AccessibilityService() {
         return done.await(1_500, java.util.concurrent.TimeUnit.MILLISECONDS) && completed.get()
     }
 
-    private fun pausePlayback(pause: Boolean) {
+    /** Transient audio focus while any cover is shown; well-behaved players pause and resume afterwards. */
+    private fun pausePlayback(pause: Boolean, holder: String) {
+        if (pause) playbackPauseHolders += holder else playbackPauseHolders -= holder
         val audio = getSystemService(AudioManager::class.java) ?: return
         if (Build.VERSION.SDK_INT < 26) return
-        if (pause) {
+        if (playbackPauseHolders.isNotEmpty()) {
             if (focusRequest != null) return
             val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
@@ -717,6 +776,58 @@ class ReelsAccessibilityService : AccessibilityService() {
                 .setOnAudioFocusChangeListener { }.build()
             if (audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) focusRequest = request
         } else focusRequest?.let { audio.abandonAudioFocusRequest(it); focusRequest = null }
+    }
+
+    /**
+     * One standard media pause key, sent only when a covered picture-in-picture window has just appeared. Android
+     * routes it to the active media session, which at that moment is the pinned player (ADR-152).
+     */
+    private fun pauseActiveMedia() {
+        val audio = getSystemService(AudioManager::class.java) ?: return
+        val now = SystemClock.uptimeMillis()
+        for (action in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP))
+            audio.dispatchMediaKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_MEDIA_PAUSE, 0))
+    }
+
+    private fun renderPip() {
+        val cover = pipCover?.takeIf { interactive() && coordinator.grantEnabled() }
+        val current = pipOverlayCover
+        val view = pipOverlay
+        val params = pipOverlayParams
+        if (cover != null && current != null && view != null && params != null && cover.packageName == current.packageName) {
+            if (cover.bounds != current.bounds) {
+                placePip(params, cover.bounds)
+                try { getSystemService(WindowManager::class.java).updateViewLayout(view, params) } catch (_: RuntimeException) { }
+            }
+            pipOverlayCover = cover
+            return
+        }
+        removePip()
+        if (cover == null) return
+        val overlay = PipCoverView(this)
+        val layout = WindowManager.LayoutParams(cover.bounds.width(), cover.bounds.height(),
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START }
+        placePip(layout, cover.bounds)
+        try {
+            getSystemService(WindowManager::class.java).addView(overlay, layout)
+            pipOverlay = overlay; pipOverlayParams = layout; pipOverlayCover = cover
+            pauseActiveMedia()
+            pausePlayback(true, "pip")
+        } catch (_: RuntimeException) { pipOverlay = null; pipOverlayParams = null; pipOverlayCover = null }
+    }
+
+    private fun placePip(params: WindowManager.LayoutParams, bounds: Rect) {
+        params.x = bounds.left; params.y = bounds.top; params.width = bounds.width(); params.height = bounds.height()
+    }
+
+    private fun removePip() {
+        val view = pipOverlay ?: return
+        try { getSystemService(WindowManager::class.java).removeView(view) } catch (_: RuntimeException) { }
+        pipOverlay = null; pipOverlayParams = null; pipOverlayCover = null
+        pausePlayback(false, "pip")
     }
 
     private fun renderHud() {
@@ -779,6 +890,9 @@ class ReelsAccessibilityService : AccessibilityService() {
                 y = hudOffsetY ?: (32 * density).toInt()
             }
             view.moveCounter = { dx, dy -> moveCounter(dx, dy) }
+            view.onDragStart = ::showDismissTarget
+            view.onDragMove = { x, y -> dismissTarget?.arm(dismissTarget?.contains(x, y) == true) }
+            view.onDragEnd = ::finishCounterDrag
             view.resetPosition = {
                 hudParams?.let { current ->
                     hudOffsetX = 0; hudOffsetY = (32 * density).toInt()
@@ -917,6 +1031,45 @@ class ReelsAccessibilityService : AccessibilityService() {
         removeHud()
     }
 
+    /** Shows the drop-to-hide target above the navigation bar and remembers where the drag began. */
+    private fun showDismissTarget() {
+        if (dismissTarget != null) return
+        dragOrigin = hudOffsetX to hudOffsetY
+        val target = HudDismissTarget(this)
+        val density = resources.displayMetrics.density
+        val params = WindowManager.LayoutParams(WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            // Keep the target and its label above the navigation bar.
+            // An overlay window reports no navigation inset; read it from the display's window metrics.
+            val navigation = if (Build.VERSION.SDK_INT >= 30) getSystemService(WindowManager::class.java)
+                .currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+                    android.view.WindowInsets.Type.navigationBars()).bottom else (48 * density).toInt()
+            y = navigation + (24 * density).toInt()
+        }
+        try { getSystemService(WindowManager::class.java).addView(target, params); dismissTarget = target; target.appear() }
+        catch (_: RuntimeException) { dismissTarget = null }
+    }
+
+    private fun removeDismissTarget() {
+        dismissTarget?.let { view -> try { getSystemService(WindowManager::class.java).removeView(view) } catch (_: RuntimeException) { } }
+        dismissTarget = null
+    }
+
+    /** A drop on the target hides the counter for this visit and returns it to where the drag began. */
+    private fun finishCounterDrag(rawX: Float, rawY: Float, released: Boolean): Boolean {
+        val dropped = released && dismissTarget?.contains(rawX, rawY) == true
+        removeDismissTarget()
+        val origin = dragOrigin
+        dragOrigin = null
+        if (!dropped) return false
+        if (origin != null) { hudOffsetX = origin.first; hudOffsetY = origin.second; moveRemainderX = 0f; moveRemainderY = 0f }
+        hideCounterThisVisit()
+        return true
+    }
+
     private fun hideCounterThisVisit() {
         currentApp?.let { visitHudVisibility.hide(it) }
         AutoScrollSession.suspendActions("counter_hidden")
@@ -932,6 +1085,7 @@ class ReelsAccessibilityService : AccessibilityService() {
 
     private fun removeHud() {
         if (Looper.myLooper() != Looper.getMainLooper()) { main.post { removeHud() }; return }
+        removeDismissTarget()
         hud?.let { view -> try { getSystemService(WindowManager::class.java).removeView(view) } catch (_: RuntimeException) { } }
         hud = null
         hudParams = null
@@ -940,6 +1094,7 @@ class ReelsAccessibilityService : AccessibilityService() {
     override fun onInterrupt() { }
 
     override fun onDestroy() {
+        removePip()
         removeSchedule()
         removeEntry()
         destroyed = true

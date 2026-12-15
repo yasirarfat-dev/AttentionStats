@@ -161,5 +161,52 @@ fun main() {
     invalidFocus(focus.copy(deadlineMs = 1_000_001), "fractional minute focus rejected")
     invalidFocus(focus.copy(boot = -1), "unknown boot cannot start focus")
     invalidFocus(focus.copy(packages = emptySet()), "empty focus targets rejected")
+
+    // Picture-in-picture (ADR-152): package names, elapsed time and the last viewer kind only.
+    val pipGate = PictureInPictureGate(originWindowMs = 4_000)
+    val tube = "com.google.android.youtube"
+    val launcher = "com.example.launcher"
+    pipGate.foreground(tube, shortVideo = true, elapsed = 10_000)
+    pipGate.foreground(launcher, shortVideo = false, elapsed = 10_500)
+    expect(pipGate.observe(setOf(tube), 11_000).single().origin == PictureInPictureGate.Origin.SHORT_VIDEO,
+        "the launcher seen before the window appears keeps the viewer origin")
+    val pipShorts = PictureInPictureGate(originWindowMs = 4_000)
+    pipShorts.foreground(tube, shortVideo = true, elapsed = 10_000)
+    val fromShorts = pipShorts.observe(setOf(tube), 12_000).single()
+    expect(fromShorts.origin == PictureInPictureGate.Origin.SHORT_VIDEO, "window right after a short-video viewer is short video")
+    pipShorts.foreground(launcher, shortVideo = false, elapsed = 13_000)
+    expect(pipShorts.observe(setOf(tube), 60_000).single().origin == PictureInPictureGate.Origin.SHORT_VIDEO,
+        "a window keeps its origin while it stays pinned")
+    expect(pipShorts.observe(emptySet(), 61_000).isEmpty(), "closed window is forgotten")
+    pipShorts.foreground(tube, shortVideo = true, elapsed = 62_000)
+    expect(pipShorts.observe(setOf(tube), 70_000).single().origin == PictureInPictureGate.Origin.OTHER,
+        "a window that appears long after the viewer is ordinary")
+    val pipLeft = PictureInPictureGate()
+    pipLeft.foreground(tube, shortVideo = false, elapsed = 1_000)
+    pipLeft.leftThroughCover(tube)
+    pipLeft.foreground(launcher, shortVideo = false, elapsed = 1_200)
+    val left = pipLeft.observe(setOf(tube), 1_400).single()
+    expect(left.leftThroughCover, "leaving through a cover marks the following window")
+    expect(PictureInPictureGate.covers(left, wholeAppBlocked = false, shortVideoBlocked = false), "window after a cover departure is covered")
+    pipLeft.foreground(tube, shortVideo = false, elapsed = 1_600)
+    expect(pipLeft.observe(setOf(tube), 1_700).single().leftThroughCover, "tapping the pinned window keeps the departure")
+    expect(pipLeft.observe(emptySet(), 1_800).isEmpty(), "expanded window leaves the pinned set")
+    pipLeft.foreground(tube, shortVideo = false, elapsed = 1_900)
+    expect(!pipLeft.observe(setOf(tube), 2_000).single().leftThroughCover, "a full-screen reopening starts a fresh visit")
+    val ordinary = PictureInPictureGate.Pinned(tube, PictureInPictureGate.Origin.OTHER, leftThroughCover = false)
+    val shortWindow = ordinary.copy(origin = PictureInPictureGate.Origin.SHORT_VIDEO)
+    expect(PictureInPictureGate.covers(ordinary, wholeAppBlocked = true, shortVideoBlocked = false), "whole-app rules cover any window")
+    expect(!PictureInPictureGate.covers(ordinary, wholeAppBlocked = false, shortVideoBlocked = true), "short-video rules leave ordinary video alone")
+    expect(PictureInPictureGate.covers(shortWindow, wholeAppBlocked = false, shortVideoBlocked = true), "short-video rules cover a window from a short-video viewer")
+    expect(!PictureInPictureGate.covers(shortWindow, wholeAppBlocked = false, shortVideoBlocked = false), "no rule, no cover")
+    expect(PictureInPictureGate.readable(shortWindow, sourceAllowed = true, covered = false), "allowed short-video window is read")
+    expect(!PictureInPictureGate.readable(shortWindow, sourceAllowed = false, covered = false), "withdrawn consent is never read")
+    expect(!PictureInPictureGate.readable(shortWindow, sourceAllowed = true, covered = true), "covered window is not read")
+    expect(!PictureInPictureGate.readable(ordinary, sourceAllowed = true, covered = false), "ordinary video window is not read")
+    pipShorts.foreground(tube, shortVideo = true, elapsed = 80_000)
+    pipShorts.leftThroughCover(tube)
+    expect(pipShorts.observe(setOf(tube), 1_000).single().let { it.origin == PictureInPictureGate.Origin.OTHER && !it.leftThroughCover },
+        "elapsed rollback forgets origins and departures")
+    expect(runCatching { pipShorts.observe(emptySet(), -1) }.isFailure, "negative elapsed rejected")
     println("PASS: $checks schedule boundary, overlap, validation and recovery checks")
 }

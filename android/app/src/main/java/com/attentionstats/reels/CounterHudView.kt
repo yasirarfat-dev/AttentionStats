@@ -27,9 +27,12 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
     private fun dp(value: Int) = (value * density).toInt()
     private val palette = AppearanceOwner.palette(context)
     private val motion = AppearanceOwner.motion(context)
+    /** Halo in the canvas colour: dark behind light ink, light behind dark ink. */
+    private val halo = palette.canvas
+    private fun TextView.withHalo() = apply { setShadowLayer(4f * density, 0f, 0f, halo) }
     private val header = LinearLayout(context)
     private val details = LinearLayout(context)
-    private val autoScroll = TextView(context).apply {
+    private val autoScroll = TextView(context).withHalo().apply {
         text = "Autoscroll"
         textSize = 14f; setTextColor(palette.accent); gravity = Gravity.CENTER
         minHeight = dp(48); setPadding(dp(12), 0, dp(12), 0)
@@ -47,12 +50,12 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
     private val today = number()
     private val sessionIcon = icon("session")
     private val todayIcon = icon("today")
-    private val unlockHeading = TextView(context).apply {
+    private val unlockHeading = TextView(context).withHalo().apply {
         setTextColor(palette.muted); textSize = 11f; text = "Session"; gravity = Gravity.CENTER
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     /** Shown instead of the counts while counting is paused; tapping resumes. */
-    private val pausedLabel = TextView(context).apply {
+    private val pausedLabel = TextView(context).withHalo().apply {
         text = "Tap to resume counting"; textSize = 14f; setTextColor(palette.text); visibility = GONE
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
@@ -71,17 +74,22 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
     private var countingDescription: CharSequence = ""
     private var showIcons = true
     var moveCounter: (Float, Float) -> Unit = { _, _ -> }
+    /** Drag lifecycle at screen coordinates, for the drop-to-hide target. Returns true when the drop hid the counter. */
+    var onDragStart: () -> Unit = {}
+    var onDragMove: (Float, Float) -> Unit = { _, _ -> }
+    var onDragEnd: (Float, Float, Boolean) -> Boolean = { _, _, _ -> false }
     var resetPosition: () -> Unit = {}
 
     init {
         orientation = VERTICAL
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         background = GradientDrawable().apply {
-            setColor(palette.surface); cornerRadius = dp(24).toFloat()
-            setStroke(dp(1), ColorUtils.blendARGB(palette.border, palette.text, .24f))
+            // Translucent over the video (ADR-038), in the theme's colours.
+            setColor(ColorUtils.setAlphaComponent(palette.surface, COLLAPSED_ALPHA)); cornerRadius = dp(24).toFloat()
+            setStroke(dp(2), ColorUtils.blendARGB(palette.border, palette.text, .24f))
         }
-        elevation = dp(4).toFloat()
-        clipToOutline = true
+        // No elevation: its shadow would show through the translucent fill. The 2 dp outline defines the shape and
+        // is not clipped, so it keeps one width around the curves. Nothing inside draws to the edges.
         header.apply {
             gravity = Gravity.CENTER; minimumHeight = dp(48)
             setPadding(dp(14), 0, dp(14), 0)
@@ -105,15 +113,26 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
                         true
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        if (!dragging && (kotlin.math.abs(event.rawX - downX) > slop || kotlin.math.abs(event.rawY - downY) > slop)) dragging = true
-                        if (dragging) { moveCounter(event.rawX - lastX, event.rawY - lastY); lastX = event.rawX; lastY = event.rawY }
+                        if (!dragging && (kotlin.math.abs(event.rawX - downX) > slop || kotlin.math.abs(event.rawY - downY) > slop)) {
+                            dragging = true
+                            onDragStart()
+                        }
+                        if (dragging) {
+                            moveCounter(event.rawX - lastX, event.rawY - lastY); lastX = event.rawX; lastY = event.rawY
+                            onDragMove(event.rawX, event.rawY)
+                        }
                         true
                     }
                     MotionEvent.ACTION_UP -> {
-                        if (dragging) moveCounter(event.rawX - lastX, event.rawY - lastY) else target.performClick()
+                        if (dragging) {
+                            if (!onDragEnd(event.rawX, event.rawY, true)) moveCounter(event.rawX - lastX, event.rawY - lastY)
+                        } else target.performClick()
                         dragging = false; true
                     }
-                    MotionEvent.ACTION_CANCEL -> { dragging = false; true }
+                    MotionEvent.ACTION_CANCEL -> {
+                        if (dragging) onDragEnd(event.rawX, event.rawY, false)
+                        dragging = false; true
+                    }
                     else -> false
                 }
             }
@@ -191,7 +210,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         addView(details, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
-    private fun number() = ScrollingCountView(context, palette.text, motion)
+    private fun number() = ScrollingCountView(context, palette.text, motion, halo)
 
     fun setAutoScrollControl(visible: Boolean, running: Boolean, ready: Boolean, allowed: Boolean = true) {
         val justStarted = running && !autoControlRunning
@@ -254,7 +273,9 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         details.visibility = if (value) VISIBLE else GONE
         updateAutoVisibility()
         val highlight = if (palette.outlinedSurfaces) palette.tint else palette.raised
-        (background as GradientDrawable).setColor(if (value) highlight else palette.surface)
+        (background as GradientDrawable).setColor(
+            if (value) ColorUtils.setAlphaComponent(highlight, EXPANDED_ALPHA)
+            else ColorUtils.setAlphaComponent(palette.surface, COLLAPSED_ALPHA))
         header.isSelected = value
         if (android.os.Build.VERSION.SDK_INT >= 30)
             header.stateDescription = if (value) "Expanded" else "Collapsed"
@@ -309,6 +330,7 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = palette.accent; style = Paint.Style.STROKE; strokeWidth = 1.6f
             strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+            setShadowLayer(2.5f, 0f, 0f, ColorUtils.setAlphaComponent(palette.canvas, 230))
         }
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
@@ -352,5 +374,8 @@ internal class CounterHudView(context: Context, onOpen: () -> Unit, onPause: () 
     private companion object {
         /** Width of each number column (Unlock, Today) so headings and counts share one centre line. */
         const val COLUMN = 64
+        /** Background opacity over the video (ADR-038): collapsed glance, expanded details. */
+        const val COLLAPSED_ALPHA = 96
+        const val EXPANDED_ALPHA = 214
     }
 }

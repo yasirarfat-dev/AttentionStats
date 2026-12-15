@@ -171,7 +171,7 @@ internal object HistoricalMigrationVerification {
                 }
                 val data = store.database.data()
                 expect(data.dayCount("instagram", 0, 10_000) == 2L, "v$version retained encounters query")
-                expect(data.playbackTotals(0, 10_000).isEmpty(), "v$version unknown playback not fabricated")
+                expect(data.playbackTotals(0, 10_000, true).isEmpty(), "v$version unknown playback not fabricated")
                 expect(data.diary()?.measurePlayback == false, "v$version playback consent off")
                 val diary = checkNotNull(data.diary())
                 // Existing rows receive SQL migration defaults; a newly initialized row uses Kotlin defaults.
