@@ -70,11 +70,21 @@ def main() -> int:
                 "-dname", "CN=Android Debug,O=Android,C=US",
             ], check=True, env=env)
     wrapper = ROOT / "android" / ("gradlew.bat" if os.name == "nt" else "gradlew")
-    return subprocess.run([str(wrapper), *args.tasks,
-                           *(["--daemon", "-Dorg.gradle.daemon.idletimeout=600000"] if args.reuse_daemon else ["--no-daemon"]), "--console=plain",
-                           f"--max-workers={args.workers}", "-Pandroid.builder.sdkDownload=false",
-                           f"-PreactNativeArchitectures={architectures}", *(["--write-locks"] if args.write_locks else [])],
-                          cwd=ROOT / "android", env=env).returncode
+    # Per-CPU APK splits also limit which CPU types the app's own native code is compiled for, so a
+    # bundle built in the same run as the split APKs would lack it on x86 (ADR-158). Run them apart.
+    runs = [args.tasks]
+    apk_tasks = [task for task in args.tasks if task.endswith("assembleRelease")]
+    if apk_tasks and any(task.endswith("bundleRelease") for task in args.tasks):
+        runs = [[task for task in args.tasks if task not in apk_tasks], apk_tasks]
+    for tasks in runs:
+        code = subprocess.run([str(wrapper), *tasks,
+                               *(["--daemon", "-Dorg.gradle.daemon.idletimeout=600000"] if args.reuse_daemon else ["--no-daemon"]),
+                               "--console=plain", f"--max-workers={args.workers}", "-Pandroid.builder.sdkDownload=false",
+                               f"-PreactNativeArchitectures={architectures}", *(["--write-locks"] if args.write_locks else [])],
+                              cwd=ROOT / "android", env=env).returncode
+        if code:
+            return code
+    return 0
 
 
 if __name__ == "__main__":

@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -12,12 +11,20 @@ import {
   Easing,
   Image,
   Linking,
+  Pressable,
   Text,
   View,
-  type LayoutChangeEvent,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  RadialGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { insetOutline, usesOutlinedSurfaces } from '../../ui/customPalette';
 import { reelsSources, reelsSourceKeys } from '../../platform';
@@ -31,18 +38,29 @@ import { countingReady, useReels } from '../sources';
 
 const SOURCE_URL = 'https://github.com/yasirarfat-dev/AttentionStats';
 
-const promises: { icon: IconName; title: string; detail: string }[] = [
+type Row = { icon: IconName; title: string; detail: string };
+
+/**
+ * Trust first, with facts anyone can check on their own phone or in the source code
+ * (ADR-163). Never invented numbers, reviews or badges.
+ */
+const promises: Row[] = [
   {
-    icon: 'phone',
-    title: 'Local and Encrypted by Default',
+    icon: 'cloudoff',
+    title: 'No Internet Access',
     detail:
-      'No developer server or app account. Automatic backup uses your Android backup settings; turn it off in Settings → Backup & Restore.',
+      'The app has no Internet permission, so your history can’t leave this phone. See for yourself in App info → Permissions.',
+  },
+  {
+    icon: 'lock',
+    title: 'Local and Encrypted',
+    detail:
+      'No account and no developer server. Android may include it in your device backup; turn that off in Settings → Backup & Restore.',
   },
   {
     icon: 'noads',
-    title: 'No Ads or Developer Telemetry',
-    detail:
-      'No data sent to us. Android may back up your history to your device backup account. No data sales, nothing to pay for.',
+    title: 'No Ads, No Tracking',
+    detail: 'No analytics, no data sales and nothing to pay for.',
   },
   {
     icon: 'code',
@@ -50,18 +68,18 @@ const promises: { icon: IconName; title: string; detail: string }[] = [
     detail: 'Every line is public. Anyone can check what it does.',
   },
   {
-    icon: 'lock',
+    icon: 'shield',
     title: 'You Stay in Control',
     detail: 'Pause counting or delete everything whenever you like.',
   },
 ];
 
-const features: { icon: IconName; title: string; detail: string }[] = [
+const features: Row[] = [
   {
     icon: 'play',
-    title: 'Counts Recognized Short Videos',
+    title: 'Counts Your Short Videos',
     detail:
-      'Reels, Shorts, TikToks and Spotlight. Detection is an estimate and varies with app layouts.',
+      'Reels, Shorts, TikToks and Spotlight, recognized as you scroll. Counts are estimates and vary with app layouts.',
   },
   {
     icon: 'clock',
@@ -71,7 +89,7 @@ const features: { icon: IconName; title: string; detail: string }[] = [
   {
     icon: 'heart',
     title: 'Gentle Breaks',
-    detail: 'A calm pause after the number of videos you choose.',
+    detail: 'A calm breathing pause after the number of videos you choose.',
   },
   {
     icon: 'block',
@@ -81,27 +99,11 @@ const features: { icon: IconName; title: string; detail: string }[] = [
 ];
 
 /**
- * Fit steps, tried in order until a page fits the window: spacing shrinks first, then text a
- * little, then the optional help card goes. If the smallest step still overflows (very large
- * system text), the page scrolls with its actions at the end; nothing ever sits under them.
+ * First run: earn trust first, show the value second, then a guided setup. Text stays at full
+ * size; the page scrolls under a header and above pinned actions, so nothing is ever covered.
  */
-type Fit = { space: number; text: number; trim: boolean };
-const FULL: Fit = { space: 1, text: 1, trim: false };
-const FIT: Fit[] = [
-  FULL,
-  { space: 0.8, text: 1, trim: false },
-  { space: 0.65, text: 0.95, trim: false },
-  { space: 0.55, text: 0.95, trim: true },
-  { space: 0.5, text: 0.9, trim: true },
-  { space: 0.45, text: 0.85, trim: true },
-  { space: 0.4, text: 0.8, trim: true },
-];
-
-/** First run: earn trust first, explain value second, then a guided two-step setup. */
 export function WelcomeScreen({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0);
-  const motion = useMotion();
-  const [reveal] = useState(() => new Animated.Value(0));
   const scrollRef = useRef<ScrollViewInstance>(null);
   useLayoutEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -129,76 +131,38 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
     !!reels.snapshot?.serviceConnected;
   const usage =
     !!diary.snapshot?.usageEnabled && !!diary.snapshot?.usageGranted;
-
-  // Measure the page against the window and step down until it fits (see FIT).
-  const [viewport, setViewport] = useState(0);
-  const sizes = useRef({ top: 0, footer: 0 });
-  const key = `${step}|${viewport}|${allowed}|${accessibility}|${usage}`;
-  const [fitState, setFitState] = useState({
-    key: '',
-    level: 0,
-    settled: false,
-  });
-  const current =
-    fitState.key === key ? fitState : { key, level: 0, settled: false };
-  useLayoutEffect(() => {
-    if (!current.settled || !motion) return;
-    reveal.setValue(0);
-    const animation = Animated.timing(reveal, {
-      toValue: 1,
-      duration: 180,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-      isInteraction: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [current.settled, motion, reveal, step]);
-  const fit = FIT[current.level] ?? FULL;
-  const padTop = insets.top + Math.round(12 * fit.space);
-  const padBottom = insets.bottom + 8;
-  const evaluate = useCallback(() => {
-    const { top, footer } = sizes.current;
-    if (!viewport || !top || !footer) return;
-    const gap = Math.round(16 * fit.space);
-    const fits = padTop + top + gap + footer + padBottom <= viewport;
-    if (!fits && current.level < FIT.length - 1)
-      setFitState({ key, level: current.level + 1, settled: false });
-    else if (!current.settled)
-      setFitState({ key, level: current.level, settled: true });
-  }, [
-    viewport,
-    fit.space,
-    padTop,
-    padBottom,
-    current.level,
-    current.settled,
-    key,
-  ]);
-  useEffect(() => {
-    if (current.settled) return;
-    // onLayout does not fire when a step leaves a size unchanged; re-check shortly.
-    const timer = setTimeout(evaluate, 120);
-    return () => clearTimeout(timer);
-  }, [current.settled, evaluate]);
-  const measure = (part: 'top' | 'footer') => (event: LayoutChangeEvent) => {
-    sizes.current[part] = event.nativeEvent.layout.height;
-    evaluate();
-  };
-  const sp = (value: number) => Math.round(value * fit.space);
-  const next = !allowed ? 1 : !accessibility ? 2 : !usage ? 3 : 0;
-  const tx = (size: number, line: number) => ({
-    fontSize: size * fit.text,
-    lineHeight: Math.round(line * fit.text),
-  });
+  const ready = countingReady(reels.snapshot);
 
   async function finish() {
     await diary.configure('onboarding', true);
     onDone();
   }
 
-  // The actions end the page, under the content; the page fits the window (see FIT).
-  const footer =
+  const rows = (entries: Row[], first: number) =>
+    entries.map((entry, index) => (
+      <Rise key={entry.title} order={first + index}>
+        <View style={styles.row}>
+          <View style={styles.rowIcon}>
+            <Icon name={entry.icon} color={theme.accent} size={22} />
+          </View>
+          <View style={styles.flex}>
+            <Text textBreakStrategy="balanced" style={styles.rowTitle}>
+              {entry.title}
+            </Text>
+            <Text textBreakStrategy="balanced" style={styles.rowDetail}>
+              {entry.detail}
+            </Text>
+          </View>
+        </View>
+      </Rise>
+    ));
+  const body = (text: string) => (
+    <Text textBreakStrategy="balanced" style={styles.bodyText}>
+      {text}
+    </Text>
+  );
+
+  const actions =
     step === 0 ? (
       <>
         <Button label="Continue" onPress={() => setStep(1)} />
@@ -210,193 +174,190 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
         />
       </>
     ) : step === 1 ? (
-      <>
-        <Button label="Set it up" onPress={() => setStep(2)} />
-        <Button label="Back" variant="text" onPress={() => setStep(0)} />
-      </>
-    ) : fit.trim ? (
-      // Tight windows: Back and the finish action share one row.
-      <View style={styles.footerRow}>
-        <View style={styles.flex}>
-          <Button label="Back" variant="text" onPress={() => setStep(1)} />
-        </View>
-        <View style={styles.wide}>
-          <Button
-            label={countingReady(reels.snapshot) ? 'Start' : 'Finish later'}
-            variant={countingReady(reels.snapshot) ? 'filled' : 'tonal'}
-            onPress={finish}
-          />
-        </View>
-      </View>
+      <Button label="Set it up" onPress={() => setStep(2)} />
     ) : (
-      <>
-        <Button
-          label={countingReady(reels.snapshot) ? 'Start' : 'Finish later'}
-          variant={countingReady(reels.snapshot) ? 'filled' : 'tonal'}
-          onPress={finish}
-        />
-        <Text style={styles.footnote}>
-          You can change any of this in Settings.
-        </Text>
-        <Button label="Back" variant="text" onPress={() => setStep(1)} />
-      </>
+      <Button
+        label={ready ? 'Start' : 'Finish later'}
+        variant={ready ? 'filled' : 'tonal'}
+        onPress={finish}
+      />
     );
-
-  const item = (entry: { icon: IconName; title: string; detail: string }) => (
-    <View key={entry.title} style={[styles.promise, { gap: sp(14) }]}>
-      <View
-        style={[
-          styles.promiseIcon,
-          { width: 40 * fit.text, height: 40 * fit.text },
-        ]}
-      >
-        <Icon name={entry.icon} color={theme.accent} size={22 * fit.text} />
-      </View>
-      <View style={styles.flex}>
-        <Text
-          textBreakStrategy="balanced"
-          style={[styles.promiseTitle, tx(16, 22)]}
-        >
-          {entry.title}
-        </Text>
-        <Text
-          textBreakStrategy="balanced"
-          style={[styles.promiseDetail, tx(14, 20)]}
-        >
-          {entry.detail}
-        </Text>
-      </View>
-    </View>
-  );
-  const body = (text: string) => (
-    <Text textBreakStrategy="balanced" style={[styles.bodyText, tx(15, 22)]}>
-      {text}
-    </Text>
-  );
 
   return (
     <View
       style={[
-        styles.scroll,
+        styles.screen,
         { paddingLeft: insets.left, paddingRight: insets.right },
       ]}
-      onLayout={event => setViewport(event.nativeEvent.layout.height)}
     >
-      <Animated.ScrollView
-        ref={scrollRef}
-        style={[
-          styles.scroll,
-          { opacity: current.settled ? (motion ? reveal : 1) : 0 },
-        ]}
-        contentContainerStyle={[
-          styles.page,
-          { paddingTop: padTop, paddingBottom: padBottom, gap: sp(16) },
-        ]}
-      >
-        <View onLayout={measure('top')} style={{ gap: sp(12) }}>
-          <View
-            accessible
-            accessibilityRole="text"
-            style={styles.dots}
-            accessibilityLabel={`Step ${step + 1} of 3`}
-          >
-            {[0, 1, 2].map(index => (
-              <View
-                key={index}
-                style={[styles.dot, index === step && styles.dotOn]}
-              />
-            ))}
-          </View>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.headerSide}>
+          {step > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              hitSlop={12}
+              onPress={() => setStep(step - 1)}
+              style={({ pressed }) => [
+                styles.back,
+                pressed && styles.backPressed,
+              ]}
+            >
+              <View style={styles.backChevron}>
+                <Icon name="chevron" color={theme.accent} size={20} />
+              </View>
+              <Text style={styles.backText}>Back</Text>
+            </Pressable>
+          )}
+        </View>
+        <View
+          accessible
+          accessibilityRole="text"
+          style={styles.dots}
+          accessibilityLabel={`Step ${step + 1} of 3`}
+        >
+          {[0, 1, 2].map(index => (
+            <View
+              key={index}
+              style={[styles.dot, index === step && styles.dotOn]}
+            />
+          ))}
+        </View>
+        <View style={styles.headerSide} />
+      </View>
 
-          {step === 0 && (
-            <View style={{ gap: sp(14) }}>
-              <View
-                style={[styles.hero, { gap: sp(12), paddingVertical: sp(8) }]}
-              >
-                <Image
-                  source={require('../../assets/app-icon.png')}
-                  style={[
-                    styles.logo,
-                    {
-                      width: Math.max(56, 96 * fit.space),
-                      height: Math.max(56, 96 * fit.space),
-                    },
-                  ]}
-                  accessibilityIgnoresInvertColors
-                  accessibilityLabel="Attention Stats"
-                />
+      <Animated.ScrollView
+        key={step}
+        ref={scrollRef}
+        style={styles.flex}
+        contentContainerStyle={styles.page}
+        showsVerticalScrollIndicator={false}
+      >
+        {step === 0 && (
+          <>
+            <View style={styles.hero}>
+              <Rise order={0}>
+                <Glow size={210}>
+                  <Image
+                    source={require('../../assets/app-icon.png')}
+                    style={styles.logo}
+                    accessibilityIgnoresInvertColors
+                    accessibilityLabel="Attention Stats"
+                  />
+                </Glow>
+              </Rise>
+              <Rise order={1}>
+                <View style={styles.eyebrow}>
+                  <Icon name="shield" color={theme.accent} size={14} />
+                  <Text style={styles.eyebrowText}>Private by design</Text>
+                </View>
+              </Rise>
+              <Rise order={2}>
                 <Text
                   textBreakStrategy="balanced"
                   accessibilityRole="header"
-                  style={[styles.headline, tx(28, 34)]}
+                  style={styles.headline}
                 >
                   Your Attention,{'\n'}in Your Hands.
                 </Text>
-                <Text
-                  textBreakStrategy="balanced"
-                  style={[styles.bodyText, styles.center, tx(15, 22)]}
-                >
+              </Rise>
+              <Rise order={3}>
+                <Text textBreakStrategy="balanced" style={styles.lede}>
                   A private, open-source companion that helps you see and shape
                   how you scroll.
                 </Text>
-              </View>
-              <Panel fit={fit}>{promises.map(item)}</Panel>
+              </Rise>
             </View>
-          )}
+            <View style={styles.list}>{rows(promises, 4)}</View>
+          </>
+        )}
 
-          {step === 1 && (
-            <View style={{ gap: sp(14) }}>
-              <View
-                style={[styles.hero, { gap: sp(12), paddingVertical: sp(8) }]}
-              >
-                <View style={styles.appStrip}>
-                  {reelsSourceKeys.map(key => (
-                    <AppIcon
-                      key={key}
-                      uri={sourceIcon(icons, key)}
-                      mark={reelsSources[key].mark}
-                      color={reelsSources[key].color}
-                      size={Math.round(44 * Math.max(fit.space, 0.75))}
-                    />
-                  ))}
-                </View>
+        {step === 1 && (
+          <>
+            <View style={styles.hero}>
+              <Rise order={0}>
+                <Glow size={130}>
+                  <View
+                    style={styles.appStrip}
+                    accessible
+                    accessibilityLabel={`Works with ${reelsSourceKeys
+                      .map(key => reelsSources[key].name)
+                      .join(', ')}`}
+                  >
+                    {reelsSourceKeys.map(key => {
+                      // The phone's own icon when installed, otherwise the supplied brand tile.
+                      return (
+                        <View key={key} style={styles.appCell}>
+                          <AppIcon
+                            uri={sourceIcon(icons, key)}
+                            mark={reelsSources[key].mark}
+                            color={reelsSources[key].color}
+                            size={48}
+                          />
+                          <Text
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.8}
+                            style={styles.appName}
+                          >
+                            {reelsSources[key].name}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                </Glow>
+              </Rise>
+              <Rise order={1}>
                 <Text
                   textBreakStrategy="balanced"
                   accessibilityRole="header"
-                  style={[styles.headline, tx(28, 34)]}
+                  style={styles.headline}
                 >
-                  Understand Your Scrolling,{'\n'}Without Judgement.
+                  See Clearly,{'\n'}Without Judgement.
                 </Text>
-              </View>
-              <Panel fit={fit}>{features.map(item)}</Panel>
-              {!fit.trim && (
-                <Card
-                  title="A Little Help, When You Need It"
-                  info="Card information stays collapsed by default. Tap the same information button again to hide it; opening explanations does not change your choices."
-                >
-                  <Body muted>
-                    Tap (i) at the top of a card to understand its stats or
-                    controls.
-                  </Body>
-                </Card>
-              )}
+              </Rise>
+              <Rise order={2}>
+                <Text textBreakStrategy="balanced" style={styles.lede}>
+                  Understand how you scroll, then shape it your way.
+                </Text>
+              </Rise>
             </View>
-          )}
+            <View style={styles.list}>{rows(features, 3)}</View>
+            <Rise order={7}>
+              <Card
+                title="A Little Help, When You Need It"
+                info="Card information stays collapsed by default. Tap the same information button again to hide it; opening explanations does not change your choices."
+              >
+                <Body muted>
+                  Tap (i) at the top of a card to understand its stats or
+                  controls.
+                </Body>
+              </Card>
+            </Rise>
+          </>
+        )}
 
-          {step === 2 && (
-            <View style={{ gap: sp(14) }}>
+        {step === 2 && (
+          <>
+            <Rise order={0}>
               <Text
                 textBreakStrategy="balanced"
                 accessibilityRole="header"
-                style={[styles.headlineSmall, tx(26, 32)]}
+                style={[styles.headline, styles.start]}
               >
                 Two Quick Steps
               </Text>
-              <Panel fit={fit} soft>
-                <Text
-                  textBreakStrategy="balanced"
-                  style={[styles.disclosureTitle, tx(16, 22)]}
-                >
+              <Text
+                textBreakStrategy="balanced"
+                style={[styles.lede, styles.start]}
+              >
+                About a minute. You can undo each one in Settings.
+              </Text>
+            </Rise>
+            <Rise order={1}>
+              <View style={[styles.panel, styles.panelSoft]}>
+                <Text textBreakStrategy="balanced" style={styles.rowTitle}>
                   How Counting Works
                 </Text>
                 {body(
@@ -405,14 +366,33 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                 {body(
                   'It never records, saves or sends what you watch, type or message. Counts are stored encrypted on this phone and are eligible for Android backup. It only presses Back, swipes, or pauses a video with one tap or one media pause for you when you turn on blocking, auto-scroll or mindful breaks.',
                 )}
-              </Panel>
+                <View style={styles.facts}>
+                  {[
+                    { icon: 'cloudoff' as const, label: 'No Internet' },
+                    { icon: 'phone' as const, label: 'Local only' },
+                    { icon: 'pause' as const, label: 'Off any time' },
+                  ].map(fact => (
+                    <View key={fact.label} style={styles.fact}>
+                      <Icon name={fact.icon} color={theme.accent} size={14} />
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                        style={styles.factText}
+                      >
+                        {fact.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            </Rise>
 
+            <Rise order={2}>
               <SetupStep
-                fit={fit}
-                brief={fit.trim && next !== 1}
-                lean={fit.trim}
                 number={1}
                 done={allowed}
+                current={!allowed}
                 title="Allow Counting"
                 detail="Agree to the explanation above for all five apps. You can turn apps off later."
                 action={
@@ -424,15 +404,14 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                       }
                 }
               />
+            </Rise>
+            <Rise order={3}>
               <SetupStep
-                fit={fit}
-                brief={fit.trim && next !== 2}
                 number={2}
                 done={accessibility}
+                current={allowed && !accessibility}
                 title="Turn on Accessibility"
-                detail={
-                  'In the next screen: Installed apps (or Downloaded apps) → Attention Stats → turn it on → Allow. Then come back here.'
-                }
+                detail="On the next screen: Installed apps (or Downloaded apps) → Attention Stats → turn it on → Allow. Then come back here."
                 action={
                   accessibility
                     ? undefined
@@ -441,12 +420,41 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                         run: () => reels.openAccessibility(),
                       }
                 }
-              />
+              >
+                {!accessibility && (
+                  <View style={styles.notice}>
+                    <Icon name="info" color={theme.accent} size={18} />
+                    <View style={styles.flex}>
+                      <Text style={styles.noticeTitle}>
+                        Android will show a strong warning
+                      </Text>
+                      <Text
+                        textBreakStrategy="balanced"
+                        style={styles.noticeText}
+                      >
+                        It shows the same warning for every accessibility app:
+                        that the app can view and control your screen. Attention
+                        Stats uses this only as explained above, and it has no
+                        Internet permission to send anything.
+                      </Text>
+                      <Text
+                        textBreakStrategy="balanced"
+                        style={styles.noticeText}
+                      >
+                        Switch greyed out? Android asks this for apps installed
+                        outside a store: open App info → ⋮ → Allow restricted
+                        settings, then try again.
+                      </Text>
+                    </View>
+                  </View>
+                )}
+              </SetupStep>
+            </Rise>
+            <Rise order={4}>
               <SetupStep
-                fit={fit}
-                brief={fit.trim && next !== 3}
                 number={3}
                 done={usage}
+                current={allowed && accessibility && !usage}
                 optional
                 title="See Screen Time per App"
                 detail="Optional. Shows how long you spend in each app every day."
@@ -463,90 +471,212 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                       }
                 }
               />
-            </View>
-          )}
-        </View>
-        <View onLayout={measure('footer')} style={styles.footer}>
-          {footer}
-        </View>
+            </Rise>
+            <Text style={styles.footnote}>
+              You can change any of this in Settings.
+            </Text>
+          </>
+        )}
       </Animated.ScrollView>
-      <View
-        pointerEvents="none"
-        style={[styles.statusShade, { height: insets.top }]}
-      />
+
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <Fade color={theme.canvas} />
+        {actions}
+      </View>
     </View>
   );
 }
 
-/** A card whose padding and spacing follow the page's fit step. */
-function Panel({
-  fit,
-  soft = false,
-  children,
-}: {
-  fit: Fit;
-  soft?: boolean;
-  children: ReactNode;
-}) {
-  const { theme } = useUnistyles();
+/** Content settles in from just below, one item after another, when a page opens. */
+function Rise({ order, children }: { order: number; children: ReactNode }) {
+  const motion = useMotion();
+  const [progress] = useState(() => new Animated.Value(motion ? 0 : 1));
+  useEffect(() => {
+    if (!motion) {
+      progress.setValue(1);
+      return;
+    }
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: 520,
+      delay: 60 + Math.min(order, 9) * 55,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [motion, order, progress]);
   return (
-    <View
-      style={[
-        styles.panel,
-        soft && styles.panelSoft,
-        {
-          padding: Math.round(theme.spacing * Math.max(fit.space, 0.6)),
-          gap: Math.round(14 * fit.space),
-        },
-      ]}
+    <Animated.View
+      style={{
+        opacity: progress,
+        transform: [
+          {
+            translateY: progress.interpolate({
+              inputRange: [0, 1],
+              outputRange: [14, 0],
+            }),
+          },
+        ],
+      }}
     >
+      {children}
+    </Animated.View>
+  );
+}
+
+/** A soft light in the theme colour that blooms behind the page's picture. */
+function Glow({ size, children }: { size: number; children: ReactNode }) {
+  const { theme } = useUnistyles();
+  const motion = useMotion();
+  // One slow bloom when the page opens, then still: an endless pulse would keep the screen
+  // busy for screen readers and cost battery for no information.
+  const [pulse] = useState(() => new Animated.Value(motion ? 0 : 1));
+  useEffect(() => {
+    if (!motion) {
+      pulse.setValue(1);
+      return;
+    }
+    const bloom = Animated.timing(pulse, {
+      toValue: 1,
+      duration: 1400,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    bloom.start();
+    return () => bloom.stop();
+  }, [motion, pulse]);
+  return (
+    <View style={[styles.glow, { height: size }]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.glowLight,
+          {
+            width: size * 1.5,
+            height: size,
+            opacity: pulse.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, 1],
+            }),
+            transform: [
+              {
+                scale: pulse.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0.8, 1],
+                }),
+              },
+            ],
+          },
+        ]}
+      >
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+        >
+          <Defs>
+            <RadialGradient
+              id="welcome-glow"
+              cx="50"
+              cy="50"
+              r="50"
+              gradientUnits="userSpaceOnUse"
+            >
+              <Stop offset="0" stopColor={theme.accent} stopOpacity={0.34} />
+              <Stop offset="0.45" stopColor={theme.accent} stopOpacity={0.12} />
+              <Stop offset="1" stopColor={theme.accent} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx="50" cy="50" r="50" fill="url(#welcome-glow)" />
+        </Svg>
+      </Animated.View>
       {children}
     </View>
   );
 }
 
+/** Content scrolling towards the actions fades out instead of being cut off. */
+function Fade({ color }: { color: string }) {
+  return (
+    <View pointerEvents="none" style={styles.fade}>
+      <Svg
+        width="100%"
+        height="100%"
+        preserveAspectRatio="none"
+        viewBox="0 0 1 1"
+      >
+        <Defs>
+          <LinearGradient id="welcome-fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity={0} />
+            <Stop offset="1" stopColor={color} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="1" height="1" fill="url(#welcome-fade)" />
+      </Svg>
+    </View>
+  );
+}
+
 function SetupStep({
-  fit,
-  brief,
-  lean = false,
   number,
   done,
+  current,
   title,
   detail,
   action,
   optional = false,
+  children,
 }: {
-  fit: Fit;
-  brief: boolean;
-  /** Hide the hint but keep the action (its label says the same). */
-  lean?: boolean;
   number: number;
   done: boolean;
+  /** The next step to do: it shows its explanation; later steps wait their turn. */
+  current: boolean;
   title: string;
   detail: string;
   action?: { label: string; run: () => unknown };
   optional?: boolean;
+  children?: ReactNode;
 }) {
   const { theme } = useUnistyles();
+  const motion = useMotion();
+  const [tick] = useState(() => new Animated.Value(done ? 1 : 0));
+  useEffect(() => {
+    if (!done) {
+      tick.setValue(0);
+      return;
+    }
+    if (!motion) {
+      tick.setValue(1);
+      return;
+    }
+    const spring = Animated.spring(tick, {
+      toValue: 1,
+      friction: 5,
+      tension: 140,
+      useNativeDriver: true,
+    });
+    spring.start();
+    return () => spring.stop();
+  }, [done, motion, tick]);
   return (
-    <Panel fit={fit}>
+    <View style={[styles.panel, current && styles.panelCurrent]}>
       <View style={styles.stepHead}>
         <View style={[styles.stepNumber, done && styles.stepDone]}>
           {done ? (
-            <Icon name="check" color={theme.onAccent} size={18} />
+            <Animated.View style={{ transform: [{ scale: tick }] }}>
+              <Icon name="check" color={theme.onAccent} size={18} />
+            </Animated.View>
           ) : (
-            <Text textBreakStrategy="balanced" style={styles.stepNumberText}>
-              {number}
-            </Text>
+            <Text style={styles.stepNumberText}>{number}</Text>
           )}
         </View>
         <Text
           textBreakStrategy="balanced"
-          style={[
-            styles.promiseTitle,
-            styles.flex,
-            { fontSize: 16 * fit.text, lineHeight: Math.round(22 * fit.text) },
-          ]}
+          style={[styles.rowTitle, styles.flex]}
         >
           {title}
         </Text>
@@ -556,91 +686,113 @@ function SetupStep({
           <Pill label="Optional" tone="off" />
         ) : null}
       </View>
-      {!done && !brief && !lean && (
-        <Text
-          textBreakStrategy="balanced"
-          style={[
-            styles.bodyText,
-            { fontSize: 15 * fit.text, lineHeight: Math.round(22 * fit.text) },
-          ]}
-        >
+      {!done && current && (
+        <Text textBreakStrategy="balanced" style={styles.bodyText}>
           {detail}
         </Text>
       )}
-      {action && !brief && (
+      {!done && current && children}
+      {action && (
         <Button
           label={action.label}
-          variant="tonal"
+          variant={current ? 'filled' : 'tonal'}
           onPress={() => void action.run()}
         />
       )}
-    </Panel>
+    </View>
   );
 }
 
 const styles = StyleSheet.create(theme => ({
-  scroll: { flex: 1, backgroundColor: theme.canvas },
-  statusShade: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: theme.canvas,
+  screen: { flex: 1, backgroundColor: theme.canvas },
+  flex: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingBottom: 8,
   },
+  headerSide: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  back: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    paddingRight: 8,
+  },
+  backPressed: { opacity: 0.5 },
+  backChevron: { transform: [{ rotate: '180deg' }] },
+  backText: { color: theme.accent, fontSize: 17, fontWeight: '500' },
+  dots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: theme.track },
+  dotOn: { width: 22, backgroundColor: theme.accentFill },
   page: {
     flexGrow: 1,
     alignSelf: 'center',
     width: '100%',
-    maxWidth: 620,
-    paddingHorizontal: 20,
-    justifyContent: 'space-between',
+    maxWidth: 560,
+    paddingHorizontal: 24,
+    paddingTop: 4,
+    paddingBottom: 28,
+    gap: 22,
   },
-  dots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.track },
-  dotOn: { width: 24, backgroundColor: theme.accentFill },
-  hero: { alignItems: 'center' },
-  panel: {
-    backgroundColor: theme.surface,
-    borderRadius: theme.corners,
-    borderWidth: 1,
-    borderColor: theme.border,
-  },
-  panelSoft: {
-    backgroundColor: theme.surfaceAlt,
-    borderColor: theme.surfaceAlt,
-    ...insetOutline(theme),
-  },
-  bodyText: { color: theme.muted },
-  center: { textAlign: 'center', alignSelf: 'stretch' },
-  logo: { width: 96, height: 96, borderRadius: 26 },
-  badge: {
-    width: 76,
-    height: 76,
-    borderRadius: 26,
-    backgroundColor: theme.hero,
+  hero: { alignItems: 'center', gap: 12 },
+  glow: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headline: {
-    color: theme.text,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '800',
-    textAlign: 'center',
-    letterSpacing: -0.4,
     alignSelf: 'stretch',
   },
-  headlineSmall: {
-    color: theme.text,
-    fontSize: 26,
-    fontWeight: '800',
-    paddingHorizontal: 4,
+  glowLight: { position: 'absolute' },
+  logo: { width: 92, height: 92, borderRadius: 24 },
+  appStrip: { flexDirection: 'row', gap: 6 },
+  appCell: { width: 62, alignItems: 'center', gap: 8 },
+  appName: {
+    color: theme.muted,
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
+    alignSelf: 'stretch',
   },
-  appStrip: { flexDirection: 'row', gap: 10 },
-  promise: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
-  promiseIcon: {
-    width: 40,
-    height: 40,
+  eyebrow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.surface
+      : theme.accentSoft,
+    ...insetOutline(theme),
+  },
+  eyebrowText: { color: theme.accent, fontSize: 13, fontWeight: '700' },
+  headline: {
+    color: theme.text,
+    fontSize: 32,
+    lineHeight: 38,
+    fontWeight: '800',
+    textAlign: 'center',
+    letterSpacing: -0.6,
+    alignSelf: 'stretch',
+  },
+  start: { textAlign: 'left' },
+  lede: {
+    color: theme.muted,
+    fontSize: 17,
+    lineHeight: 24,
+    textAlign: 'center',
+    alignSelf: 'stretch',
+    marginTop: 6,
+  },
+  list: { gap: 20 },
+  row: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  rowIcon: {
+    width: 44,
+    height: 44,
     borderRadius: 13,
     backgroundColor: usesOutlinedSurfaces(theme)
       ? theme.surface
@@ -649,24 +801,74 @@ const styles = StyleSheet.create(theme => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  promiseTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
-  promiseDetail: {
+  rowTitle: {
+    color: theme.text,
+    fontSize: 17,
+    lineHeight: 23,
+    fontWeight: '700',
+  },
+  rowDetail: {
+    color: theme.muted,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 2,
+  },
+  bodyText: { color: theme.muted, fontSize: 15, lineHeight: 22 },
+  panel: {
+    backgroundColor: theme.surface,
+    borderRadius: theme.corners,
+    borderWidth: 1,
+    borderColor: theme.border,
+    padding: theme.spacing,
+    gap: 14,
+  },
+  panelSoft: {
+    backgroundColor: theme.surfaceAlt,
+    borderColor: theme.surfaceAlt,
+    ...insetOutline(theme),
+  },
+  panelCurrent: { borderColor: theme.accent },
+  facts: { flexDirection: 'row', gap: 6 },
+  fact: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: theme.surface,
+    ...insetOutline(theme),
+  },
+  factText: {
+    color: theme.text,
+    fontSize: 13,
+    fontWeight: '600',
+    flexShrink: 1,
+  },
+  notice: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+    borderRadius: Math.max(12, theme.corners - 6),
+    backgroundColor: usesOutlinedSurfaces(theme)
+      ? theme.surface
+      : theme.accentSoft,
+    ...insetOutline(theme),
+  },
+  noticeTitle: {
+    color: theme.text,
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '700',
+  },
+  noticeText: {
     color: theme.muted,
     fontSize: 14,
     lineHeight: 20,
-    marginTop: 2,
+    marginTop: 4,
   },
-  flex: { flex: 1 },
-  footnote: {
-    color: theme.muted,
-    fontSize: 13,
-    textAlign: 'center',
-    paddingTop: 4,
-  },
-  footer: { gap: 4, alignItems: 'stretch' },
-  footerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  wide: { flex: 2 },
-  disclosureTitle: { color: theme.text, fontSize: 16, fontWeight: '700' },
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stepNumber: {
     width: 30,
@@ -681,5 +883,20 @@ const styles = StyleSheet.create(theme => ({
     backgroundColor: theme.accentFill,
     borderColor: theme.accentFill,
   },
-  stepNumberText: { color: theme.accent, fontWeight: '800' },
+  stepNumberText: { color: theme.accent, fontWeight: '800', fontSize: 15 },
+  footnote: {
+    color: theme.muted,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  footer: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 560,
+    paddingHorizontal: 24,
+    paddingTop: 10,
+    gap: 4,
+    backgroundColor: theme.canvas,
+  },
+  fade: { position: 'absolute', left: 0, right: 0, top: -28, height: 28 },
 }));

@@ -12,7 +12,7 @@ What the app does in 1.1.0 and the rules it follows, with explicitly marked deve
 
 ## Navigation
 
-Four tabs (ADR-083): **Today**, **Insights**, **Protect**, **Settings**. New features go inside these hubs. A welcome tour introduces the app and the information-button convention; it can be reopened from Settings.
+Four tabs (ADR-083): **Today**, **Insights**, **Protect**, **Settings**. New features go inside these hubs. A three-page welcome tour (ADR-163) leads with facts anyone can check: no Internet permission, no account, open source, off at any time. Then it shows what the app does, and then a guided setup. That setup explains the Accessibility warning Android is about to show, and the **Allow restricted settings** step that Android asks for when the app was installed outside a store. Text stays at full size: the page scrolls between a header with Back and the step dots, and actions stay pinned at the bottom. The tour also introduces the information-button convention and can be reopened from Settings.
 
 ## Today
 

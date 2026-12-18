@@ -252,6 +252,11 @@ License text: licenses/upstream/boost.txt
   Dragonbox (Hermes) bundled with Hermes 260318099.0.4
     https://github.com/jk-jeon/dragonbox
 
+CC0-1.0
+License text: licenses/CC0-1.0.txt
+  Simple Icons (5 brand glyphs: Instagram, Facebook, YouTube, TikTok, Snapchat) 15.22.0
+    https://simpleicons.org
+
 GPL-2.0-only WITH Classpath-exception-2.0
 License text: licenses/desugar-jdk-libs.txt
   com.android.tools:desugar_jdk_libs 2.1.5
@@ -570,6 +575,10 @@ All rights reserved.
 SQLCipher core
 Copyright (c) 2025, ZETETIC LLC
 All rights reserved.
+
+Supported-app marks
+Instagram, Facebook, YouTube, TikTok and Snapchat names and logos are trademarks of their respective owners.
+They are shown only to identify the apps Attention Stats works with; Attention Stats is not affiliated with, endorsed or sponsored by them.
 
 Tink
 Copyright Google LLC

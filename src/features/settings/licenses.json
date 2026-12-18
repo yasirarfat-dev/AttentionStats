@@ -1098,6 +1098,12 @@
     "url": "https://react.dev/"
   },
   {
+    "name": "Simple Icons (5 brand glyphs: Instagram, Facebook, YouTube, TikTok, Snapchat)",
+    "version": "15.22.0",
+    "license": "CC0-1.0",
+    "url": "https://simpleicons.org"
+  },
+  {
     "name": "simple-swizzle",
     "version": "0.2.4",
     "license": "MIT",

@@ -2,6 +2,7 @@ import { Image, Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { contrast } from './customPalette';
+import { BrandTile, brandFor } from './BrandTile';
 
 /** Vertical bars with sparse labels; the highlighted bar (e.g. "now" or "today") is solid. */
 export function BarChart({
@@ -117,6 +118,9 @@ export function AppIcon({
         importantForAccessibility="no"
       />
     );
+  // Not installed: the supplied brand tile, so people still see which app it is.
+  const brand = brandFor(mark);
+  if (brand) return <BrandTile brand={brand} size={size} />;
   return (
     <View
       accessible={false}

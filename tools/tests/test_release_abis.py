@@ -49,6 +49,19 @@ class ReleaseAbis(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "every release CPU type"):
             release.match_native(bundle, apk)
 
+    def test_bundle_missing_app_libraries_on_one_cpu_type_is_rejected(self):
+        # The 1.2.0 candidate built split APKs in the same Gradle run: x86 lost the app's own libraries.
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, "w") as z:
+            for abi in release.RELEASE_ABIS:
+                names = ("libhermes.so",) if abi.startswith("x86") else ("libhermes.so", "libappmodules.so")
+                for name in names:
+                    z.writestr(f"base/lib/{abi}/{name}", elf(abi, 16_384 if abi in release.WIDE_ABIS else 4_096) + name.encode())
+        bundle = release.native_alignment(zipfile.ZipFile(io.BytesIO(data.getvalue())), "base/lib/")
+        apk = release.native_alignment(archive("lib/", ["arm64-v8a"], names=("libhermes.so", "libappmodules.so")), "lib/")
+        with self.assertRaisesRegex(ValueError, "differ between CPU types"):
+            release.match_native(bundle, apk)
+
     def test_universal_or_mismatched_apk_is_rejected(self):
         bundle = release.native_alignment(archive("base/lib/", release.RELEASE_ABIS), "base/lib/")
         both = release.native_alignment(archive("lib/", release.APK_ABIS), "lib/")

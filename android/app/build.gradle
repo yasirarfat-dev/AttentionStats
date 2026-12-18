@@ -136,8 +136,8 @@ android {
         buildConfigField "boolean", "ADDITIONAL_LANGUAGES_ENABLED", languageRelease.additionalLanguagesEnabled.toString()
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 11
-        versionName "1.1.0"
+        versionCode 12
+        versionName "1.2.0"
         testInstrumentationRunner "com.attentionstats.qualification.AnalyticsInstrumentation"
     }
     signingConfigs {
@@ -162,7 +162,12 @@ android {
         abi {
             // GitHub release APKs: one per phone CPU type (arm64 and 32-bit ARM). Play bundles ignore
             // this block and carry every CPU type, and Play delivers only the one a phone needs.
-            enable gradle.startParameter.taskNames.any { it.toLowerCase().contains("assemblerelease") }
+            def taskNames = gradle.startParameter.taskNames.collect { it.toLowerCase() }
+            // Splits also limit the CPU types the app's own native code is built for: a bundle built in the
+            // same run would lack it on x86 (ADR-158), so tools/android_build.py runs the two apart.
+            if (taskNames.any { it.contains("assemblerelease") } && taskNames.any { it.contains("bundlerelease") })
+                throw new GradleException("Build the release bundle and the per-CPU APKs in separate Gradle runs (ADR-158)")
+            enable taskNames.any { it.contains("assemblerelease") }
             reset()
             include "arm64-v8a", "armeabi-v7a"
             universalApk false

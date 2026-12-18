@@ -6,7 +6,7 @@ Use [GitHub private vulnerability reporting](https://github.com/yasirarfat-dev/A
 
 Include the affected version or commit, the impact and a synthetic reproduction. The project is maintained on a best-effort basis; there is no guaranteed response time and no independent security audit has been done. Fixes are released as a new version with an advisory naming the affected versions.
 
-Supported version: the latest release on Google Play (currently 1.1.0).
+Supported version: the latest release on Google Play (currently 1.2.0).
 
 ## Security model
 
