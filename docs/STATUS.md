@@ -38,7 +38,7 @@ Settings, Protect and the Protect tools start from the latest counting status, d
 
 The interface review on the phone:
 - **Icons:** Settings, Protect and the Live Counter page give each row its own icon (new counter, timer, scroll, grid, archive, share, book and home). Perspective lines use book and home icons.
-- **Settings and lists:** Open-Source Licenses moved from a full row to a small link under the version in About, keeping the third-party notices the bundled libraries require. List-card titles now line up with padded cards, using the theme spacing. Protect separates its groups with dividers.
+- **Settings and lists:** About is one compact block beside the app icon, with the name, the version and "Open Source, No Ads, No Telemetry" in one size; tapping that sentence opens Open-Source Licenses, keeping the third-party notices the bundled libraries require. List-card titles now line up with padded cards, using the theme spacing. Protect separates its groups with dividers.
 - **Protect tools:** Pause Before Opening lists apps with their icons in one list, with the stepper aligned. The Blocks card no longer repeats the page title. The Live Counter card mentions drag-to-hide.
 - **Copy:** "1 observed open" is now singular. The budget subtitle is in sentence case.
 
