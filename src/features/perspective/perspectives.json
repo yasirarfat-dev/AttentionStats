@@ -1,0 +1,595 @@
+{
+  "about": "The single editable source for Perspective on Today, Insights and the break screens. Add a comparison by adding one entry to \"comparisons\". Each line follows the card's opening, \"In 40m of recorded short-video time…\", so it is a complete clause in lower case. \"do\" lines say what you could have done; \"world\" lines say what happened in the world in the same time. Give either \"unitMinutes\" (minutes for one unit) or \"perMinute\" (units per minute). \"round\" is \"whole\" (complete units only), \"tenth\" (one decimal below 10) or \"about\" (rounded, so the phrase must say about). \"one\" is used when the result is exactly 1. \"min\" hides a line until the result reaches it. Keep a source for every figure.",
+  "assumptions": {
+    "wordsPerMinute": 250,
+    "wordsPerPage": 275,
+    "swipeCm": 11
+  },
+  "books": [
+    {
+      "title": "The Little Prince",
+      "words": 17000
+    },
+    {
+      "title": "The Old Man and the Sea",
+      "words": 27000
+    },
+    {
+      "title": "Animal Farm",
+      "words": 30000
+    },
+    {
+      "title": "The Alchemist",
+      "words": 39000
+    },
+    {
+      "title": "The Great Gatsby",
+      "words": 47000
+    },
+    {
+      "title": "Harry Potter and the Philosopher's Stone",
+      "words": 77000
+    },
+    {
+      "title": "Nineteen Eighty-Four",
+      "words": 89000
+    },
+    {
+      "title": "The Hobbit",
+      "words": 95000
+    },
+    {
+      "title": "To Kill a Mockingbird",
+      "words": 100000
+    },
+    {
+      "title": "Pride and Prejudice",
+      "words": 122000
+    }
+  ],
+  "landmarks": [
+    {
+      "key": "bus",
+      "metres": 12,
+      "phrase": "a city bus",
+      "length": true
+    },
+    {
+      "key": "whale",
+      "metres": 30,
+      "phrase": "a blue whale",
+      "length": true
+    },
+    {
+      "key": "liberty",
+      "metres": 93,
+      "phrase": "the Statue of Liberty",
+      "length": false
+    },
+    {
+      "key": "pitch",
+      "metres": 105,
+      "phrase": "a football pitch",
+      "length": true
+    },
+    {
+      "key": "eiffel",
+      "metres": 330,
+      "phrase": "the Eiffel Tower",
+      "length": false
+    },
+    {
+      "key": "empire",
+      "metres": 443,
+      "phrase": "the Empire State Building",
+      "length": false
+    },
+    {
+      "key": "burj",
+      "metres": 828,
+      "phrase": "the Burj Khalifa",
+      "length": false
+    },
+    {
+      "key": "marathon",
+      "metres": 42195,
+      "phrase": "a marathon",
+      "length": true
+    },
+    {
+      "key": "everest",
+      "metres": 8849,
+      "phrase": "Mount Everest",
+      "length": false
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "sunlight",
+      "kind": "world",
+      "category": "space",
+      "icon": "sun",
+      "unitMinutes": 8.32,
+      "round": "whole",
+      "one": "sunlight could have made its whole 150-million-km journey from the Sun to Earth",
+      "many": "sunlight could have crossed the 150 million km from the Sun to Earth {count} times",
+      "source": "Mean Sun–Earth light time is 499 s (one astronomical unit)."
+    },
+    {
+      "id": "moon-light",
+      "kind": "world",
+      "category": "space",
+      "icon": "spark",
+      "perMinute": 23.4,
+      "round": "about",
+      "min": 2,
+      "one": "a beam of light could have bounced to the Moon and back",
+      "many": "a beam of light could have bounced to the Moon and back about {count} times",
+      "source": "Earth–Moon light time is about 1.28 s each way."
+    },
+    {
+      "id": "iss-orbit",
+      "kind": "world",
+      "category": "space",
+      "icon": "spark",
+      "unitMinutes": 92.9,
+      "round": "whole",
+      "one": "the International Space Station circled the whole planet",
+      "many": "the International Space Station circled the whole planet {count} times",
+      "source": "The ISS completes one orbit in about 92.9 minutes (NASA)."
+    },
+    {
+      "id": "iss-distance",
+      "kind": "world",
+      "category": "space",
+      "icon": "spark",
+      "perMinute": 459,
+      "round": "about",
+      "one": "the International Space Station flew 1 km",
+      "many": "the International Space Station flew about {count} km above your head",
+      "source": "Orbital speed about 7.66 km/s (NASA)."
+    },
+    {
+      "id": "earth-orbit",
+      "kind": "world",
+      "category": "space",
+      "icon": "sun",
+      "perMinute": 1787,
+      "round": "about",
+      "one": "Earth carried you 1 km along its orbit",
+      "many": "Earth carried you about {count} km along its orbit around the Sun",
+      "source": "Mean orbital speed 29.78 km/s."
+    },
+    {
+      "id": "voyager",
+      "kind": "world",
+      "category": "space",
+      "icon": "spark",
+      "perMinute": 1015,
+      "round": "about",
+      "one": "Voyager 1 drifted 1 km deeper into interstellar space",
+      "many": "Voyager 1 drifted about {count} km deeper into interstellar space",
+      "source": "Voyager 1 travels at about 16.9 km/s relative to the Sun (NASA JPL)."
+    },
+    {
+      "id": "sun-mass",
+      "kind": "world",
+      "category": "space",
+      "icon": "sun",
+      "perMinute": 255000000,
+      "round": "about",
+      "one": "the Sun turned a tonne of its own mass into light",
+      "many": "the Sun turned about {count} tonnes of its own mass into light",
+      "source": "Solar luminosity 3.83×10^26 W corresponds to about 4.26 million tonnes per second (E = mc²)."
+    },
+    {
+      "id": "earth-turn",
+      "kind": "world",
+      "category": "earth",
+      "icon": "sun",
+      "perMinute": 0.25,
+      "round": "about",
+      "min": 1,
+      "one": "Earth turned 1° on its axis",
+      "many": "Earth turned about {count}° on its axis",
+      "source": "Earth rotates 360° in about 24 hours relative to the Sun."
+    },
+    {
+      "id": "heartbeat",
+      "kind": "world",
+      "category": "body",
+      "icon": "heart",
+      "perMinute": 70,
+      "round": "about",
+      "one": "your heart beat once",
+      "many": "your heart beat about {count} times",
+      "source": "Typical adult resting heart rate is 60–100 beats per minute; 70 used."
+    },
+    {
+      "id": "breaths",
+      "kind": "world",
+      "category": "body",
+      "icon": "heart",
+      "perMinute": 14,
+      "round": "about",
+      "one": "you took a breath",
+      "many": "you took about {count} breaths",
+      "source": "Typical adult resting breathing rate is 12–20 per minute; 14 used."
+    },
+    {
+      "id": "blinks",
+      "kind": "world",
+      "category": "body",
+      "icon": "eye",
+      "perMinute": 15,
+      "round": "about",
+      "one": "you blinked once",
+      "many": "you blinked about {count} times",
+      "source": "Spontaneous blink rate is about 15–20 per minute; it drops while looking at screens."
+    },
+    {
+      "id": "red-cells",
+      "kind": "world",
+      "category": "body",
+      "icon": "heart",
+      "perMinute": 144000000,
+      "round": "about",
+      "one": "your body made a new red blood cell",
+      "many": "your body made about {count} new red blood cells",
+      "source": "Adults make about 2.4 million red blood cells per second (about 2×10^11 a day)."
+    },
+    {
+      "id": "births",
+      "kind": "world",
+      "category": "people",
+      "icon": "heart",
+      "perMinute": 250,
+      "round": "about",
+      "one": "a baby was born somewhere in the world",
+      "many": "about {count} babies were born around the world",
+      "source": "About 132 million births a year (UN World Population Prospects 2024)."
+    },
+    {
+      "id": "lightning",
+      "kind": "world",
+      "category": "earth",
+      "icon": "bolt",
+      "perMinute": 2640,
+      "round": "about",
+      "one": "lightning flashed somewhere on Earth",
+      "many": "lightning flashed about {count} times across the planet",
+      "source": "About 44 lightning flashes per second worldwide (NASA satellite observations)."
+    },
+    {
+      "id": "amazon",
+      "kind": "world",
+      "category": "water",
+      "icon": "layers",
+      "perMinute": 5000,
+      "round": "about",
+      "one": "the Amazon poured an Olympic pool of water into the Atlantic",
+      "many": "the Amazon poured about {count} Olympic pools of water into the Atlantic",
+      "source": "Mean discharge about 209,000 m³/s; an Olympic pool holds about 2,500 m³."
+    },
+    {
+      "id": "niagara",
+      "kind": "world",
+      "category": "water",
+      "icon": "layers",
+      "perMinute": 68,
+      "round": "about",
+      "one": "an Olympic pool of water went over Niagara Falls",
+      "many": "about {count} Olympic pools of water went over Niagara Falls",
+      "source": "At least 2,832 m³/s by daytime in the tourist season (1950 Niagara Treaty); 2,500 m³ per pool."
+    },
+    {
+      "id": "bee-wings",
+      "kind": "world",
+      "category": "nature",
+      "icon": "spark",
+      "perMinute": 13800,
+      "round": "about",
+      "one": "a honeybee beat its wings once",
+      "many": "a honeybee could have beaten its wings about {count} times",
+      "source": "Honeybee wingbeat about 230 per second."
+    },
+    {
+      "id": "bamboo",
+      "kind": "world",
+      "category": "nature",
+      "icon": "sun",
+      "perMinute": 0.063,
+      "round": "about",
+      "one": "the fastest bamboo could have grown 1 cm",
+      "many": "the fastest bamboo could have grown about {count} cm",
+      "source": "Some bamboo species grow up to about 91 cm a day."
+    },
+    {
+      "id": "jet",
+      "kind": "world",
+      "category": "travel",
+      "icon": "launch",
+      "perMinute": 15,
+      "round": "about",
+      "one": "a passenger jet could have cruised 1 km",
+      "many": "a passenger jet could have cruised about {count} km",
+      "source": "Typical airliner cruise speed about 900 km/h."
+    },
+    {
+      "id": "pages",
+      "kind": "do",
+      "category": "read",
+      "icon": "book",
+      "round": "whole",
+      "one": "you could have read a page",
+      "many": "you could have read {count} pages",
+      "source": "Reading at 250 words per minute and 275 words per page; books are chosen in code from \"books\"."
+    },
+    {
+      "id": "udhr",
+      "kind": "do",
+      "category": "learn",
+      "icon": "book",
+      "unitMinutes": 7,
+      "round": "whole",
+      "one": "you could have read the whole Universal Declaration of Human Rights",
+      "many": "you could have read the whole Universal Declaration of Human Rights {count} times",
+      "source": "About 1,770 words in English, about 7 minutes at 250 words per minute."
+    },
+    {
+      "id": "vocabulary",
+      "kind": "do",
+      "category": "learn",
+      "icon": "idea",
+      "unitMinutes": 2,
+      "round": "whole",
+      "min": 3,
+      "one": "you could have learned a new word in another language",
+      "many": "you could have learned {count} new words in another language",
+      "source": "Flash-card study pace of about one new word per 2 minutes, including review."
+    },
+    {
+      "id": "language-lesson",
+      "kind": "do",
+      "category": "learn",
+      "icon": "idea",
+      "unitMinutes": 15,
+      "round": "whole",
+      "one": "you could have finished a short language lesson",
+      "many": "you could have finished {count} short language lessons",
+      "source": "Typical short lesson length."
+    },
+    {
+      "id": "course-hour",
+      "kind": "do",
+      "category": "learn",
+      "icon": "idea",
+      "unitMinutes": 60,
+      "round": "whole",
+      "one": "you could have finished an hour of an online course",
+      "many": "you could have finished {count} hours of an online course",
+      "source": "Hour of study."
+    },
+    {
+      "id": "coding",
+      "kind": "do",
+      "category": "learn",
+      "icon": "code",
+      "unitMinutes": 15,
+      "round": "whole",
+      "one": "you could have solved a beginner coding exercise",
+      "many": "you could have solved {count} beginner coding exercises",
+      "source": "About 15 minutes per beginner exercise."
+    },
+    {
+      "id": "sudoku",
+      "kind": "do",
+      "category": "mind",
+      "icon": "grid",
+      "unitMinutes": 10,
+      "round": "whole",
+      "one": "you could have solved a medium sudoku",
+      "many": "you could have solved {count} medium sudokus",
+      "source": "About 10 minutes per medium puzzle."
+    },
+    {
+      "id": "chess",
+      "kind": "do",
+      "category": "mind",
+      "icon": "grid",
+      "unitMinutes": 10,
+      "round": "whole",
+      "one": "you could have played a game of 5-minute blitz chess",
+      "many": "you could have played {count} games of 5-minute blitz chess",
+      "source": "Five minutes on each clock is at most 10 minutes per game."
+    },
+    {
+      "id": "meditation",
+      "kind": "do",
+      "category": "mind",
+      "icon": "timer",
+      "unitMinutes": 10,
+      "round": "whole",
+      "one": "you could have meditated for ten minutes",
+      "many": "you could have meditated {count} times for ten minutes",
+      "source": "Common guided session length."
+    },
+    {
+      "id": "walk",
+      "kind": "do",
+      "category": "move",
+      "icon": "sun",
+      "unitMinutes": 12,
+      "round": "tenth",
+      "one": "you could have walked 1 km",
+      "many": "you could have walked {count} km",
+      "source": "Walking at 5 km/h."
+    },
+    {
+      "id": "cycle",
+      "kind": "do",
+      "category": "move",
+      "icon": "sun",
+      "unitMinutes": 3.75,
+      "round": "tenth",
+      "one": "you could have cycled 1 km",
+      "many": "you could have cycled {count} km",
+      "source": "Cycling at 16 km/h."
+    },
+    {
+      "id": "run",
+      "kind": "do",
+      "category": "move",
+      "icon": "bolt",
+      "unitMinutes": 30,
+      "round": "whole",
+      "one": "you could have run a full 5 km",
+      "many": "you could have run 5 km {count} times",
+      "source": "A relaxed 5 km run takes about 30 minutes."
+    },
+    {
+      "id": "seven-minute",
+      "kind": "do",
+      "category": "move",
+      "icon": "bolt",
+      "unitMinutes": 7,
+      "round": "whole",
+      "one": "you could have done the classic 7-minute workout",
+      "many": "you could have done the classic 7-minute workout {count} times",
+      "source": "High-intensity circuit described by Klika and Jordan (2013)."
+    },
+    {
+      "id": "yoga",
+      "kind": "do",
+      "category": "move",
+      "icon": "sun",
+      "unitMinutes": 15,
+      "round": "whole",
+      "one": "you could have flowed through a quarter-hour of yoga",
+      "many": "you could have flowed through {count} quarter-hour yoga sessions",
+      "source": "Common session length."
+    },
+    {
+      "id": "cook",
+      "kind": "do",
+      "category": "home",
+      "icon": "home",
+      "unitMinutes": 30,
+      "round": "whole",
+      "one": "you could have cooked a simple dinner from scratch",
+      "many": "you could have cooked {count} simple dinners from scratch",
+      "source": "About 30 minutes for a simple meal."
+    },
+    {
+      "id": "bake",
+      "kind": "do",
+      "category": "home",
+      "icon": "home",
+      "unitMinutes": 75,
+      "round": "whole",
+      "one": "you could have baked a loaf of banana bread",
+      "many": "you could have baked {count} loaves of banana bread",
+      "source": "About 15 minutes to mix and an hour to bake."
+    },
+    {
+      "id": "repot",
+      "kind": "do",
+      "category": "home",
+      "icon": "home",
+      "unitMinutes": 10,
+      "round": "whole",
+      "one": "you could have repotted a houseplant",
+      "many": "you could have repotted {count} houseplants",
+      "source": "About 10 minutes per plant."
+    },
+    {
+      "id": "sketch",
+      "kind": "do",
+      "category": "make",
+      "icon": "layers",
+      "unitMinutes": 15,
+      "round": "whole",
+      "one": "you could have drawn a quick portrait",
+      "many": "you could have drawn {count} quick portraits",
+      "source": "About 15 minutes per quick sketch."
+    },
+    {
+      "id": "instrument",
+      "kind": "do",
+      "category": "make",
+      "icon": "spark",
+      "unitMinutes": 30,
+      "round": "whole",
+      "one": "you could have practised an instrument for half an hour",
+      "many": "you could have had {count} half-hour practice sessions on an instrument",
+      "source": "Half-hour practice session."
+    },
+    {
+      "id": "journal",
+      "kind": "do",
+      "category": "make",
+      "icon": "book",
+      "unitMinutes": 10,
+      "round": "whole",
+      "one": "you could have filled a journal page",
+      "many": "you could have filled {count} journal pages",
+      "source": "About 10 minutes per handwritten page."
+    },
+    {
+      "id": "call",
+      "kind": "do",
+      "category": "connect",
+      "icon": "share",
+      "unitMinutes": 15,
+      "round": "whole",
+      "one": "you could have had a proper catch-up call with a friend",
+      "many": "you could have had {count} proper catch-up calls with friends",
+      "source": "About 15 minutes per call."
+    },
+    {
+      "id": "letter",
+      "kind": "do",
+      "category": "connect",
+      "icon": "heart",
+      "unitMinutes": 20,
+      "round": "whole",
+      "one": "you could have written a heartfelt letter by hand",
+      "many": "you could have written {count} heartfelt letters by hand",
+      "source": "About 20 minutes per letter."
+    },
+    {
+      "id": "thanks",
+      "kind": "do",
+      "category": "connect",
+      "icon": "heart",
+      "unitMinutes": 5,
+      "round": "whole",
+      "min": 2,
+      "one": "you could have sent a thank-you note",
+      "many": "you could have sent thank-you notes to {count} people",
+      "source": "About 5 minutes per note."
+    },
+    {
+      "id": "meal",
+      "kind": "do",
+      "category": "connect",
+      "icon": "home",
+      "unitMinutes": 45,
+      "round": "whole",
+      "one": "you could have shared a long, unhurried meal with family",
+      "many": "you could have shared {count} long, unhurried meals with family",
+      "source": "About 45 minutes per meal."
+    },
+    {
+      "id": "board-game",
+      "kind": "do",
+      "category": "connect",
+      "icon": "grid",
+      "unitMinutes": 30,
+      "round": "whole",
+      "one": "you could have played a board game with friends",
+      "many": "you could have played {count} board games with friends",
+      "source": "About 30 minutes per game."
+    }
+  ]
+}

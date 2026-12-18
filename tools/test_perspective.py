@@ -26,10 +26,11 @@ def main() -> int:
     output.mkdir(parents=True, exist_ok=True)
     jar = output / "perspective-tests.jar"
     source = ROOT / "android/app/src/main/java/com/attentionstats/reels/Perspective.kt"
+    data = ROOT / "android/app/src/main/java/com/attentionstats/reels/PerspectiveData.kt"
     tests = ROOT / "android/app/src/hostTest/java/com/attentionstats/reels/PerspectiveTests.kt"
     subprocess.run([java, "-cp", str(home / "lib" / "*"), "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler",
                     "-kotlin-home", str(home), "-Xjdk-release=17", "-Werror", "-no-reflect",
-                    "-include-runtime", "-d", str(jar), str(source), str(tests)],
+                    "-include-runtime", "-d", str(jar), str(source), str(data), str(tests)],
                    cwd=ROOT, check=True, timeout=180)
     subprocess.run([java, "-jar", str(jar)], cwd=ROOT, check=True, timeout=30)
     return 0

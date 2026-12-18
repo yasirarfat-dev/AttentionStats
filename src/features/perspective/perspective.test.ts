@@ -1,109 +1,104 @@
-import { activityCatalogs } from './catalogs';
-import { activities } from './catalogs/references.json';
-import { achievements, distancePerspective, quantity } from './perspective';
+import {
+  achievements,
+  amount,
+  distancePerspective,
+  perspectiveComparisons,
+  quantity,
+} from './perspective';
 
 const perspectives = (minutes: number, seed = 0, count = 4) =>
   achievements(minutes * 60_000, count, seed);
 
-test('the editable catalogs contain at least 2,000 distinct, complete comparisons', () => {
-  const families = activityCatalogs.flatMap(catalog => catalog.families);
-  expect(new Set(families.map(family => family.id)).size).toBe(families.length);
-
-  const lines = new Set<string>();
-  for (const { topics, tasks } of families) {
-    expect(topics.length).toBeGreaterThan(0);
-    expect(tasks.length).toBeGreaterThan(0);
-    for (const task of tasks) {
-      expect(task.minutes).toBeGreaterThan(0);
-      expect(Number.isInteger(task.minutes)).toBe(true);
-      expect(task.one.match(/\{\w+\}/g)).toEqual(['{topic}']);
-      expect(task.many.match(/\{\w+\}/g)?.sort()).toEqual([
-        '{count}',
-        '{topic}',
-      ]);
-      for (const topic of topics) {
-        expect(topic.trim()).not.toBe('');
-        const rendered = task.one.replace('{topic}', topic);
-        expect(lines.has(rendered)).toBe(false);
-        lines.add(rendered);
-      }
+test('every comparison in perspectives.json is complete, sourced and distinct', () => {
+  const ids = new Set<string>();
+  for (const entry of perspectiveComparisons) {
+    expect(ids.has(entry.id)).toBe(false);
+    ids.add(entry.id);
+    expect(['do', 'world']).toContain(entry.kind);
+    expect(['whole', 'tenth', 'about']).toContain(entry.round);
+    expect(entry.source.length).toBeGreaterThan(5);
+    expect(entry.one).not.toMatch(/[{}]/);
+    expect(entry.many.match(/\{\w+\}/g)).toEqual(['{count}']);
+    for (const text of [entry.one, entry.many]) {
+      expect(text).toBe(text.trim());
+      expect(text).not.toMatch(/[.!]$/);
+      expect(text).not.toMatch(/wasted|addicted|guilt|should have/i);
+      if (entry.kind === 'do') expect(text).toMatch(/^you could have /);
     }
+    if (entry.round === 'about') expect(entry.many).toMatch(/about/);
+    if (entry.id !== 'pages')
+      expect((entry.unitMinutes ?? 0) > 0 || (entry.perMinute ?? 0) > 0).toBe(
+        true,
+      );
   }
-  expect(lines.size).toBeGreaterThanOrEqual(2_000);
+  expect(perspectiveComparisons.length).toBeGreaterThanOrEqual(40);
 });
 
-test('a reading comparison fits the time, and qualifying book titles can vary', () => {
-  expect(perspectives(5, 0, 1)[0]?.text).toBe('read 4 pages');
-  expect(perspectives(67.999, 0, 1)[0]?.key).toBe('pages');
-  expect(perspectives(68, 0, 1)[0]?.text).toBe('read all of The Little Prince');
+test('figures are rounded honestly', () => {
+  expect(amount(2.79, 'tenth')).toBe('2.7');
+  expect(amount(2.79, 'whole')).toBe('2');
+  expect(amount(2800, 'about')).toBe('2,800');
+  expect(amount(5760, 'about')).toBe('5,800');
+  expect(amount(24_710_400, 'about')).toBe('25 million');
+  expect(amount(5.76, 'about')).toBe('5.8');
+  expect(amount(1_234_567, 'whole')).toBe('1.2 million');
+});
+
+test('reading picks a book that fits, or whole pages', () => {
+  const reading = (minutes: number, seed = 0) =>
+    perspectives(minutes, seed, 20).find(item => item.key === 'pages')?.text;
+  expect(reading(5)).toBe('you could have read 4 pages');
+  expect(reading(67.999)).toMatch(/pages$/);
+  expect(reading(68)).toBe('you could have read all of The Little Prince');
   expect(
-    new Set(
-      Array.from(
-        { length: 20 },
-        (_, seed) => perspectives(480, seed, 1)[0]?.text,
-      ),
-    ).size,
+    new Set(Array.from({ length: 20 }, (_, seed) => reading(480, seed))).size,
   ).toBeGreaterThan(1);
 });
 
-test('nearby day seeds give variety while each day stays stable', () => {
+test('a card alternates what you could have done with world facts, one per category', () => {
   const displayed = new Set<string>();
   for (let seed = 20_000; seed < 20_100; seed++) {
-    const result = perspectives(20, seed);
+    const result = perspectives(40, seed);
     expect(result).toHaveLength(4);
-    expect(result).toEqual(perspectives(20, seed));
-    expect(result.slice(0, 2)).toEqual(perspectives(20, seed, 2));
-    expect(new Set(result.map(item => item.key)).size).toBe(4);
+    expect(result).toEqual(perspectives(40, seed));
+    expect(result.map(item => item.text.startsWith('you could have'))).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
+    const categories = result.map(
+      item =>
+        perspectiveComparisons.find(entry => entry.id === item.key)!.category,
+    );
+    expect(new Set(categories).size).toBe(4);
     for (const item of result) {
-      expect(item.accessibilityLabel).toBe(
-        `In that time you could have ${item.text}.`,
-      );
-      expect(item.text).not.toMatch(/[{}]|wasted|addicted|guilt/i);
+      expect(item.accessibilityLabel).toBe(`In that time, ${item.text}.`);
+      expect(item.text).not.toMatch(/[{}]|NaN|undefined/);
+      displayed.add(item.text);
     }
-    for (const item of result.slice(1)) displayed.add(item.text);
   }
-  expect(displayed.size).toBeGreaterThan(210);
+  expect(displayed.size).toBeGreaterThan(30);
 });
 
-test('short sessions and long ranges both use eligible, whole activity units', () => {
-  const short = perspectives(5, 17, 20);
-  const long = perspectives(480, 17, 20);
-  expect(short).toHaveLength(8);
-  expect(long).toHaveLength(8);
-  expect(short.find(item => item.key === 'cycle')?.text).toBe('cycled 1.3 km');
-
-  for (const [minutes, options] of [
-    [5, short],
-    [480, long],
-  ] as const) {
-    for (const option of options.slice(1)) {
-      const family = activityCatalogs
-        .flatMap(catalog => catalog.families)
-        .find(item => item.id === option.key);
-      if (!family) {
-        expect(
-          activities.some(
-            activity =>
-              activity.id === option.key && activity.minutes <= minutes,
-          ),
-        ).toBe(true);
-        continue;
-      }
-      expect(
-        family.tasks.some(task => {
-          const count = Math.floor(minutes / task.minutes);
-          if (count === 0) return false;
-          return family.topics.some(
-            topic =>
-              option.text ===
-              (count === 1 ? task.one : task.many)
-                .replace('{topic}', topic)
-                .replace('{count}', count.toLocaleString('en-US')),
-          );
-        }),
-      ).toBe(true);
+test('lines appear only once their unit fits, from short sessions to long ranges', () => {
+  expect(perspectives(5, 1, 40).map(item => item.key)).not.toContain('meal');
+  const short = perspectives(5, 3, 40);
+  expect(short.length).toBeGreaterThan(5);
+  const long = perspectives(9_360, 3, 40);
+  for (const item of long) expect(item.text).not.toMatch(/ 0 /);
+  const line = (minutes: number, key: string) => {
+    for (let seed = 0; seed < 500; seed++) {
+      const found = perspectives(minutes, seed, 40).find(i => i.key === key);
+      if (found) return found.text;
     }
-  }
+    return undefined;
+  };
+  expect(line(40, 'heartbeat')).toBe('your heart beat about 2,800 times');
+  expect(line(8.32 * 3, 'sunlight')).toBe(
+    'sunlight could have crossed the 150 million km from the Sun to Earth 3 times',
+  );
+  expect(line(40, 'walk')).toBe('you could have walked 3.3 km');
 });
 
 test('empty and invalid intervals produce no time comparison', () => {
@@ -176,4 +171,13 @@ test('long distances read in kilometres and lengths use long wording', () => {
     text: '26 m of thumb scrolling',
     detail: 'As long as a blue whale',
   });
+});
+
+test('the reading estimate always opens the card', () => {
+  for (const minutes of [6, 40, 600, 6_300])
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const lines = achievements(minutes * 60_000, 4, seed);
+      expect(lines[0]?.key).toBe('pages');
+      expect(lines).toHaveLength(4);
+    }
 });

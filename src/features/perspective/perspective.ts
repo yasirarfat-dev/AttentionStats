@@ -1,6 +1,5 @@
 import type { IconName } from '../../ui/Icon';
-import { activityCatalogs } from './catalogs';
-import { activities, books, landmarks } from './catalogs/references.json';
+import catalog from './perspectives.json';
 
 export type Perspective = {
   key: string;
@@ -10,9 +9,17 @@ export type Perspective = {
   accessibilityLabel: string;
 };
 
-export const WORDS_PER_MINUTE = 250;
-const WORDS_PER_PAGE = 275;
-export const SWIPE_CM = 11;
+const { books, landmarks, comparisons, assumptions } = catalog;
+export const WORDS_PER_MINUTE = assumptions.wordsPerMinute;
+const WORDS_PER_PAGE = assumptions.wordsPerPage;
+export const SWIPE_CM = assumptions.swipeCm;
+
+export type Comparison = (typeof comparisons)[number] & {
+  unitMinutes?: number;
+  perMinute?: number;
+  min?: number;
+};
+export const perspectiveComparisons = comparisons as Comparison[];
 const booksBySize = [...books].sort((a, b) => b.words - a.words);
 const landmarksBySize = [...landmarks].sort((a, b) => b.metres - a.metres);
 
@@ -42,6 +49,54 @@ function randomIndex(seed: number) {
   };
 }
 
+/** Whole numbers with separators; millions and billions in words so large counts stay readable. */
+function largeNumber(n: number, digits: number): string {
+  for (const [size, word] of [
+    [1e9, 'billion'],
+    [1e6, 'million'],
+  ] as const)
+    if (n >= size) {
+      const scaled = n / size;
+      return `${scaled < 10 ? Number(scaled.toPrecision(2)) : Math.round(scaled).toLocaleString('en-US')} ${word}`;
+    }
+  return Number(n.toPrecision(digits)).toLocaleString('en-US', {
+    maximumFractionDigits: 1,
+  });
+}
+
+/** Complete units, one decimal below ten, or a rounded "about" figure. */
+export function amount(value: number, round: string): string {
+  if (round === 'about') {
+    if (value < 10) return String(Math.round(value * 10) / 10);
+    if (value < 1000) return integer(Math.round(value));
+    return largeNumber(value, 2);
+  }
+  if (round === 'tenth' && value < 10)
+    return String(Math.floor(value * 10) / 10);
+  const whole = Math.floor(value);
+  return whole >= 1e6 ? largeNumber(whole, 3) : integer(whole);
+}
+
+function readingText(minutes: number, pick: (length: number) => number) {
+  const words = minutes * WORDS_PER_MINUTE;
+  const fitting = booksBySize.filter(book => book.words <= words).slice(0, 3);
+  const book = fitting[pick(fitting.length)];
+  if (!book) {
+    const pages = Math.floor(words / WORDS_PER_PAGE);
+    return pages === 1
+      ? 'you could have read a page'
+      : `you could have read ${integer(pages)} pages`;
+  }
+  const copies = Math.floor(words / book.words);
+  return copies === 1
+    ? `you could have read all of ${book.title}`
+    : `you could have read ${amount(copies, 'whole')} books the length of ${book.title}`;
+}
+
+/**
+ * Draws up to [count] lines from perspectives.json: what could have been done and what happened in the
+ * world in the same time, alternating, each from a different category. Stable for the same seed.
+ */
 export function achievements(
   ms: number,
   count: number,
@@ -56,82 +111,51 @@ export function achievements(
     return [];
   const minutes = ms / 60_000;
   const pick = randomIndex(seed);
-  const line = (key: string, icon: IconName, text: string): Perspective => ({
-    key,
-    icon,
-    text,
-    accessibilityLabel: `In that time you could have ${text}.`,
+  const lines = perspectiveComparisons.flatMap(entry => {
+    if (entry.id === 'pages')
+      return [{ entry, text: readingText(minutes, pick) }];
+    const unit =
+      entry.unitMinutes ?? (entry.perMinute ? 1 / entry.perMinute : 0);
+    if (!(unit > 0)) return [];
+    const value = minutes / unit;
+    const shown = amount(value, entry.round);
+    if (value < (entry.min ?? 1) || shown === '0') return [];
+    const text =
+      shown === '1' ? entry.one : entry.many.replace('{count}', shown);
+    return [{ entry, text }];
   });
-  const words = minutes * WORDS_PER_MINUTE;
-  const fittingBooks = booksBySize
-    .filter(book => book.words <= words)
-    .slice(0, 3);
-  const book = fittingBooks[pick(fittingBooks.length)];
-  const copies = book ? Math.floor(words / book.words) : 0;
-  const result = [
-    book
-      ? line(
-          'book',
-          'book',
-          copies === 1
-            ? `read all of ${book.title}`
-            : `read ${integer(copies)} books the length of ${book.title}`,
-        )
-      : line(
-          'pages',
-          'book',
-          `read ${integer(Math.floor(words / WORDS_PER_PAGE))} pages`,
-        ),
-  ];
-  // Favour longer units as the history window grows. A card draws once per category.
-  const minimum = Math.min(12, minutes / 12);
-  const choices = activityCatalogs
-    .map(({ icon, families }) => ({
-      icon,
-      families: families.flatMap(({ id, topics, tasks }) => {
-        const fitting = tasks.filter(
-          task => task.minutes >= minimum && task.minutes <= minutes,
-        );
-        return fitting.length ? [{ id, topics, tasks: fitting }] : [];
-      }),
-    }))
-    .filter(catalog => catalog.families.length)
-    .map(({ icon, families }) => () => {
-      const { id, topics, tasks } = families[pick(families.length)]!;
-      const task = tasks[pick(tasks.length)]!;
-      const units = Math.floor(minutes / task.minutes);
-      const topic = topics[pick(topics.length)]!;
-      const text = (units === 1 ? task.one : task.many)
-        .replaceAll('{topic}', topic)
-        .replaceAll('{count}', integer(units));
-      return line(id, icon, text);
+  const pools: Record<'do' | 'world', typeof lines> = {
+    do: lines.filter(line => line.entry.kind === 'do'),
+    world: lines.filter(line => line.entry.kind !== 'do'),
+  };
+  const used = new Set<string>();
+  const result: Perspective[] = [];
+  const draw = (kind: 'do' | 'world') => {
+    const pool = pools[kind].filter(line => !used.has(line.entry.category));
+    if (!pool.length) return false;
+    const { entry, text } = pool[pick(pool.length)]!;
+    used.add(entry.category);
+    result.push({
+      key: entry.id,
+      icon: entry.icon as IconName,
+      text,
+      accessibilityLabel: `In that time, ${text}.`,
     });
-  const fittingActivities = activities.filter(
-    activity => activity.minutes <= minutes,
-  );
-  if (fittingActivities.length) {
-    choices.push(() => {
-      const activity = fittingActivities[pick(fittingActivities.length)]!;
-      const ratio = minutes / activity.minutes;
-      const units =
-        activity.distance && ratio < 10
-          ? Math.floor(ratio * 10) / 10
-          : Math.floor(ratio);
-      return line(
-        activity.id,
-        activity.distance ? 'sun' : 'spark',
-        units === 1
-          ? activity.one
-          : activity.many.replace(
-              '{count}',
-              units < 10 ? String(units) : integer(units),
-            ),
-      );
-    });
-  }
-  while (result.length < Math.floor(count) && choices.length) {
-    const [choose] = choices.splice(pick(choices.length), 1);
-    result.push(choose!());
+    return true;
+  };
+  const wanted = Math.floor(count);
+  // The reading estimate always opens the card; then world facts and activities alternate.
+  const reading = pools.do.find(line => line.entry.id === 'pages');
+  if (reading) pools.do = [reading];
+  const first = reading ? draw('do') : false;
+  pools.do = lines.filter(line => line.entry.kind === 'do');
+  for (
+    let turn = first ? 1 : 0;
+    result.length < wanted && turn < wanted * 2 + 1;
+    turn++
+  ) {
+    const kind = turn % 2 === 0 ? 'do' : 'world';
+    if (!draw(kind)) draw(kind === 'do' ? 'world' : 'do');
   }
   return result;
 }

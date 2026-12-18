@@ -16,7 +16,12 @@ const explanation = [
   {
     title: 'Time on Screen',
     detail:
-      'Comparisons use recorded short-video time and example activity lengths. They estimate what could fit in that time.',
+      'Comparisons use recorded short-video time and typical activity lengths to show what could fit in that time.',
+  },
+  {
+    title: 'The World Meanwhile',
+    detail:
+      'World facts use published averages, such as a resting heart rate of 70 beats a minute and the 8.3 minutes sunlight takes to reach Earth. They happened while the videos played; they are not measurements of you.',
   },
   {
     title: 'Reading',
@@ -76,7 +81,7 @@ export function PerspectiveCard({
           textBreakStrategy="balanced"
           style={[styles.detail, styles.intro]}
         >
-          In {duration(ms)} of recorded short-video time, you could have…
+          In {duration(ms)} of recorded short-video time…
         </Text>
       )}
       <View style={styles.rows}>

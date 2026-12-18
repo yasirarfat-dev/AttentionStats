@@ -69,7 +69,7 @@ The next build discovers the file for React and Android. Run `pnpm typecheck` to
 
 ## Add a Perspective comparison
 
-Edit a JSON collection in [the Perspective catalogs](src/features/perspective/catalogs). Each family has a unique `id`, a list of `topics` and a list of `tasks`. A task gives an estimated whole number of `minutes`, a `one` phrase and a `many` phrase. Both phrases follow “you could have” and use `{topic}` once. The `many` phrase also uses `{count}` once. A new topic should read naturally with every task in its family. Add a new collection to [catalogs.ts](src/features/perspective/catalogs.ts) so it is bundled with the app. Run `pnpm exec jest --runInBand perspective.test` to check the catalog and selection.
+Perspective has one editable file, [perspectives.json](src/features/perspective/perspectives.json). To add a comparison, add one entry to `comparisons` with a unique `id`, a `kind` (`do` for what someone could have done, `world` for what happened in the world in the same time), a `category`, an `icon`, either `unitMinutes` or `perMinute`, a `round` rule, a `one` and a `many` phrase, and a `source` for the figure. Each phrase completes “In 40m of recorded short-video time…”. A `do` phrase starts with “you could have”, `many` uses `{count}` once, and an `about` figure says “about”. Books, landmarks and the reading and swipe assumptions live in the same file. Then run `python tools/generate_perspective.py` (it refreshes the native copy used by break screens) and `pnpm exec jest --runInBand perspective.test`.
 
 ## Rules
 
