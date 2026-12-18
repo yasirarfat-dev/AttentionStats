@@ -35,7 +35,7 @@ def verify_jar(path):
 def audit(certificate, version_code, *, version_name="0.1.0", profile="legacy"):
     if not release.BUNDLETOOL.is_file() or release.digest(release.BUNDLETOOL) != release.BUNDLETOOL_SHA:
         raise ValueError("Reviewed bundletool is missing or changed")
-    apk = release.ROOT / "android/app/build/outputs/apk/release/app-release.apk"
+    apks = [release.release_apk(abi, signed=True) for abi in release.APK_ABIS]
     aab = release.ROOT / "android/app/build/outputs/bundle/release/app-release.aab"
     fingerprint = certificate_digest(certificate.read_text(encoding="ascii"))
     verify_jar(aab)
@@ -43,28 +43,31 @@ def audit(certificate, version_code, *, version_name="0.1.0", profile="legacy"):
     if certificate_digest(signed_pem) != fingerprint:
         raise ValueError("AAB upload certificate differs")
     sdk = release.ROOT / ".cache/as-004/sdk/build-tools/37.0.0"
-    signatures = release.call(sdk / "apksigner.bat", "verify", "--verbose", "--print-certs", apk)
-    apk_fingerprints = re.findall(r"(?m)^(?:Signer #\d+|V[1-4](?:\.\d+)? Signer):? certificate SHA-256 digest: ([0-9a-f]{64})$", signatures)
-    if "Number of signers: 1" not in signatures or not apk_fingerprints or set(apk_fingerprints) != {fingerprint}:
-        raise ValueError("APK upload certificate differs or has additional signers")
+    for apk in apks:
+        signatures = release.call(sdk / "apksigner.bat", "verify", "--verbose", "--print-certs", apk)
+        apk_fingerprints = re.findall(r"(?m)^(?:Signer #\d+|V[1-4](?:\.\d+)? Signer):? certificate SHA-256 digest: ([0-9a-f]{64})$", signatures)
+        if "Number of signers: 1" not in signatures or not apk_fingerprints or set(apk_fingerprints) != {fingerprint}:
+            raise ValueError("APK upload certificate differs or has additional signers")
     tool = ["java", "-jar", release.BUNDLETOOL]
     release.call(*tool, "validate", "--bundle=" + str(aab))
     manifest = release.call(*tool, "dump", "manifest", "--bundle=" + str(aab), "--module=base")
     metadata = release.audit_manifest(manifest, version_code=version_code, version_name=version_name, profile=profile)
-    current_inspection = current.audit(apk, aab, version_name, version_code) if profile == "current" else None
+    current_inspection = [current.audit(apk, aab, version_name, version_code) for apk in apks] if profile == "current" else None
     config = release.call(*tool, "dump", "config", "--bundle=" + str(aab))
     if "PAGE_ALIGNMENT_16K" not in config:
         raise ValueError("AAB is missing 16-KiB page alignment")
-    release.call(sdk / "zipalign.exe", "-c", "-P", "16", "4", apk)
-    with zipfile.ZipFile(apk) as packaged, zipfile.ZipFile(aab) as bundle:
-        if packaged.read("assets/index.android.bundle") != bundle.read("base/assets/index.android.bundle"):
-            raise ValueError("APK/AAB bundled JavaScript differs")
+    with zipfile.ZipFile(aab) as bundle:
         libraries = release.native_alignment(bundle, "base/lib/")
-        apk_libraries = release.native_alignment(packaged, "lib/")
-        if {x["name"].removeprefix("base/"): x["sha256"] for x in libraries} != {x["name"]: x["sha256"] for x in apk_libraries}:
-            raise ValueError("APK/AAB native libraries differ")
-        if not libraries or any(not x["name"].startswith("base/lib/arm64-v8a/") for x in libraries):
-            raise ValueError("Unexpected candidate ABI scope")
+        script = bundle.read("base/assets/index.android.bundle")
+    covered = []
+    for apk in apks:
+        release.call(sdk / "zipalign.exe", "-c", "-P", "16", "4", apk)
+        with zipfile.ZipFile(apk) as packaged:
+            if packaged.read("assets/index.android.bundle") != script:
+                raise ValueError("APK/AAB bundled JavaScript differs")
+            covered.append(release.match_native(libraries, release.native_alignment(packaged, "lib/")))
+    if covered != list(release.APK_ABIS):
+        raise ValueError("Unexpected candidate ABI scope")
     return {"recordedAtUtc": datetime.now(timezone.utc).isoformat(), "status": "upload-signed-awaiting-acceptance",
             "manifest": metadata, "uploadCertificateSha256": fingerprint, "bundleValidated": True,
             "signatureIntegrityVerified": True, "apkAndBundlePayloadsMatch": True,
@@ -72,8 +75,8 @@ def audit(certificate, version_code, *, version_name="0.1.0", profile="legacy"):
             "currentStaticInspection": current_inspection,
             "sourceHead": release.call("git", "rev-parse", "HEAD").strip(),
             "sourceDirty": bool(release.call("git", "status", "--porcelain").strip()),
-            "artifacts": [{"file": path.name, "bytes": path.stat().st_size, "sha256": release.digest(path)} for path in (apk, aab)],
-            "runtimeAcceptance": "not established by this static audit", "playUploaded": False}, (apk, aab)
+            "artifacts": [{"file": path.name, "bytes": path.stat().st_size, "sha256": release.digest(path)} for path in (*apks, aab)],
+            "runtimeAcceptance": "not established by this static audit", "playUploaded": False}, (*apks, aab)
 
 
 def main():

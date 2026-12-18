@@ -30,8 +30,9 @@ python tools/android_build.py :reels-core:verifyReels :protection-core:verifyPro
 python -m unittest discover -s tools/tests
 
 # Unsigned inspection build and static audit
-python tools/android_build.py :app:assembleRelease :app:bundleRelease :app:lintRelease --arch arm64-v8a --workers 2
-python tools/audit_current_release.py --apk android/app/build/outputs/apk/release/app-release-unsigned.apk `
+python tools/android_build.py :app:assembleRelease :app:bundleRelease :app:lintRelease --workers 2
+python tools/audit_current_release.py --apk android/app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk `
+  --apk android/app/build/outputs/apk/release/app-armeabi-v7a-release-unsigned.apk `
   --aab android/app/build/outputs/bundle/release/app-release.aab --version-name 1.1.0 --version-code 11 `
   --mapping android/app/build/outputs/mapping/release/mapping.txt
 
@@ -41,13 +42,13 @@ python tools/verify_signed_release.py --profile current --certificate <upload-ce
   --version-name 1.1.0 --version-code 11 --archive <new-folder-outside-repo>
 ```
 
-The audits check package and version, merged manifest permissions and exported components, compiled backup rules, matching native libraries and 16 KB page alignment. The unsigned audit also checks the R8 mapping when given `--mapping`. These are static checks. Release runtime qualification requires a phone.
+Release builds carry every CPU type (ADR-158): the bundle has arm64-v8a, armeabi-v7a, x86 and x86_64, and Google Play delivers only the one a phone needs. `assembleRelease` makes one APK per phone CPU type (arm64-v8a and armeabi-v7a). Never pass `--arch` to a release build: a bundle with fewer CPU types hides the app from phones on Google Play, and the audits reject it. The audits check package and version, merged manifest permissions and exported components, compiled backup rules, the CPU types, matching native libraries and 16 KB page alignment for 64-bit libraries. The unsigned audit also checks the R8 mapping when given `--mapping`. These are static checks. Release runtime qualification requires a phone.
 
 With R8 enabled (ADR-138), keep `android/app/build/outputs/mapping/release/mapping.txt` with the matching signed build's private artifacts for retracing managed stack traces. The bundle also includes it under `BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`.
 
 ## GitHub release
 
-Each release is also published on GitHub for people without Google Play (ADR-123). Tag the release commit `v<version>` and attach the upload-signed APK from the signed build, renamed `attention-stats-<version>-<code>-arm64.apk`, with a `SHA256SUMS.txt`. The notes give the release name, what changed, the upload certificate's SHA-256 (`6c7606a45a21074193c0e4d5d40daa13eb7d3f12a59ac555aef3efde8c0d1168`) and this warning: Play installs are signed by Google's app-signing key, so a GitHub install and a Play install cannot update each other; to switch, export a backup, uninstall and restore.
+Each release is also published on GitHub for people without Google Play (ADR-123). Tag the release commit `v<version>` and attach both upload-signed APKs from the signed build, renamed `attention-stats-<version>-<code>-arm64.apk` (most phones) and `attention-stats-<version>-<code>-armv7.apk` (older and budget phones with 32-bit Android), with a `SHA256SUMS.txt`. The notes tell people to pick arm64 unless it fails to install. The notes give the release name, what changed, the upload certificate's SHA-256 (`6c7606a45a21074193c0e4d5d40daa13eb7d3f12a59ac555aef3efde8c0d1168`) and this warning: Play installs are signed by Google's app-signing key, so a GitHub install and a Play install cannot update each other; to switch, export a backup, uninstall and restore.
 
 ```powershell
 git tag -a v1.1.0 -m "Attention Stats 1.1.0"; git push origin v1.1.0

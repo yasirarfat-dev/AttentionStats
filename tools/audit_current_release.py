@@ -187,9 +187,7 @@ def audit(apk, aab, version_name, version_code, *, mapping=None):
     mapping_evidence = {}
     with zipfile.ZipFile(apk) as packaged, zipfile.ZipFile(aab) as bundle:
         libraries = release.native_alignment(bundle, "base/lib/")
-        apk_libraries = release.native_alignment(packaged, "lib/")
-        if {x["name"].removeprefix("base/"): x["sha256"] for x in libraries} != {x["name"]: x["sha256"] for x in apk_libraries}:
-            raise ValueError("APK/AAB native libraries differ")
+        apk_abi = release.match_native(libraries, release.native_alignment(packaged, "lib/"))
         compare_assets(packaged, bundle)
         apk_dex = {n: hashlib.sha256(packaged.read(n)).hexdigest() for n in packaged.namelist() if re.fullmatch(r"classes(?:\d+)?\.dex", n)}
         bundle_dex = payload(bundle, "base/dex/")
@@ -239,7 +237,7 @@ def audit(apk, aab, version_name, version_code, *, mapping=None):
     if "PAGE_ALIGNMENT_16K" not in config:
         raise ValueError("AAB missing 16-KiB ZIP alignment")
     return {"status": "static-audit-only", "manifest": metadata, "apkAndAabCompiledBackup": backup,
-            "apkAabAssetsDexNativeMatch": True, "nativeLibraryCount": len(libraries),
+            "apkAabAssetsDexNativeMatch": True, "nativeLibraryCount": len(libraries), "apkAbi": apk_abi,
             **mapping_evidence,
             "artifacts": {p.suffix: release.digest(p) for p in (apk, aab)},
             "sourceHead": release.call("git", "rev-parse", "HEAD").strip(),
@@ -250,13 +248,16 @@ def audit(apk, aab, version_name, version_code, *, mapping=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apk", type=Path, required=True)
+    parser.add_argument("--apk", type=Path, action="append", required=True, help="Repeat for each per-CPU-type APK")
     parser.add_argument("--aab", type=Path, required=True)
     parser.add_argument("--version-name", required=True)
     parser.add_argument("--version-code", type=int, required=True)
     parser.add_argument("--mapping", type=Path, help="Compare the standalone R8 mapping with the AAB copy")
     args = parser.parse_args()
-    print(json.dumps(audit(args.apk, args.aab, args.version_name, args.version_code, mapping=args.mapping), indent=2))
+    results = [audit(apk, args.aab, args.version_name, args.version_code, mapping=args.mapping) for apk in args.apk]
+    if sorted(x["apkAbi"] for x in results) != sorted(release.APK_ABIS):
+        raise ValueError("Audit one APK for each phone CPU type: " + ", ".join(release.APK_ABIS))
+    print(json.dumps(results, indent=2))
 
 
 if __name__ == "__main__":

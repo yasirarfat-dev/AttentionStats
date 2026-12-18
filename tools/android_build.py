@@ -25,7 +25,8 @@ def main() -> int:
     local_sdk = ROOT / ".cache/as-004/sdk"
     default_sdk = local_sdk if local_sdk.is_dir() else os.environ.get("ANDROID_HOME", local_sdk)
     parser.add_argument("--sdk", type=Path, default=Path(default_sdk))
-    parser.add_argument("--arch", default="arm64-v8a", choices=["arm64-v8a", "x86_64", "armeabi-v7a", "x86"])
+    parser.add_argument("--arch", choices=["all", "arm64-v8a", "x86_64", "armeabi-v7a", "x86"],
+                        help="CPU types to build; release tasks default to all, others to arm64-v8a")
     parser.add_argument("--write-locks", action="store_true", help="only for reviewed native dependency introduction/refresh")
     parser.add_argument("--signing-config", type=Path,
                         help="External current-user-protected upload-key configuration; release tasks only")
@@ -34,6 +35,10 @@ def main() -> int:
     parser.add_argument("--workers", type=int, choices=[1, 2, 4], default=4,
                         help="Bound this build's concurrency without changing machine-wide Gradle state")
     args = parser.parse_args()
+    release_build = any("Release" in task or task.startswith(("assembleRelease", "bundleRelease")) for task in args.tasks)
+    # Play and GitHub releases must run on 32-bit and 64-bit phones alike, so they carry every CPU type.
+    arch = args.arch or ("all" if release_build else "arm64-v8a")
+    architectures = "armeabi-v7a,arm64-v8a,x86,x86_64" if arch == "all" else arch
     sdk = args.sdk.resolve()
     if not (sdk / "platforms").is_dir():
         parser.error("Set --sdk or ANDROID_HOME to an SDK with the documented platform/NDK/tools")
@@ -68,7 +73,7 @@ def main() -> int:
     return subprocess.run([str(wrapper), *args.tasks,
                            *(["--daemon", "-Dorg.gradle.daemon.idletimeout=600000"] if args.reuse_daemon else ["--no-daemon"]), "--console=plain",
                            f"--max-workers={args.workers}", "-Pandroid.builder.sdkDownload=false",
-                           f"-PreactNativeArchitectures={args.arch}", *(["--write-locks"] if args.write_locks else [])],
+                           f"-PreactNativeArchitectures={architectures}", *(["--write-locks"] if args.write_locks else [])],
                           cwd=ROOT / "android", env=env).returncode
 
 

@@ -24,6 +24,15 @@ BUNDLETOOL = ROOT / ".cache/release-tools/bundletool-all-1.18.3.jar"
 BUNDLETOOL_SHA = "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 PACKAGE = "attention.stats"
+# The Play bundle carries every CPU type; GitHub carries one APK per phone CPU type.
+RELEASE_ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+APK_ABIS = ("arm64-v8a", "armeabi-v7a")
+WIDE_ABIS = {"arm64-v8a", "x86_64"}
+ELF_MACHINE = {"arm64-v8a": 183, "armeabi-v7a": 40, "x86": 3, "x86_64": 62}
+
+
+def release_apk(abi, *, signed=False):
+    return ROOT / f"android/app/build/outputs/apk/release/app-{abi}-release{'' if signed else '-unsigned'}.apk"
 
 
 def digest(path):
@@ -160,22 +169,50 @@ def native_alignment(archive, prefix):
     for name in sorted(archive.namelist()):
         if not name.startswith(prefix) or not name.endswith(".so"):
             continue
-        if not name.startswith(prefix + "arm64-v8a/"):
-            raise ValueError("Candidate scope must be ARM64 only")
+        abi = name[len(prefix):].split("/", 1)[0]
+        if abi not in RELEASE_ABIS:
+            raise ValueError("Unexpected native ABI")
         data = archive.read(name)
-        if data[:6] != b"\x7fELF\x02\x01":
+        wide = abi in WIDE_ABIS
+        if data[:4] != b"\x7fELF" or data[4] != (2 if wide else 1) or data[5] != 1 or \
+           struct.unpack_from("<H", data, 18)[0] != ELF_MACHINE[abi]:
             raise ValueError("Unexpected native format")
-        offset = struct.unpack_from("<Q", data, 32)[0]
-        entry, count = struct.unpack_from("<HH", data, 54)
-        segments = [struct.unpack_from("<IIQQQQQQ", data, offset + n * entry) for n in range(count)]
+        if wide:
+            offset = struct.unpack_from("<Q", data, 32)[0]
+            entry, count = struct.unpack_from("<HH", data, 54)
+            layout = "<IIQQQQQQ"
+        else:
+            offset = struct.unpack_from("<I", data, 28)[0]
+            entry, count = struct.unpack_from("<HH", data, 42)
+            layout = "<IIIIIIII"
+        segments = [struct.unpack_from(layout, data, offset + n * entry) for n in range(count)]
         minimum = min(x[7] for x in segments if x[0] == 1)
-        if minimum < 16_384:
+        # 16 KiB pages exist only on 64-bit devices.
+        if wide and minimum < 16_384:
             raise ValueError("Native library is not aligned for 16-KiB pages")
-        libraries.append({"name": name, "minLoadAlignment": minimum,
+        libraries.append({"name": name, "abi": abi, "minLoadAlignment": minimum,
                           "sha256": hashlib.sha256(data).hexdigest()})
     if not libraries:
         raise ValueError("Missing native libraries")
     return libraries
+
+
+def match_native(bundle_libraries, apk_libraries):
+    """The bundle carries every release ABI with one library set; an APK carries one ABI, byte-identical."""
+    abis = {x["abi"] for x in bundle_libraries}
+    if abis != set(RELEASE_ABIS):
+        raise ValueError("Bundle must carry every release CPU type")
+    names = {tuple(sorted(x["name"].rsplit("/", 1)[1] for x in bundle_libraries if x["abi"] == abi)) for abi in abis}
+    if len(names) != 1:
+        raise ValueError("Native libraries differ between CPU types")
+    apk_abis = {x["abi"] for x in apk_libraries}
+    if len(apk_abis) != 1 or not apk_abis <= set(APK_ABIS):
+        raise ValueError("Each APK must carry exactly one phone CPU type")
+    abi = apk_abis.pop()
+    expected = {x["name"].removeprefix("base/"): x["sha256"] for x in bundle_libraries if x["abi"] == abi}
+    if {x["name"]: x["sha256"] for x in apk_libraries} != expected:
+        raise ValueError("APK/AAB native libraries differ")
+    return abi
 
 
 def listing_blocks():
@@ -221,7 +258,7 @@ def archive(dest):
         raise ValueError("Existing release preserved; choose a new version/code, never overwrite")
     if not BUNDLETOOL.is_file() or digest(BUNDLETOOL) != BUNDLETOOL_SHA:
         raise ValueError("Install the reviewed bundletool before auditing")
-    apk = ROOT / "android/app/build/outputs/apk/release/app-release-unsigned.apk"
+    apk = release_apk("arm64-v8a")
     aab = ROOT / "android/app/build/outputs/bundle/release/app-release.aab"
     tool = ["java", "-jar", BUNDLETOOL]
     call(*tool, "validate", "--bundle=" + str(aab))
@@ -237,10 +274,7 @@ def archive(dest):
         if not bundle.read("base/assets/index.android.bundle") or not packaged.read("assets/index.android.bundle"):
             raise ValueError("Missing self-contained JS bundle")
         libs = native_alignment(bundle, "base/lib/")
-        apk_libs = native_alignment(packaged, "lib/")
-        if {x["name"].removeprefix("base/"): x["sha256"] for x in libs} != \
-           {x["name"]: x["sha256"] for x in apk_libs}:
-            raise ValueError("APK/AAB native libraries differ")
+        match_native(libs, native_alignment(packaged, "lib/"))
     sdk = ROOT / ".cache/as-004/sdk/build-tools/37.0.0"
     call(sdk / "zipalign.exe", "-c", "-P", "16", "4", apk)
     tree = call(sdk / "aapt.exe", "dump", "xmltree", apk, "AndroidManifest.xml")
