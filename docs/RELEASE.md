@@ -207,5 +207,5 @@ For ADR-131, account for notification permission and reboot rescheduling in the 
 Release notes (≤ 500):
 
 ```text
-A calmer, clearer Attention Stats. Breaks, pauses and blocks get a new breathing guide. Today and Insights share one nine-stat Summary, and Month and All Time insights open almost instantly. Avg. Watch now counts only videos watched for 3 seconds or more. A friendlier welcome tour, app icons for every supported app, new Perspective facts and polished widgets. Now installs on 32-bit phones too. Still no ads, account, telemetry or Internet permission.
+A calmer, clearer Attention Stats. Breaks, pauses and blocks get a new breathing guide. Today and Insights share one nine-stat Summary, and Month and All Time insights open almost instantly. Avg. Watch now counts only videos watched for 3 seconds or more. A friendlier welcome tour, app icons for every supported app, new Perspective facts and polished widgets. Now installs on 32-bit phones too. Fixes for the floating counter. Still no ads, account, telemetry or Internet permission.
 ```
