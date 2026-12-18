@@ -69,7 +69,7 @@ gh release create v1.2.0 <arm64-apk> <armv7-apk> <SHA256SUMS.txt> --title "Atten
 
 ## Google Play Console
 
-Package **attention.stats**, release 1.1.0 (11), the first public release. The closed test was 1.0.0 (10); production access has been granted.
+Package **attention.stats**, release 1.2.0 (12). The first public release was 1.1.0 (11); the closed test was 1.0.0 (10).
 
 ### App details
 
@@ -201,11 +201,11 @@ For ADR-131, account for notification permission and reboot rescheduling in the 
 |---|---|
 | Track | Production |
 | App signing | Play App Signing; upload with the local upload key |
-| Bundle | `attention-stats-1.1.0-11.aab` from the external release folder |
-| Release name | 1.1.0 (11) Brainrot Shield |
+| Bundle | `attention-stats-1.2.0-12.aab` from the external release folder |
+| Release name | 1.2.0 (12) |
 
 Release notes (≤ 500):
 
 ```text
-First public release. Counts short videos on Instagram, Facebook, YouTube Shorts, TikTok and Snapchat. New: lively break screens with real-life choices, Perspective (what your scrolling time could have been), Week/Month/All Time insights, app groups, time slots, focus sessions, Allow Only, Protection Lock with fingerprint or app PIN, backup and restore, widgets and themes. Auto-scroll now supports YouTube Shorts and can skip ads. No ads, account or telemetry.
+A calmer, clearer Attention Stats. Breaks, pauses and blocks get a new breathing guide. Today and Insights share one nine-stat Summary, and Month and All Time insights open almost instantly. Avg. Watch now counts only videos watched for 3 seconds or more. A friendlier welcome tour, app icons for every supported app, new Perspective facts and polished widgets. Now installs on 32-bit phones too. Still no ads, account, telemetry or Internet permission.
 ```
