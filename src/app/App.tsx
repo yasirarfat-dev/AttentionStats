@@ -159,6 +159,8 @@ export default function App() {
     languages.length === 1 ? 'en' : null,
   );
   const [welcome, setWelcome] = useState<boolean | null>(null);
+  // The tour opened again from Settings, as opposed to the first-run tour.
+  const [replay, setReplay] = useState(false);
   const [appearanceLoaded, setAppearanceLoaded] = useState(false);
   useEffect(() => {
     if (languages.length === 1) return;
@@ -240,9 +242,27 @@ export default function App() {
             {welcome === null || !appearanceLoaded || language === null ? (
               <View style={{ flex: 1, backgroundColor: colors.canvas }} />
             ) : welcome ? (
-              <WelcomeScreen onDone={() => setWelcome(false)} />
+              <WelcomeScreen
+                onDone={() => {
+                  setReplay(false);
+                  setWelcome(false);
+                }}
+                onClose={
+                  replay
+                    ? () => {
+                        setReplay(false);
+                        setWelcome(false);
+                      }
+                    : undefined
+                }
+              />
             ) : (
-              <MainTabs onWelcome={() => setWelcome(true)} />
+              <MainTabs
+                onWelcome={() => {
+                  setReplay(true);
+                  setWelcome(true);
+                }}
+              />
             )}
           </MotionProvider>
         </NavigationContainer>

@@ -102,20 +102,31 @@ const features: Row[] = [
  * First run: earn trust first, show the value second, then a guided setup. Text stays at full
  * size; the page scrolls under a header and above pinned actions, so nothing is ever covered.
  */
-export function WelcomeScreen({ onDone }: { onDone: () => void }) {
+/**
+ * The welcome tour. [onClose] is given when the tour is replayed from Settings: the header then offers
+ * Close, and Back on the first page closes the tour instead of leaving the app.
+ */
+export function WelcomeScreen({
+  onDone,
+  onClose,
+}: {
+  onDone: () => void;
+  onClose?: () => void;
+}) {
   const [step, setStep] = useState(0);
   const scrollRef = useRef<ScrollViewInstance>(null);
   useLayoutEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [step]);
   useEffect(() => {
-    if (step === 0) return;
+    if (step === 0 && !onClose) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStep(step - 1);
+      if (step === 0) onClose?.();
+      else setStep(step - 1);
       return true;
     });
     return () => back.remove();
-  }, [step]);
+  }, [step, onClose]);
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
   const reels = useReels(2_000);
@@ -223,7 +234,23 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
             />
           ))}
         </View>
-        <View style={styles.headerSide} />
+        <View style={[styles.headerSide, styles.headerEnd]}>
+          {onClose && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close the welcome tour"
+              hitSlop={12}
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.back,
+                styles.close,
+                pressed && styles.backPressed,
+              ]}
+            >
+              <Text style={styles.backText}>Close</Text>
+            </Pressable>
+          )}
+        </View>
       </View>
 
       <Animated.ScrollView
@@ -718,6 +745,8 @@ const styles = StyleSheet.create(theme => ({
     paddingRight: 8,
   },
   backPressed: { opacity: 0.5 },
+  headerEnd: { alignItems: 'flex-end' },
+  close: { paddingRight: 0, paddingLeft: 8 },
   backChevron: { transform: [{ rotate: '180deg' }] },
   backText: { color: theme.accent, fontSize: 17, fontWeight: '500' },
   dots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
