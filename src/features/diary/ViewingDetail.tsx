@@ -41,7 +41,7 @@ export function ViewingDetail({
   const copy = messages(language);
   const format = useMemo(() => localeFormats(language), [language]);
   const { width, fontScale } = useWindowDimensions();
-  const stacked = width / fontScale < 330;
+  const stacked = width / fontScale < 300;
   const rowStyle = [styles.row, stacked && styles.stacked];
   const summary = viewingSummary(days);
   // Every closed video visit has a watch time: player timing where readable, else time on screen (ADR-153).
@@ -60,11 +60,15 @@ export function ViewingDetail({
     : loading
       ? copy.loadingViewingDetails
       : null;
-  const pair = (left: ReactNode, right: ReactNode) => (
+  /** Three aligned columns; an empty cell keeps the columns level across rows. */
+  const grid = (cells: ReactNode[]) => (
     <View style={rowStyle}>
-      {left}
-      {!stacked && <StatDivider />}
-      {right}
+      {cells.map((cell, index) => (
+        <View key={index} style={styles.cellWrap}>
+          {index > 0 && !stacked && <StatDivider />}
+          <View style={styles.cell}>{cell}</View>
+        </View>
+      ))}
     </View>
   );
   return (
@@ -78,28 +82,59 @@ export function ViewingDetail({
     >
       {status && <Body muted>{status}</Body>}
       {!playbackOnly &&
-        pair(
-          <Stat value={count(summary.photos)} label={copy.photosEncountered} />,
-          <Stat value={count(summary.ads)} label={copy.adsEncountered} />,
-        )}
-      {showPlayback &&
-        pair(
+        grid([
           <Stat
+            compact
+            centered={!stacked}
+            value={count(summary.photos)}
+            label={copy.photosEncountered}
+          />,
+          <Stat
+            compact
+            centered={!stacked}
+            value={count(summary.ads)}
+            label={copy.adsEncountered}
+          />,
+          null,
+        ])}
+      {showPlayback &&
+        grid([
+          <Stat
+            compact
+            centered={!stacked}
             value={duration(summary.playbackMs)}
             label={copy.confirmedPlayback}
           />,
           <Stat
+            compact
+            centered={!stacked}
             value={format.duration(summary.averagePlaybackMs)}
             label={copy.averageMeasuredPlayback}
           />,
-        )}
-      {showPlayback &&
-        pair(
           <Stat
+            compact
+            centered={!stacked}
+            value={count(summary.completions)}
+            label={copy.observedCompletions}
+          />,
+        ])}
+      {showPlayback &&
+        grid([
+          <Stat
+            compact
+            centered={!stacked}
+            value={count(summary.visits)}
+            label={copy.measuredVisits}
+          />,
+          <Stat
+            compact
+            centered={!stacked}
             value={count(summary.watches)}
             label={copy.threeSecondWatches}
           />,
           <Stat
+            compact
+            centered={!stacked}
             value={
               summary.watchRate === null
                 ? '—'
@@ -107,15 +142,7 @@ export function ViewingDetail({
             }
             label={copy.threeSecondWatchRate}
           />,
-        )}
-      {showPlayback &&
-        pair(
-          <Stat value={count(summary.visits)} label={copy.measuredVisits} />,
-          <Stat
-            value={count(summary.completions)}
-            label={copy.observedCompletions}
-          />,
-        )}
+        ])}
       {summary.playbackBySource.length > 0 && (
         <View style={styles.breakdown}>
           <Divider />
@@ -142,7 +169,9 @@ export function ViewingDetail({
                 visits: count(measured),
                 watches: count(watched),
               });
-              const detail = [summaryLine, onScreen].filter(Boolean).join('\n');
+              const detail = [summaryLine, onScreen]
+                .filter(Boolean)
+                .join(' · ');
               return (
                 <View key={key}>
                   {index > 0 && <Divider />}
@@ -152,7 +181,7 @@ export function ViewingDetail({
                         uri={sourceIcon(icons, key)}
                         mark={source.mark}
                         color={source.color}
-                        size={36}
+                        size={32}
                       />
                     }
                     title={source.name}
@@ -181,7 +210,9 @@ export function ViewingDetail({
   );
 }
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 16, justifyContent: 'space-between' },
+  row: { flexDirection: 'row', gap: 10 },
   stacked: { flexDirection: 'column' },
+  cellWrap: { flex: 1, flexDirection: 'row', gap: 10, minWidth: 0 },
+  cell: { flex: 1, minWidth: 0 },
   breakdown: { gap: 8 },
 });

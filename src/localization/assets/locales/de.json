@@ -97,6 +97,7 @@
     "sourceEmptyToday": "Heute noch nichts erfasst",
     "yourDay": "Dein Tag",
     "busiestVideoHour": "Kurzvideos pro Stunde. Meiste Aktivität: {hour}",
+    "busiestHour": "Aktivste Stunde",
     "noVideosByHour": "Kurzvideos pro Stunde. Heute wurden keine Videos erfasst.",
     "enableScreenTime": "Bildschirmzeit einschalten",
     "screenTimeTotal": "Gesamt",

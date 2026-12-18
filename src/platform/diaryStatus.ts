@@ -27,6 +27,8 @@ const app = z.strictObject({
   measuredVideoCount: count.nullable().default(null),
   playbackMs: count.nullable().default(null),
   watchCount: count.nullable().default(null),
+  /** Watch time of the 3-second watches alone (the average watch). */
+  watchedMs: count.nullable().default(null),
   completionCount: count.nullable().default(null),
   /** Visits timed by the player rather than by screen time (ADR-153). */
   playerVideoCount: count.nullable().default(null),
@@ -152,6 +154,18 @@ const historyPageSchema = z
         }),
       )
       .length(5),
+    // Summary totals for the whole selected range (Insights' top card).
+    totals: z
+      .strictObject({
+        photos: count,
+        ads: count,
+        breaks: count,
+        appMs: count.nullable(),
+        videoAppMs: count.nullable(),
+        appOpens: count.nullable(),
+        hours: z.array(count).length(24),
+      })
+      .optional(),
     pageStart: civilDay,
     pageEnd: civilDay,
     olderEnd: civilDay.nullable(),

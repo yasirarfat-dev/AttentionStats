@@ -97,6 +97,7 @@
     "sourceEmptyToday": "आज अभी तक कुछ दर्ज नहीं है",
     "yourDay": "आपका दिन",
     "busiestVideoHour": "घंटे के हिसाब से छोटे वीडियो। सबसे व्यस्त घंटा: {hour}",
+    "busiestHour": "सबसे व्यस्त घंटा",
     "noVideosByHour": "घंटे के हिसाब से छोटे वीडियो। आज कोई वीडियो दर्ज नहीं हुआ।",
     "enableScreenTime": "स्क्रीन टाइम चालू करें",
     "screenTimeTotal": "कुल",

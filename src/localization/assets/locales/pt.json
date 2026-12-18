@@ -97,6 +97,7 @@
     "sourceEmptyToday": "Ainda não há registros hoje",
     "yourDay": "Seu dia",
     "busiestVideoHour": "Vídeos curtos por hora. Horário com mais atividade: {hour}",
+    "busiestHour": "Horário de pico",
     "noVideosByHour": "Vídeos curtos por hora. Nenhum vídeo foi registrado hoje.",
     "enableScreenTime": "Ativar o tempo de tela",
     "screenTimeTotal": "Total",

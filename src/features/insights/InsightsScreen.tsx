@@ -7,7 +7,8 @@ import { reelsSources } from '../../platform';
 import NativeDiary from '../../platform/specs/NativeDiary';
 import { dayPageEnd, fixedRange, shiftDate } from './dateRange';
 import { Icon } from '../../ui/Icon';
-import { AppIcon, BarChart } from '../../ui/Charts';
+import { AppIcon, BarChart, StackedBar } from '../../ui/Charts';
+import { SummaryGrid } from '../../ui/SummaryGrid';
 import {
   insetOutline,
   OUTLINE_WIDTH,
@@ -177,6 +178,30 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
       source.reelsMs === null ? [] : [source.reelsMs],
     ) ?? [];
   const allTimeMs = recordedTimes.length ? sumCounts(recordedTimes) : null;
+  // Summary card: every value covers the whole selected range (native range totals).
+  const rangeVideos = allTimeVideos ?? summary.videos;
+  const rangeMs = history ? allTimeMs : summary.reelsMs;
+  const rangeTotals = history?.totals ?? null;
+  const usageShown = Boolean(
+    history?.snapshot.usageEnabled && history.snapshot.usageGranted,
+  );
+  const rangeLast =
+    history?.rangeEnd && history.rangeEnd < history.throughDay
+      ? history.rangeEnd
+      : history?.throughDay;
+  const rangeDays =
+    history?.rangeStart && rangeLast
+      ? Math.round(
+          (Date.parse(`${rangeLast}T00:00:00Z`) -
+            Date.parse(`${history.rangeStart}T00:00:00Z`)) /
+            86_400_000,
+        ) + 1
+      : days.length;
+  const rangeHours = (rangeTotals?.hours ?? []).map(Number);
+  const busiestHour =
+    rangeHours.length && Math.max(...rangeHours) > 0
+      ? rangeHours.indexOf(Math.max(...rangeHours))
+      : null;
   const daily = days.map(item => historySummary([item]));
   const detail = historySummary(day ? [day] : []);
   const dayScope = day ? calendarDate(day.day) : undefined;
@@ -347,7 +372,7 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
           title="History Couldn’t Refresh"
           info={`Troubleshooting code: ${diary.errorCode}. You can include this code when reporting a problem; it contains no history. Nothing is sent automatically.`}
         >
-          <Body>{diary.error}</Body>
+          <Body>{diary.busy ? 'Trying again…' : diary.error}</Body>
           {diary.snapshot && (
             <Body muted>Showing the last loaded observations.</Body>
           )}
@@ -370,23 +395,95 @@ export function InsightsScreen({ onBreaks }: { onBreaks: () => void }) {
         <>
           <Card
             tone="hero"
-            title="Video Encounters"
-            info={`Totals cover the selected range, not only the day below. An encounter is a recognized visible item, not proof of watching. On screen is recorded video-surface time, which can overlap whole-app time. Missing time is unknown; calendar dates are not coverage. Dates use ${diary.snapshot.zone}.`}
+            title="Summary"
+            info={`Every value covers the whole selected range, not only the days in the explorer below. An encounter is a recognized visible item, not proof of watching. On screen is recorded short-video time, which overlaps whole-app time. Reels Apps and Screen Time are recorded whole-app time from Android usage data, for the profile Attention Stats runs in. App launches are observed entries and returns. Busiest hour counts every recorded media encounter by the hour of the day. Missing time is unknown; calendar dates are not coverage. Dates use ${diary.snapshot.zone}.`}
           >
-            <View style={styles.stats}>
-              <Stat
-                inverse
-                value={exactCount(allTimeVideos ?? summary.videos)}
-                label="Encounters"
+            <Text
+              textBreakStrategy="balanced"
+              style={styles.heroValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+              accessibilityLabel={`${exactCount(rangeVideos)} video encounters in the selected range`}
+            >
+              {exactCount(rangeVideos)}
+            </Text>
+            <Text
+              textBreakStrategy="balanced"
+              style={styles.heroLabel}
+              importantForAccessibility="no"
+            >
+              Video Encounters
+            </Text>
+            {history && (
+              <StackedBar
+                parts={history.sources.map(source => ({
+                  key: source.key,
+                  value: Number(source.videos),
+                  color: reelsSources[source.key].color,
+                }))}
               />
-              <StatDivider inverse />
-              <Stat
-                inverse
-                value={time(history ? allTimeMs : summary.reelsMs)}
-                label="On screen"
-              />
-            </View>
-            <View style={styles.heroLine} />
+            )}
+            <SummaryGrid
+              cells={[
+                {
+                  key: 'average',
+                  value:
+                    rangeDays > 0
+                      ? exactCount(
+                          String(Math.round(Number(rangeVideos) / rangeDays)),
+                        )
+                      : '—',
+                  label: 'Daily Average',
+                  accessibilityLabel: `Daily average: ${rangeDays > 0 ? Math.round(Number(rangeVideos) / rangeDays) : 'unknown'} video encounters over ${rangeDays} days`,
+                },
+                {
+                  key: 'onScreen',
+                  value: time(rangeMs),
+                  label: 'On Screen',
+                },
+                {
+                  key: 'breaks',
+                  value: rangeTotals ? exactCount(rangeTotals.breaks) : '—',
+                  label: rangeTotals?.breaks === '1' ? 'Break' : 'Breaks',
+                },
+                {
+                  key: 'photos',
+                  value: rangeTotals ? exactCount(rangeTotals.photos) : '—',
+                  label: 'Photos',
+                },
+                {
+                  key: 'ads',
+                  value: rangeTotals ? exactCount(rangeTotals.ads) : '—',
+                  label: 'Ads',
+                },
+                {
+                  key: 'launches',
+                  value:
+                    usageShown && rangeTotals?.appOpens != null
+                      ? exactCount(rangeTotals.appOpens)
+                      : '—',
+                  label: 'App Launches',
+                },
+                {
+                  key: 'reelsApps',
+                  value: time(
+                    usageShown ? (rangeTotals?.videoAppMs ?? null) : null,
+                  ),
+                  label: 'Reels Apps',
+                },
+                {
+                  key: 'screen',
+                  value: time(usageShown ? (rangeTotals?.appMs ?? null) : null),
+                  label: 'Screen Time',
+                },
+                {
+                  key: 'busiestHour',
+                  value: busiestHour === null ? '—' : hourLabel(busiestHour),
+                  label: 'Busiest Hour',
+                },
+              ]}
+            />
             <Text textBreakStrategy="balanced" style={styles.heroNote}>
               {history?.rangeStart && history.rangeEnd
                 ? `${calendarDate(history.rangeStart)} – ${calendarDate(history.rangeEnd)}`
@@ -926,13 +1023,16 @@ const styles = StyleSheet.create(theme => ({
     fontWeight: '700',
     letterSpacing: 1,
   },
+  heroNote: { color: theme.heroMuted, fontSize: 13, lineHeight: 19 },
   heroValue: {
     color: theme.onHero,
     fontSize: 52,
-    fontWeight: '800',
+    lineHeight: 58,
+    fontWeight: '700',
+    letterSpacing: -1.8,
     fontVariant: ['tabular-nums'],
   },
-  heroNote: { color: theme.heroMuted, fontSize: 13, lineHeight: 19 },
+  heroLabel: { color: theme.heroMuted, fontSize: 15, fontWeight: '600' },
   dates: { flexDirection: 'row', gap: 8, paddingVertical: 4 },
   dateChip: {
     minHeight: 48,

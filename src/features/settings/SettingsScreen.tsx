@@ -17,7 +17,6 @@ import {
 } from '../../platform';
 import NativeDiary from '../../platform/specs/NativeDiary';
 import { AppIcon } from '../../ui/Charts';
-import { insetOutline } from '../../ui/customPalette';
 import { ago } from '../../ui/format';
 import {
   Body,
@@ -34,7 +33,6 @@ import { AppearanceEditor } from './AppearanceEditor';
 import { SettingsGroup } from './SettingsGroup';
 import { LicensesScreen } from './LicensesScreen';
 import { settingsHelp } from './settingsHelp';
-import { ProtectionToolScreen } from '../protection';
 import { clearDiaryCache, clearHistoryCache } from '../diary';
 import { sourceIcon, useAppIcons, useDiary } from '../diary';
 import { useDeleteHistory } from './DeleteHistory';
@@ -57,20 +55,18 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
   const { language } = useLanguage();
   const copy = messages(language);
   const [editingLanguage, setEditingLanguage] = useState(false);
-  const [counter, setCounter] = useState(false);
   const [licenses, setLicenses] = useState(false);
   const [colorDragging, setColorDragging] = useState(false);
   const focused = useIsFocused();
   useEffect(() => {
-    if (!focused || (!counter && !licenses && !editingLanguage)) return;
+    if (!focused || (!licenses && !editingLanguage)) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      setCounter(false);
       setLicenses(false);
       setEditingLanguage(false);
       return true;
     });
     return () => back.remove();
-  }, [focused, counter, licenses, editingLanguage]);
+  }, [focused, licenses, editingLanguage]);
   const reels = useReels();
   const diary = useDiary(1);
   const snapshot = reels.snapshot;
@@ -233,14 +229,6 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
   if (editingLanguage)
     return <LanguageScreen onBack={() => setEditingLanguage(false)} />;
   if (licenses) return <LicensesScreen onBack={() => setLicenses(false)} />;
-  if (counter)
-    return (
-      <ProtectionToolScreen
-        tool="Counter"
-        onBack={() => setCounter(false)}
-        onSchedules={() => setCounter(false)}
-      />
-    );
   return (
     <Screen title={copy.settings} scrollEnabled={!colorDragging}>
       {languages.length > 1 && (
@@ -311,6 +299,39 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
           value={!!diary.snapshot?.includeRecognizedAds}
           onChange={value => diary.configure('ads', value)}
           disabled={!diary.snapshot}
+        />
+        <Divider />
+        <ToggleRow
+          icon="image"
+          title="Count Photo Encounters"
+          value={diary.snapshot?.countPhotos ?? true}
+          disabled={!diary.snapshot}
+          onChange={value => diary.configure('photos', value)}
+        />
+        <Divider />
+        <ToggleRow
+          icon="timer"
+          title="Measure Video Watches (Experimental)"
+          value={diary.snapshot?.measurePlayback ?? false}
+          detail="Time videos from the player, leaving out pauses."
+          disabled={!diary.snapshot}
+          onChange={value => {
+            if (!value) {
+              void diary.configure('playback', false);
+              return;
+            }
+            Alert.alert(
+              'Measure Video Watches?',
+              'Attention Stats reads the progress bar or clock of supported short-video players to time playback on this device, so pauses and skipped parts are left out. Without it, or when an app shows no progress, watch time is how long each video stayed on screen.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Allow',
+                  onPress: () => void diary.configure('playback', true),
+                },
+              ],
+            );
+          }}
         />
       </SettingsGroup>
 
@@ -391,42 +412,60 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
         title="Display & Experience"
         entries={settingsHelp.measurement}
       >
-        <Row icon="hud" title="Live Counter" onPress={() => setCounter(true)} />
-        <Divider />
         <ToggleRow
-          icon="image"
-          title="Count Photo Encounters"
-          value={diary.snapshot?.countPhotos ?? true}
-          disabled={!diary.snapshot}
-          onChange={value => diary.configure('photos', value)}
+          icon="hud"
+          title="Floating Counter"
+          detail="Tap to expand. Drag to move, or drop it at the bottom to hide it until you next open an app."
+          value={!!snapshot?.overlayEnabled}
+          onChange={value => reels.setOverlay(value)}
+          disabled={!snapshot}
         />
+        {!!snapshot?.overlayEnabled && (
+          <>
+            <Divider />
+            <ToggleRow
+              icon="chart"
+              title="Today’s Total Across All Apps"
+              value={!!snapshot.counterAppearance.allAppsToday}
+              onChange={value =>
+                reels.setAppearance(
+                  !!snapshot.counterAppearance.showIcons,
+                  value,
+                )
+              }
+            />
+            <Divider />
+            <ToggleRow
+              icon="eye"
+              title="Show Icons on the Counter"
+              value={!!snapshot.counterAppearance.showIcons}
+              onChange={value =>
+                reels.setAppearance(
+                  value,
+                  !!snapshot.counterAppearance.allAppsToday,
+                )
+              }
+            />
+          </>
+        )}
         <Divider />
-        <ToggleRow
-          icon="timer"
-          title="Measure Video Watches (Experimental)"
-          value={diary.snapshot?.measurePlayback ?? false}
-          detail="Time videos from the player, leaving out pauses."
-          disabled={!diary.snapshot}
-          onChange={value => {
-            if (!value) {
-              void diary.configure('playback', false);
-              return;
-            }
-            Alert.alert(
-              'Measure Video Watches?',
-              'Attention Stats reads the progress bar or clock of supported short-video players to time playback on this device, so pauses and skipped parts are left out. Without it, or when an app shows no progress, watch time is how long each video stayed on screen.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                {
-                  text: 'Allow',
-                  onPress: () => void diary.configure('playback', true),
-                },
-              ],
-            );
+        <Row
+          icon="grid"
+          title="Add a Home-Screen Widget"
+          onPress={async () => {
+            const ok = await NativeDiary?.pinWidget();
+            if (!ok)
+              Alert.alert(
+                'Add It From Your Home Screen',
+                'Long-press an empty spot on your home screen, choose Widgets, then find Attention Stats.',
+              );
           }}
         />
+        <Divider />
         <View style={styles.subgroup}>
-          <SectionTitle>Extras</SectionTitle>
+          <View style={styles.subgroupTitle}>
+            <SectionTitle compact>Auto-Scroll</SectionTitle>
+          </View>
           <ToggleRow
             icon="scroll"
             title="Allow Auto-Scroll (Experimental)"
@@ -499,19 +538,6 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
             }
           />
         </View>
-        <Divider />
-        <Row
-          icon="grid"
-          title="Add a Home-Screen Widget"
-          onPress={async () => {
-            const ok = await NativeDiary?.pinWidget();
-            if (!ok)
-              Alert.alert(
-                'Add It From Your Home Screen',
-                'Long-press an empty spot on your home screen, choose Widgets, then find Attention Stats.',
-              );
-          }}
-        />
       </SettingsGroup>
 
       <SettingsGroup title="Data & Privacy" entries={settingsHelp.privacy}>
@@ -593,12 +619,9 @@ export function SettingsScreen({ onWelcome }: { onWelcome: () => void }) {
   );
 }
 
-const styles = StyleSheet.create(theme => ({
-  subgroup: {
-    backgroundColor: theme.surfaceAlt,
-    ...insetOutline(theme),
-    borderRadius: 16,
-    padding: 8,
-    marginTop: 8,
-  },
+const styles = StyleSheet.create(() => ({
+  // Auto-scroll reads as a titled section of the same card rather than a card nested in a card.
+  subgroup: { paddingTop: 4 },
+  // Line the subheading up with the row icons above and below it.
+  subgroupTitle: { paddingHorizontal: 12 },
 }));

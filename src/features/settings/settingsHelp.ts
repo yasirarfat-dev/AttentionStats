@@ -17,6 +17,16 @@ export const settingsHelp = {
       detail:
         'Includes recognized video ads in the video total. Ads remain a separate tally and can overlap media counts.',
     },
+    {
+      term: 'Photo Encounters',
+      detail:
+        'Counts recognized photos and carousels separately in enabled sources. One carousel post is one encounter.',
+    },
+    {
+      term: 'Video Watches',
+      detail:
+        'Watch time adds up how long each video stayed on screen. Turn this on to time playback from the player in apps that show a progress bar or clock, which leaves out pauses and skipped parts and adds completions.',
+    },
   ],
   permissions: [
     {
@@ -37,19 +47,9 @@ export const settingsHelp = {
   ],
   measurement: [
     {
-      term: 'Live Counter',
+      term: 'Floating Counter',
       detail:
-        'Choose whether the floating counter appears and which numbers and icons it shows. This is a display choice; source counting has separate controls.',
-    },
-    {
-      term: 'Photo Encounters',
-      detail:
-        'Counts recognized photos and carousels separately in enabled sources. One carousel post is one encounter.',
-    },
-    {
-      term: 'Video Watches',
-      detail:
-        'Watch time adds up how long each video stayed on screen. Turn this on to time playback from the player in apps that show a progress bar or clock, which leaves out pauses and skipped parts and adds completions.',
+        'Shows recognized encounters for this unlock session and today over supported apps. Tap it to expand, move or pause it, or drop it on the target at the bottom to hide it until you next open a supported app. Its options choose today’s total across all apps and icons. For quick access, add the Live counter tile to your Quick Settings panel. These are display choices; counting has its own controls.',
     },
     {
       term: 'Auto-Scroll',

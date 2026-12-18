@@ -16,29 +16,30 @@ Four tabs (ADR-083): **Today**, **Insights**, **Protect**, **Settings**. New fea
 
 ## Today
 
-- **Summary** shows video encounters, this session, video-surface time, breaks, photos, ads and the device totals for the day. A recognized ad can also be a photo or a video.
+- **Summary** shows video encounters with a bar by source, then nine statistics in an even grid: this session, time on screen, breaks, photos, ads, app launches, Reels apps time, screen time and the busiest hour (ADR-160). A recognized ad can also be a photo or a video.
 - **Viewing Details** appears whenever the day has video visits. It shows watch time, average watch per video, three-second watches and their rate, video visits, observed completions and watch time by app (ADR-153). With **Measure Video Watches** on, apps that show a progress bar or clock (YouTube Shorts, TikTok, Instagram Reels) are timed from the player, leaving out pauses and skips; other visits use how long the video stayed on screen, and their app row says so.
-- **Reels by Apps** shows video encounters and wraps available Video Time, Opens, Images, Ads and App Time below each app name. A tilde marks partial App Time when it falls below Video Time.
+- **Reels by Apps** shows video encounters and wraps available Video Time, Opens, Images, Ads and App Time below each app name. A tilde marks partial App Time when it falls below Video Time, for example after watching in a work profile or Secure Folder: counting covers every profile, but Android shares app time only for the profile Attention Stats runs in (ADR-159).
 - **Screen Time** shows a Total row above the individual apps and their opens. Total includes every app with recorded time, including those shown after expanding the list (ADR-151).
 - **Quick Actions** (top-right menu): Focus Now, Breaks, Blocks, Schedules.
 - A banner shows when the accessibility service is disconnected, with a button to reconnect.
 
 ## Perspective
 
-Today and Insights include a **Perspective** card (ADR-115, ADR-143). The first line is a reading estimate, followed by comparisons drawn from learning, making, movement, home activities, connection and exploration. Six JSON collections provide 2,400 themed activity comparisons, alongside examples such as walking distance, runs and lessons. Visiting either tab draws a new set for the displayed day or date range. The thumb travel row shows the distance above its analogy. The information button explains how recorded short-video time, reading pace and swipe distance shape the estimates.
+Today and Insights include a **Perspective** card (ADR-115, ADR-143, ADR-155). The first line is a reading estimate. Then the card alternates what you could have done in that time (a language lesson, a walk, a simple dinner, a game of chess) with what happened in the world meanwhile (light leaving the Sun, Voyager 1 drifting further out, your own heartbeats and breaths). Each figure has a cited source in one hand-written catalog, and a card never repeats a category. Visiting either tab draws a new set for the displayed day or date range. The thumb travel row shows the distance above its analogy. The information button explains how recorded short-video time, reading pace and swipe distance shape the estimates.
 
 ## Insights
 
+- A **Summary** card at the top uses Today's layout for the whole selected range, with a daily average in place of this session (ADR-160).
 - **Week**, **Month** and **All Time** ranges. Week and Month are fixed 7- and 30-day pages counted from the install day, not calendar months.
 - **Explore a Day:** one grouped view of a selected date (encounters, video time, app time, opens, breaks, hourly encounters); All Time uses a calendar picker.
 - **Explore an App:** searchable per-app history with daily rows and sorting.
-- Ranges are prewarmed in memory; nothing is cached to disk. Dates use DD/MM/YYYY.
+- Ranges are prewarmed in memory and finished days are reused, so switching ranges and returning to the app keeps results on screen while they refresh (ADR-157); nothing is cached to disk. Dates use DD/MM/YYYY.
 
 Expand **Weekly reflection** in Insights to see recorded video encounters and surface time for the latest completed week. The **Week starts** arrows cycle through weekdays. The choice stays on the device and defaults to Monday. Weekly bars show up to four completed weeks in the history window. The day-by-day chart aligns the latest and preceding weeks when both are available, and tapping a day reveals exact counts. Leading sources and peak media hours include ties. Collection gaps can affect the totals, and missing surface time remains unknown. **Review mindful breaks** opens settings. If breaks are off, a separate review offers to apply a break after 30 videos or 15 minutes, using the existing parent approval when enabled (ADR-130). Reflection runs only when expanded (ADR-126, ADR-145, ADR-148). The opt-in at the bottom of the card can show a private Sunday-evening notification that opens Insights (ADR-131).
 
-## Live counter
+## Floating counter
 
-An optional floating button drawn by the accessibility service over supported short-video screens.
+Turn it on in **Settings → Display & Experience** (ADR-156). An optional floating button drawn by the accessibility service over supported short-video screens.
 
 - Shows this-session and today counts (today across all observed apps by default, or the current app only). A ring fills toward the next break.
 - Tap to expand local statistics; drag anywhere; hide for this visit from its menu or by dragging it onto the "Drop to hide" target near the bottom (ADR-154). It returns the next time you open a supported app. Hiding never pauses counting.
@@ -52,7 +53,7 @@ Development addition (ADR-126): add **Live counter** when editing Android’s Qu
 
 - Trigger after a chosen number of videos or minutes in supported apps (defaults 30 videos / 15 minutes, ADR-091), counted across the unlock session.
 - Before the break screen, the app pauses the video with one tap: on a visible Pause button, confirmed by Play appearing (ADR-077), or on TikTok and YouTube on the video itself, only when progress shows it is playing and confirmed only when progress stops (ADR-116). It never taps twice or presses Play. If it cannot confirm the pause, it shows a smaller centred reminder instead.
-- The break screen is vivid and interactive (ADR-115): a centred card with a slowly drifting background in the hue of the person's own theme colour (ADR-117), a guided breathing orb (in 4 s, hold 2 s, out 6 s, with the words shown), one real-life comparison (for example thumb travel against a landmark, or the time as pages of a book), one of 36 short invitations, and **Do something real** choices (walk, read, drink water, stretch, call someone, step outside) that go Home with a short encouragement. A lifetime count of those choices is shown; it is not a streak. "Keep watching" unlocks after a configurable delay (default 3 seconds, may be zero); "I'm done" goes Home. Animations follow the system reduced-motion setting.
+- The break screen is vivid and interactive (ADR-115): a centred card with a slowly drifting background in the hue of the person's own theme colour (ADR-117), a breathing guide of six soft petals that open as you breathe in and gather as you breathe out (in 4 s, hold 2 s, out 6 s), with a thin ring that fills and empties in time, the words below it and three dots for three breaths (ADR-162), one real-life comparison (for example thumb travel against a landmark, or the time as pages of a book), one of 36 short invitations, and **Do something real** choices (walk, read, drink water, stretch, call someone, step outside) that go Home with a short encouragement. A lifetime count of those choices is shown; it is not a streak. "Keep watching" unlocks after a configurable delay (default 3 seconds, may be zero); "I'm done" goes Home. The waiting button fills from the left as its wait runs out. Where Android 12 or later composes cross-window blur, the paused app behind the card is frosted. Blocks fill the screen with the count in a slow halo and keep their actions at the bottom; buttons sink slightly when pressed. Animations follow the system reduced-motion setting.
 - Leaving supported apps for five minutes resets the break timer.
 
 ## Blocks, limits and schedules
@@ -106,9 +107,9 @@ The next release uses English for app copy (ADR-144). Android system screens fol
 
 | Group | Contents |
 |---|---|
-| Counting | Per-app sources (each asks for consent), Pause all counting, Count ads as videos |
+| Counting | Per-app sources (each asks for consent), Pause all counting, Count ads as videos, photo encounters, video watches |
 | Permissions | Accessibility (with connection state), Usage Access, battery guidance (opens Android's app settings; never changes them) |
-| Display & experience | Live counter content and icons, photo encounters, experimental video watches, auto-scroll, built-in auto-scroll guidance, Skip Ads, home-screen widgets |
+| Display & experience | Floating counter, today's total across all apps, counter icons, auto-scroll, built-in auto-scroll guidance, Skip Ads, home-screen widgets |
 | Data & privacy | Backup & restore, Erase history (three confirmations; turns automatic backup off), privacy policy |
 | Appearance | System follows the device by default. Light uses white. Dark shares a near-black fill across the canvas, cards, nested panels, sheets, text fields and navigation bar. Cards and controls use a consistent 1 dp outline. Buttons and switch tracks use black. Focused text fields and enabled switches use the accent, and switch thumb position also indicates state. Blue is the default accent, and Graphite, Teal and Violet are available. Templates stay visible and save the selected preset when tapped. Expand **Custom** to edit colors, card corners, spacing, statistic size and animations, then save or discard the draft. Inset tabs reflow at large text sizes. Navigation, sheets and button motion follow the app and Android motion settings. |
 | Help & feedback | Report a problem (email or GitHub issue draft with phone model and app versions only), Suggest an idea (the app's listing on VibeCodedProjects (vibedprojects.com), a GitHub issue or email; nothing attached), share, rate, welcome tour |
@@ -118,7 +119,7 @@ Templates (theme mode and accent presets) apply as soon as they are tapped; cust
 
 ## Home-screen widgets
 
-Five widgets (ADR-087): **Today Overview**, **One Stat**, **Screen Time**, **Reels by Apps** and **Hourly Rhythm**. Each placed widget is configured separately (layout, statistics and order, colours, transparency) by long-pressing it. Widgets read the same local history and refresh when it changes.
+Five widgets (ADR-087): **Today Overview**, **One Stat**, **Screen Time**, **Reels by Apps** and **Hourly Rhythm**. Each placed widget is configured separately (layout, statistics and order, colours, transparency) by long-pressing it. The gallery in Settings shows each widget with example values and an **Add to Home Screen** button in the same card. Widgets read the same local history and refresh when it changes.
 
 ## Backup, restore and erase
 

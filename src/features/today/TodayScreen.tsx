@@ -22,14 +22,13 @@ import {
   InfoButton,
   Meter,
   Row,
-  Stat,
-  StatDivider,
 } from '../../ui/Kit';
 import type { QuickFocusRequest } from '../protection';
 import { BudgetProgress } from '../protection';
 import { PerspectiveCard } from '../perspective';
 import { QuickActions, type QuickDestination } from './QuickActions';
 import { Screen } from '../../ui/Screen';
+import { SummaryGrid } from '../../ui/SummaryGrid';
 import {
   sourceIcon,
   useAppIcons,
@@ -145,6 +144,17 @@ export function TodayScreen({
   const installed = new Set(
     reels.snapshot?.sources.filter(s => s.installed).map(s => s.app),
   );
+  /** Installed sources with nothing today share one quiet line instead of a full row each. */
+  const quietSources = sources.filter(
+    item =>
+      installed.has(item.key) &&
+      item.videos === 0 &&
+      item.reelsMs <= 0 &&
+      item.opens === null &&
+      item.photos <= 0 &&
+      item.ads <= 0 &&
+      item.appMs <= 0,
+  );
   const ready = countingReady(reels.snapshot);
   const reconnect = accessibilityReconnectNeeded(reels.snapshot);
   const date = new Date().toLocaleDateString(languageTag(language), {
@@ -221,76 +231,74 @@ export function TodayScreen({
             color: reelsSources[item.key].color,
           }))}
         />
-        <View style={[styles.heroStats, stackedStats && styles.stackedStats]}>
-          <Stat
-            inverse
-            value={visibleCount(session)}
-            accessibilityLabel={interpolate(copy.todayStatValue, {
+        <SummaryGrid
+          cells={[
+            {
+              key: 'session',
+              value: visibleCount(session),
               label: copy.thisSession,
-              value: format.count(String(session)),
-            })}
-            label={copy.thisSession}
-          />
-          {!stackedStats && <StatDivider inverse />}
-          <Stat
-            inverse
-            value={format.duration(reelsMs)}
-            label={copy.onScreen}
-          />
-          {!stackedStats && <StatDivider inverse />}
-          <Stat
-            inverse
-            value={visibleCount(breaks)}
-            accessibilityLabel={interpolate(copy.todayStatValue, {
-              label: copy.breaks,
-              value: format.count(String(breaks)),
-            })}
-            label={breaks === 1 ? copy.oneBreak : copy.breaks}
-          />
-        </View>
-        <View style={styles.summarySection}>
-          <View style={[styles.heroStats, stackedStats && styles.stackedStats]}>
-            <Stat
-              inverse
-              value={media.photos === null ? '—' : format.count(media.photos)}
-              label={copy.photosEncountered}
-            />
-            {!stackedStats && <StatDivider inverse />}
-            <Stat
-              inverse
-              value={media.ads === null ? '—' : format.count(media.ads)}
-              label={copy.adsEncountered}
-            />
-          </View>
-        </View>
-        <View style={styles.summarySection}>
-          <View style={[styles.heroStats, stackedStats && styles.stackedStats]}>
-            <Stat
-              inverse
-              value={format.duration(videoAppMs)}
-              label={copy.reelsApps}
-            />
-            {!stackedStats && <StatDivider inverse />}
-            <Stat
-              inverse
-              value={format.duration(recordedScreenTime)}
-              label={copy.screenTime}
-            />
-            {!stackedStats && <StatDivider inverse />}
-            <Stat
-              inverse
-              value={launches === null ? '—' : visibleCount(launches)}
-              accessibilityLabel={interpolate(copy.todayStatValue, {
+              accessibilityLabel: interpolate(copy.todayStatValue, {
+                label: copy.thisSession,
+                value: format.count(String(session)),
+              }),
+            },
+            {
+              key: 'onScreen',
+              value: format.duration(reelsMs),
+              label: copy.onScreen,
+            },
+            {
+              key: 'breaks',
+              value: visibleCount(breaks),
+              label: breaks === 1 ? copy.oneBreak : copy.breaks,
+              accessibilityLabel: interpolate(copy.todayStatValue, {
+                label: copy.breaks,
+                value: format.count(String(breaks)),
+              }),
+            },
+            {
+              key: 'photos',
+              value: media.photos === null ? '—' : format.count(media.photos),
+              label: copy.photosEncountered,
+            },
+            {
+              key: 'ads',
+              value: media.ads === null ? '—' : format.count(media.ads),
+              label: copy.adsEncountered,
+            },
+            {
+              key: 'launches',
+              value: launches === null ? '—' : visibleCount(launches),
+              label: copy.appLaunches,
+              accessibilityLabel: interpolate(copy.todayStatValue, {
                 label: copy.appLaunches,
                 value:
                   launches === null
                     ? copy.todayUnavailable
                     : format.count(String(launches)),
-              })}
-              label={copy.appLaunches}
-            />
-          </View>
-        </View>
+              }),
+            },
+            {
+              key: 'reelsApps',
+              value: format.duration(videoAppMs),
+              label: copy.reelsApps,
+            },
+            {
+              key: 'screen',
+              value: format.duration(recordedScreenTime),
+              label: copy.screenTime,
+            },
+
+            {
+              key: 'busiestHour',
+              value:
+                maxHourCount > 0
+                  ? formatHour(hours.indexOf(maxHourCount))
+                  : '—',
+              label: copy.busiestHour,
+            },
+          ]}
+        />
         {explainHero && (
           <Text textBreakStrategy="balanced" style={styles.heroNote}>
             {copy.todayStatsInfo}
@@ -372,7 +380,8 @@ export function TodayScreen({
           })
           .filter(
             ({ item, hasMetrics }) =>
-              installed.has(item.key) || item.videos > 0 || hasMetrics,
+              (installed.has(item.key) || item.videos > 0 || hasMetrics) &&
+              (item.videos > 0 || hasMetrics),
           )
           .map(({ item, source, metrics, hasMetrics }, index) => (
             <View key={item.key}>
@@ -465,6 +474,43 @@ export function TodayScreen({
               </View>
             </View>
           ))}
+        {quietSources.length > 0 && (
+          <View>
+            {sources.length > quietSources.length &&
+              sources.some(
+                item =>
+                  !quietSources.includes(item) &&
+                  (item.videos > 0 ||
+                    item.reelsMs > 0 ||
+                    item.opens !== null ||
+                    item.photos > 0 ||
+                    item.ads > 0 ||
+                    item.appMs > 0),
+              ) && <Divider />}
+            <View
+              style={styles.quietRow}
+              accessible
+              accessibilityLabel={`${quietSources
+                .map(item => reelsSources[item.key].name)
+                .join(', ')}: ${copy.sourceEmptyToday}`}
+            >
+              <View style={styles.quietIcons}>
+                {quietSources.map(item => (
+                  <AppIcon
+                    key={item.key}
+                    uri={sourceIcon(icons, item.key)}
+                    mark={reelsSources[item.key].mark}
+                    color={reelsSources[item.key].color}
+                    size={24}
+                  />
+                ))}
+              </View>
+              <Text textBreakStrategy="balanced" style={styles.sourceDetail}>
+                {`${quietSources.map(item => reelsSources[item.key].name).join(', ')} · ${copy.sourceEmptyToday}`}
+              </Text>
+            </View>
+          </View>
+        )}
       </Card>
 
       <Card
@@ -531,7 +577,7 @@ export function TodayScreen({
               })}
               trailing={
                 <View style={styles.meterBox}>
-                  <Text textBreakStrategy="balanced" style={styles.time}>
+                  <Text style={styles.time} numberOfLines={1}>
                     {format.duration(recordedScreenTime)}
                   </Text>
                 </View>
@@ -564,7 +610,7 @@ export function TodayScreen({
                       .join(', ')}
                     trailing={
                       <View style={styles.meterBox}>
-                        <Text textBreakStrategy="balanced" style={styles.time}>
+                        <Text style={styles.time} numberOfLines={1}>
                           {time}
                         </Text>
                         <Meter
@@ -620,6 +666,14 @@ export function TodayScreen({
 
 const styles = StyleSheet.create(theme => ({
   sourceRow: { paddingHorizontal: 12, paddingVertical: 12, gap: 6 },
+  quietRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  quietIcons: { flexDirection: 'row', gap: 4 },
   sourceHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   sourceHeadingStacked: { flexWrap: 'wrap' },
   sourceNameStacked: { flexBasis: '70%' },
@@ -658,7 +712,6 @@ const styles = StyleSheet.create(theme => ({
     lineHeight: 20,
     flexShrink: 1,
   },
-  stackedStats: { flexDirection: 'column', gap: 12 },
   sourceCount: {
     maxWidth: '100%',
     color: theme.text,
@@ -683,20 +736,12 @@ const styles = StyleSheet.create(theme => ({
   },
   heroValue: {
     color: theme.onHero,
-    fontSize: 62,
-    lineHeight: 68,
+    fontSize: 52,
+    lineHeight: 58,
     fontWeight: '700',
-    letterSpacing: -2.4,
+    letterSpacing: -1.8,
     fontVariant: ['tabular-nums'],
   },
-  summarySection: {
-    borderTopWidth: 1,
-    borderTopColor: `${theme.heroMuted}40`,
-    paddingTop: 16,
-    marginTop: 4,
-    gap: 10,
-  },
-  heroStats: { flexDirection: 'row', gap: 12, marginTop: 4 },
   padded: { padding: 12, gap: 10 },
   totalIcon: {
     width: 36,
@@ -708,7 +753,7 @@ const styles = StyleSheet.create(theme => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  meterBox: { width: 92, maxWidth: '45%', gap: 6, alignItems: 'flex-end' },
+  meterBox: { width: 96, flexShrink: 0, gap: 6, alignItems: 'flex-end' },
   time: {
     textAlign: 'right',
     color: theme.text,

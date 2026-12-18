@@ -14,7 +14,6 @@ export type ProtectionRoutes = {
   Focus: { quickStart?: QuickFocusRequest } | undefined;
   Breaks: { suggestedBreak?: true } | undefined;
   Blocks: undefined;
-  Counter: undefined;
   Budget: undefined;
   EntryPause: undefined;
   ParentSummary: undefined;
@@ -40,7 +39,7 @@ export function ProtectionNavigator() {
           />
         )}
       </Stack.Screen>
-      {(['Breaks', 'Blocks', 'Counter'] as const).map(tool => (
+      {(['Breaks', 'Blocks'] as const).map(tool => (
         <Stack.Screen key={tool} name={tool}>
           {({ navigation, route }) => (
             <ProtectionToolScreen

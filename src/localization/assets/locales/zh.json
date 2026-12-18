@@ -97,6 +97,7 @@
     "sourceEmptyToday": "今天暂无记录",
     "yourDay": "今日概览",
     "busiestVideoHour": "按小时统计的短视频。视频最多的时段：{hour}",
+    "busiestHour": "最活跃时段",
     "noVideosByHour": "按小时统计的短视频。今天未记录到视频。",
     "enableScreenTime": "开启屏幕使用时间",
     "screenTimeTotal": "总计",

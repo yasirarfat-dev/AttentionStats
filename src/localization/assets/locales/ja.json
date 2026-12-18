@@ -97,6 +97,7 @@
     "sourceEmptyToday": "今日はまだ記録がありません",
     "yourDay": "今日の内訳",
     "busiestVideoHour": "時間帯別ショート動画。最も多かった時間：{hour}",
+    "busiestHour": "最も多い時間帯",
     "noVideosByHour": "時間帯別ショート動画。今日は動画の記録がありません。",
     "enableScreenTime": "スクリーンタイムをオンにする",
     "screenTimeTotal": "合計",

@@ -30,13 +30,24 @@ export function clearHistoryCache() {
   pending.clear();
   listeners.forEach(listener => listener());
 }
-async function loadHistory(args: Request): Promise<DiaryHistoryPage> {
+async function loadHistory(
+  args: Request,
+  epoch: number,
+): Promise<DiaryHistoryPage> {
   if (!NativeDiary) throw new HistoryReadError('native_unavailable');
   let raw: string;
   try {
     raw = await NativeDiary.getHistoryRange(...args);
   } catch (error) {
-    throw nativeHistoryFailure(error);
+    const failure = nativeHistoryFailure(error);
+    // A settings change can interrupt a read; read once more unless history itself was replaced.
+    if (failure.code !== 'native_interrupted' || epoch !== generation)
+      throw failure;
+    try {
+      raw = await NativeDiary.getHistoryRange(...args);
+    } catch (retry) {
+      throw nativeHistoryFailure(retry);
+    }
   }
   return parseDiaryHistoryPage(raw);
 }
@@ -46,7 +57,7 @@ export function readHistory(args: Request): Promise<DiaryHistoryPage> {
   const existing = pending.get(key);
   if (existing) return existing;
   const epoch = generation;
-  const request = loadHistory(args)
+  const request = loadHistory(args, epoch)
     .then(value => {
       if (epoch !== generation) throw new HistoryReadError('invalidated');
       if (epoch === generation) {
@@ -61,6 +72,10 @@ export function readHistory(args: Request): Promise<DiaryHistoryPage> {
   pending.set(key, request);
   return request;
 }
+/**
+ * Prepares Week, Month and All Time one at a time. Existing results stay visible and are replaced as fresh
+ * ones arrive, so returning to the app never empties Insights.
+ */
 export async function warmHistory() {
   const epoch = generation;
   // Serialize expensive native range queries so launch keeps priority.

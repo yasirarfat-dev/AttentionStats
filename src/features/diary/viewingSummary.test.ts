@@ -16,6 +16,7 @@ const app = (overrides: Partial<DiaryApp> = {}): DiaryApp => ({
   measuredVideoCount: null,
   playbackMs: null,
   watchCount: null,
+  watchedMs: null,
   completionCount: null,
   playerVideoCount: null,
   ...overrides,
@@ -86,6 +87,7 @@ test('source metrics count once per day across regional packages and ignore non-
     measuredVideoCount: '1',
     playbackMs: '4000',
     watchCount: '1',
+    watchedMs: '4000',
     completionCount: '1',
   });
   expect(
@@ -144,12 +146,14 @@ test('rates are weighted by measured visits and exclude sources without evidence
   const source1 = app({
     watchCount: '1',
     playbackMs: '6000',
+    watchedMs: '5000',
     measuredVideoCount: '2',
   });
   const source2 = app({
     social: 'youtube',
     watchCount: '2',
     playbackMs: '18000',
+    watchedMs: '13000',
     measuredVideoCount: '6',
   });
   expect(
@@ -157,7 +161,8 @@ test('rates are weighted by measured visits and exclude sources without evidence
   ).toMatchObject({
     watches: '3',
     visits: '8',
-    averagePlaybackMs: 3000,
+    // 18 s across the three 3-second watches; the five quick visits do not lower it.
+    averagePlaybackMs: 6000,
     watchRate: 0.375,
     playbackBySource: [
       { key: 'instagram', duration: '6000', measured: '2', watched: '1' },
@@ -185,6 +190,7 @@ test('player-timed visits are reported per source beside on-screen estimates (AD
         playerVideoCount: '2',
         playbackMs: '15000',
         watchCount: '2',
+        watchedMs: '14000',
         completionCount: '1',
       }),
       app({
@@ -194,6 +200,7 @@ test('player-timed visits are reported per source beside on-screen estimates (AD
         playerVideoCount: '0',
         playbackMs: '8000',
         watchCount: '1',
+        watchedMs: '7000',
         completionCount: null,
       }),
     ]),
@@ -204,11 +211,29 @@ test('player-timed visits are reported per source beside on-screen estimates (AD
     playbackMs: '23000',
     watches: '3',
     completions: '1',
-    averagePlaybackMs: 4600,
+    averagePlaybackMs: 7000,
     watchRate: 0.6,
   });
   expect(summary.playbackBySource.map(row => [row.key, row.player])).toEqual([
     ['instagram', '2'],
     ['facebook', '0'],
   ]);
+});
+
+test('the average watch leaves out quick swipes past and needs a matching watch count', () => {
+  // 10 visits: 2 watched for 3 s or more (12 s together), 8 swiped past within a second.
+  const swiped = app({
+    measuredVideoCount: '10',
+    playbackMs: '16000',
+    watchCount: '2',
+    watchedMs: '12000',
+  });
+  expect(viewingSummary([day([swiped])]).averagePlaybackMs).toBe(6000);
+  expect(
+    viewingSummary([day([{ ...swiped, watchCount: '0', watchedMs: '0' }])])
+      .averagePlaybackMs,
+  ).toBeNull();
+  expect(
+    viewingSummary([day([{ ...swiped, watchedMs: null }])]).averagePlaybackMs,
+  ).toBeNull();
 });

@@ -13,7 +13,7 @@ internal data class WidgetData(
     companion object {
         /** Example projections are preview-only; never enter authoritative history or placed widgets. */
         fun example() = WidgetData(128, 12, 2_520_000, 14_400_000, 5_400_000, 36, 3, 24, 8, null, null, 9,
-            listOf("Source One" to 64L, "Source Two" to 40L, "Source Three" to 24L), null,
+            listOf("Instagram" to 64L, "TikTok" to 40L, "YouTube" to 24L), null,
             List(24) { if (it in 8..22) ((it * 7) % 23).toLong() else 0L },
             java.time.LocalDate.now().toString(), System.currentTimeMillis())
 

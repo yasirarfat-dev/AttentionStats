@@ -140,8 +140,11 @@ internal object WidgetRenderer {
                 }
             }
             WidgetStyle.APPS -> {
-                if (height >= 230) root.addView(R.id.widget_body, row(config.stats.take(columns)))
-                val sources = current?.topVideoApps?.filter { it.second > 0 }?.take(if (height >= 230) 4 else 2).orEmpty()
+                // Summary tiles only where each slice keeps room for a full-size number (about 48 dp).
+                val tiles = height >= 290
+                if (tiles) root.addView(R.id.widget_body, row(config.stats.take(columns)))
+                val slots = ((height - 58) / 44 - if (tiles) 1 else 0).coerceIn(1, 4)
+                val sources = current?.topVideoApps?.filter { it.second > 0 }?.take(slots).orEmpty()
                 if (sources.isEmpty()) root.addView(R.id.widget_body, tile(config.stats.first(), true))
                 val max = sources.maxOfOrNull { it.second } ?: 1L
                 sources.forEachIndexed { index, source ->

@@ -60,6 +60,15 @@ internal class DiaryEngine(private val context: Context, private val installatio
         budget = org.attentionstats.protection.DailyVideoBudget(config.budgetEnabled, config.budgetCount)
     }
     val fence = AtomicLong()
+    /**
+     * Rows of finished days, which no later observation can change. Only erase, restore, import and
+     * diary settings change them, and those call [forgetDays]. Memory only; rebuilt after process start.
+     */
+    private val dayRows = java.util.concurrent.ConcurrentHashMap<String, JSONObject>()
+    private val dayGeneration = AtomicLong()
+    /** App time, video-app time and launches per settled day for range summaries; -1 means unknown. */
+    private val dayUsage = java.util.concurrent.ConcurrentHashMap<String, LongArray>()
+    fun forgetDays() { dayGeneration.incrementAndGet(); dayRows.clear(); dayUsage.clear() }
     @Volatile var reminder: Reminder? = null
         private set
     /** 0..1 progress toward the next mindful break, or -1 when breaks are off. Drives the HUD ring. */
@@ -271,14 +280,23 @@ internal class DiaryEngine(private val context: Context, private val installatio
         val last = endDay ?: today
         require(!last.isAfter(today) && days in 1..31)
         val first = last.minusDays(days - 1L)
-        val start = first.atStartOfDay(zone).toInstant().toEpochMilli()
         val clockNow = System.currentTimeMillis()
         val now = minOf(clockNow, last.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+        // A finished day is final once its usage pairing window (6 h past midnight) has been collected.
+        val generation = dayGeneration.get()
+        val settled = minOf(clockNow, config.queryThroughMs.takeIf { config.usageEnabled && !config.grantLost } ?: clockNow)
+        fun dayKey(day: java.time.LocalDate) = "$generation|${zone.id}|$day|${config.includeRecognizedAds}"
+        fun final(day: java.time.LocalDate) = day.isBefore(today) &&
+            day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() + 21_600_000 <= settled
+        val firstOpen = (0 until days).map { first.plusDays(it.toLong()) }.firstOrNull { dayRows[dayKey(it)] == null } ?: last.plusDays(1)
+        // Only days not already summarized need their usage events; the rest come from memory.
+        val start = (if (firstOpen.isAfter(last)) last else firstOpen).atStartOfDay(zone).toInstant().toEpochMilli()
         // Historical page tails need the same bounded pairing context as their starts.
         // A pause just after midnight can confirm time before the page boundary.
         val eventEnd = minOf(clockNow, now + 21_600_000)
-        val events = dao.usageEvents(start - 21_600_000, eventEnd)
-        val timers = dao.timers(start, now)
+        val needed = !firstOpen.isAfter(last)
+        val events = if (needed) dao.usageEvents(start - 21_600_000, eventEnd) else emptyList()
+        val timers = if (needed) dao.timers(start, now) else emptyList()
         val bounded = events.size <= 100_000 && timers.size <= 100_000
         val timeline = if (bounded) events.map { UsageTimeline.Event(it.epoch, it.packageName, it.atMs, it.kind) } else emptyList()
         val through = minOf(eventEnd, config.queryThroughMs.takeIf { config.usageEnabled && !config.grantLost } ?: eventEnd)
@@ -288,6 +306,8 @@ internal class DiaryEngine(private val context: Context, private val installatio
         val rows = JSONArray()
         for (index in 0 until days) {
             val day = first.plusDays(index.toLong())
+            val cached = dayRows[dayKey(day)]
+            if (cached != null) { rows.put(cached); continue }
             val from = day.atStartOfDay(zone).toInstant().toEpochMilli()
             val until = minOf(now, day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
             val appTimes = intervals.filter { it.start < until && it.end > from }.groupBy { it.app }
@@ -324,6 +344,7 @@ internal class DiaryEngine(private val context: Context, private val installatio
                     .put("measuredVideoCount", evidence?.measured?.toString() ?: JSONObject.NULL)
                     .put("playbackMs", evidence?.duration?.toString() ?: JSONObject.NULL)
                     .put("watchCount", evidence?.qualified?.toString() ?: JSONObject.NULL)
+                    .put("watchedMs", evidence?.watchedDuration?.toString() ?: JSONObject.NULL)
                     // Completions need player progress; visits timed only by screen time leave them unknown.
                     .put("completionCount", evidence?.takeIf { it.player > 0 }?.completed?.toString() ?: JSONObject.NULL)
                     .put("playerVideoCount", evidence?.player?.toString() ?: JSONObject.NULL)
@@ -338,8 +359,13 @@ internal class DiaryEngine(private val context: Context, private val installatio
                 val key = total.kind + "." + total.choice.ifEmpty { "shown" }
                 interventions.put(key, interventions.optLong(key) + total.count)
             }
-            rows.put(JSONObject().put("day", day.toString()).put("apps", apps).put("hours", hours)
-                .put("interventions", interventions))
+            val row = JSONObject().put("day", day.toString()).put("apps", apps).put("hours", hours)
+                .put("interventions", interventions)
+            rows.put(row)
+            if (bounded && final(day) && dayGeneration.get() == generation) {
+                if (dayRows.size >= 800) dayRows.clear()
+                dayRows[dayKey(day)] = row
+            }
         }
         val todayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
         val todayEnd = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -422,12 +448,16 @@ internal class DiaryEngine(private val context: Context, private val installatio
             .put("key", app.key).put("videos", (videos[app.key] ?: 0L).toString())
             .put("reelsMs", times[app.key]?.toString() ?: JSONObject.NULL) })
         val page = JSONObject(snapshot(history, pageDays, capturedFence, blockingAvailable, end, collectFirst = false))
+        // Summary totals for the whole selected range. A page that spans the range is summed as is;
+        // a longer range uses range-wide queries and one usage pass instead of rebuilding every day.
+        val totals = if (pageStart == selectedStart && end == observedEnd) rowTotals(page.getJSONArray("days"))
+            else rangeTotals(dao, from, until, zone, selectedStart, observedEnd)
         val result = JSONObject().put("contractVersion", if (ranged) 2 else 1)
             .put("firstDay", first?.toString() ?: JSONObject.NULL)
             .put("lastRecordedDay", lastRecorded?.toString() ?: JSONObject.NULL)
             .put("throughDay", today.toString()).put("zone", zone.id)
             .put("dayCount", if (first == null) 0 else java.time.temporal.ChronoUnit.DAYS.between(first, today) + 1)
-            .put("sources", sources).put("pageStart", pageStart.toString()).put("pageEnd", end.toString())
+            .put("sources", sources).put("totals", totals).put("pageStart", pageStart.toString()).put("pageEnd", end.toString())
             .put("olderEnd", if (pageStart.isAfter(selectedStart)) pageStart.minusDays(1).toString() else JSONObject.NULL)
             .put("newerEnd", if (end.isBefore(observedEnd)) minOf(observedEnd, end.plusDays(pageSize.toLong())).toString() else JSONObject.NULL)
             .put("snapshot", page).apply { if (ranged) {
@@ -437,6 +467,120 @@ internal class DiaryEngine(private val context: Context, private val installatio
         check(result.length <= 2_000_000)
         return result
     }
+
+    /** Range totals from day rows, with the same rules as Today: each source once per day, every package for app time. */
+    private fun rowTotals(days: JSONArray): JSONObject {
+        var photos = 0L; var ads = 0L; var breaks = 0L
+        var appMs: Long? = null; var videoAppMs: Long? = null; var opens: Long? = null
+        val hours = LongArray(24)
+        for (index in 0 until days.length()) {
+            val day = days.getJSONObject(index)
+            val dayHours = day.getJSONArray("hours")
+            for (hour in 0 until minOf(24, dayHours.length())) hours[hour] += dayHours.getString(hour).toLong()
+            val apps = day.getJSONArray("apps")
+            val seen = mutableSetOf<String>()
+            for (row in 0 until apps.length()) {
+                val app = apps.getJSONObject(row)
+                val social = if (app.isNull("social")) null else app.getString("social")
+                if (!app.isNull("appMs")) {
+                    val ms = app.getString("appMs").toLong()
+                    appMs = (appMs ?: 0L) + ms
+                    if (social != null) videoAppMs = (videoAppMs ?: 0L) + ms
+                }
+                if (!app.isNull("appOpens")) opens = (opens ?: 0L) + app.getString("appOpens").toLong()
+                if (social != null && seen.add(social)) {
+                    photos += app.optString("photoCount").toLongOrNull() ?: 0L
+                    ads += app.optString("adCount").toLongOrNull() ?: 0L
+                }
+            }
+            val interventions = day.getJSONObject("interventions")
+            interventions.keys().forEach { if (it.startsWith("break.")) breaks += interventions.getLong(it) }
+        }
+        return totalsJson(photos, ads, breaks, appMs, videoAppMs, opens, hours)
+    }
+
+    private suspend fun rangeTotals(dao: com.attentionstats.storage.AttentionDao, from: Long, until: Long, zone: ZoneId,
+        firstDay: java.time.LocalDate, lastDay: java.time.LocalDate): JSONObject {
+        val photos = dao.photoTotals(from, until).sumOf { it.count }
+        // Hours since the range start, mapped to the local clock hour so daylight-saving changes stay correct.
+        val hours = LongArray(24)
+        dao.hourly(from, until).forEach {
+            hours[Instant.ofEpochMilli(from + it.category * 3_600_000L).atZone(zone).hour] += it.count
+        }
+        val ads = ReelApp.entries.sumOf { dao.categoryCount(it.key, from, until, "ad") }
+        val breaks = dao.interventionTotals(from, until).filter { it.kind == "break" }.sumOf { it.count }
+        val config = checkNotNull(dao.diary())
+        val generation = dayGeneration.get()
+        val clockNow = System.currentTimeMillis()
+        val today = Instant.ofEpochMilli(clockNow).atZone(zone).toLocalDate()
+        val queryThrough = config.queryThroughMs.takeIf { config.usageEnabled && !config.grantLost }
+        val settled = minOf(clockNow, queryThrough ?: clockNow)
+        fun start(day: java.time.LocalDate) = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        fun key(day: java.time.LocalDate) = "$generation|${zone.id}|$day|${config.includeRecognizedAds}"
+        fun final(day: java.time.LocalDate) = day.isBefore(today) && start(day.plusDays(1)) + 21_600_000 <= settled
+        var appMs: Long? = null; var videoAppMs: Long? = null; var opens: Long? = null
+        fun add(values: LongArray) {
+            if (values[0] >= 0) appMs = (appMs ?: 0L) + values[0]
+            if (values[1] >= 0) videoAppMs = (videoAppMs ?: 0L) + values[1]
+            if (values[2] >= 0) opens = (opens ?: 0L) + values[2]
+        }
+        // Days already summarized (as day rows or earlier range totals) come from memory.
+        val missing = mutableListOf<java.time.LocalDate>()
+        var day = firstDay
+        while (!day.isAfter(lastDay)) {
+            val known = dayUsage[key(day)] ?: dayRows[key(day)]?.let(::rowUsage)
+            if (known != null) add(known) else missing += day
+            day = day.plusDays(1)
+        }
+        // The rest in runs of up to seven consecutive days, each well inside the 100,000-event bound.
+        val runs = mutableListOf<MutableList<java.time.LocalDate>>()
+        for (item in missing) {
+            val run = runs.lastOrNull()
+            if (run != null && run.size < 7 && run.last().plusDays(1) == item) run += item else runs += mutableListOf(item)
+        }
+        for (run in runs) {
+            val runFrom = start(run.first())
+            val runUntil = minOf(clockNow, start(run.last().plusDays(1)))
+            val eventEnd = minOf(clockNow, runUntil + 21_600_000)
+            // Same 6 h pairing context as day rows; a run beyond the bound leaves app time unknown.
+            val events = dao.usageEvents(runFrom - 21_600_000, eventEnd)
+            if (events.size > 100_000) return totalsJson(photos, ads, breaks, null, null, null, hours)
+            val through = minOf(eventEnd, queryThrough ?: eventEnd)
+            val timeline = events.map { UsageTimeline.Event(it.epoch, it.packageName, it.atMs, it.kind) }
+            val intervals = UsageTimeline.reduce(timeline, through)
+            val entries = UsageTimeline.entries(timeline, through)
+            for (item in run) {
+                val dayFrom = start(item)
+                val dayUntil = minOf(clockNow, start(item.plusDays(1)))
+                val times = intervals.filter { it.start < dayUntil && it.end > dayFrom }.groupBy { it.app }
+                    .mapValues { (_, values) -> values.sumOf { minOf(it.end, dayUntil) - maxOf(it.start, dayFrom) } }
+                val launches = entries.filter { it.at in dayFrom until dayUntil }
+                val video = times.filterKeys { ReelApp.byPackage(it) != null }
+                val values = longArrayOf(if (times.isEmpty()) -1 else times.values.sum(),
+                    if (video.isEmpty()) -1 else video.values.sum(),
+                    if (times.isEmpty() && launches.isEmpty()) -1 else launches.size.toLong())
+                if (final(item) && dayGeneration.get() == generation) {
+                    if (dayUsage.size >= 2_000) dayUsage.clear()
+                    dayUsage[key(item)] = values
+                }
+                add(values)
+            }
+        }
+        return totalsJson(photos, ads, breaks, appMs, videoAppMs, opens, hours)
+    }
+
+    /** App time, video-app time and launches of one day row, with the same rules as [rowTotals]. */
+    private fun rowUsage(row: JSONObject): LongArray {
+        val totals = rowTotals(JSONArray().put(row))
+        fun value(key: String) = if (totals.isNull(key)) -1L else totals.getString(key).toLong()
+        return longArrayOf(value("appMs"), value("videoAppMs"), value("appOpens"))
+    }
+
+    private fun totalsJson(photos: Long, ads: Long, breaks: Long, appMs: Long?, videoAppMs: Long?, opens: Long?, hours: LongArray) = JSONObject()
+        .put("hours", JSONArray(hours.map { it.toString() }))
+        .put("photos", photos.toString()).put("ads", ads.toString()).put("breaks", breaks.toString())
+        .put("appMs", appMs?.toString() ?: JSONObject.NULL).put("videoAppMs", videoAppMs?.toString() ?: JSONObject.NULL)
+        .put("appOpens", opens?.toString() ?: JSONObject.NULL)
 
     @Suppress("DEPRECATION")
     private fun label(pkg: String): String = try {

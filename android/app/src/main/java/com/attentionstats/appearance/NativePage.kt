@@ -225,6 +225,10 @@ internal class NativePage(private val activity: Activity) {
             card.background = feedback(it, shape(fill, if (selected) it.accent else it.border))
         }
     }
+    /** A fixed-height view inside the current card, so a following button shares that card. */
+    fun customInGroup(view: View, heightDp: Int) {
+        ensureGroup().addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(heightDp)).apply { bottomMargin = dp(12) })
+    }
     fun custom(view: View, heightDp: Int) {
         group = null
         content.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(heightDp)).apply { bottomMargin = dp(14) })

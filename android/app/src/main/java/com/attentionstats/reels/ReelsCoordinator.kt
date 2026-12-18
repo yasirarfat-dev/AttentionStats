@@ -140,9 +140,13 @@ internal class ReelsCoordinator private constructor(private val context: Context
     }
 
     private fun publish() { main.post { listeners.forEach { it() } } }
-    private fun invalidate() {
+    /**
+     * Rejects queued observations. [diaryData] also fences diary reads and drops summarized days; screen-off and
+     * service rebinds leave both alone, so history reads in progress are not cancelled by them.
+     */
+    private fun invalidate(diaryData: Boolean = true) {
         epoch.incrementAndGet()
-        diary.fence.incrementAndGet()
+        if (diaryData) { diary.fence.incrementAndGet(); diary.forgetDays() }
         liveOverlay = null
         publish()
     }
@@ -385,6 +389,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
         success: (String) -> Unit, failure: (String) -> Unit) {
         guardedEnqueue("Change limits, reminders or tracking choices", failure) enqueue@{
             diary.fence.incrementAndGet() // Only an authorized change can fence current work.
+            diary.forgetDays()
             val history = opened()
             if (!diary.configure(history, action, enabled, count, minutes, expected)) {
                 failure("REVISION_CONFLICT"); return@enqueue
@@ -473,7 +478,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
      * the item still on screen after reconnecting is a revisit rather than a second encounter.
      */
     fun suspendObservation() {
-        invalidate()
+        invalidate(diaryData = false)
         enqueue {
             store?.let { history -> ReelApp.entries.forEach { closeOpen(history, it) } }
             diary.resetLive()
@@ -484,7 +489,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
 
     /** Screen off/on: a new unlock session starts with fresh session counts and reminders. */
     fun resetUnlockSession() {
-        invalidate() // Reject observations queued across the screen/lock boundary.
+        invalidate(diaryData = false) // Reject observations queued across the screen/lock boundary.
         enqueue {
             store?.let { history -> ReelApp.entries.forEach { closeOpen(history, it) } }
             unlockSession.clear(); diary.resetLive()
@@ -749,6 +754,11 @@ internal class ReelsCoordinator private constructor(private val context: Context
             val evidence = playback[app]?.sample(item.atMs, if (eligible) frame.positionMs else null,
                 if (eligible) frame.durationMs else null, frame.playbackResolutionMs, windowId, playbackRevision,
                 if (eligible) frame.progress else null)
+            if (com.attentionstats.BuildConfig.DEBUG && android.util.Log.isLoggable(PLAYBACK_TRACE, android.util.Log.DEBUG))
+                android.util.Log.d(PLAYBACK_TRACE, "${app.key} t=${item.atMs} ${frame.surface} ${frame.mediaKind} " +
+                    "int=$playbackInterrupted focus=${frame.identity != null && tracker.focused == frame.identity} " +
+                    "p=${frame.progress?.let { "%.4f".format(it) }} pos=${frame.positionMs}/${frame.durationMs} " +
+                    "w=$windowId r=$playbackRevision -> ${evidence?.confirmedMs}/${evidence?.qualified}/${evidence?.completed}")
             if (evidence != null && lastPlayback[exposure.id] != evidence) {
                 history.database.withWriteTransaction {
                     if (capturedEpoch != epoch.get() || !diary.measurePlayback || !allowed(app)) throw ObservationInvalidated()
@@ -841,6 +851,8 @@ internal class ReelsCoordinator private constructor(private val context: Context
         const val NOTICE_REVISION = 6
         const val DETECTOR_REVISION = 14
         private const val MAX_DWELL_MS = 30 * 60_000L
+        /** Debug builds only, off unless `setprop log.tag.ASPlayback DEBUG`: fractions, flags and totals, no labels. */
+        const val PLAYBACK_TRACE = "ASPlayback"
         @Volatile private var instance: ReelsCoordinator? = null
         fun get(context: Context): ReelsCoordinator = instance ?: synchronized(this) {
             instance ?: ReelsCoordinator(context.applicationContext).also { instance = it }

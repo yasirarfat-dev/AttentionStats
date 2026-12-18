@@ -277,8 +277,8 @@ internal object InformationUiVerification {
                     help("Short-video Boundaries", "Mindful Breaks offers")
                     click("Mindful Breaks, A gentle pause at your limit"); help("Mindful Breaks", "A gentle pause after")
                     click("Back to Protect"); click("Short-video Blocks, Daily limits or a full block"); help("Short-video Blocks", "Daily limits count")
-                    click("Back to Protect"); open("settings"); click("Live Counter")
-                    help("Live Counter", "shows recognized encounters"); click("Back to Settings")
+                    click("Back to Protect"); open("settings")
+                    help("Display & Experience", "Shows recognized encounters")
                 }
                 "native" -> {
                     open("settings"); click("Backup & Restore")
@@ -288,7 +288,8 @@ internal object InformationUiVerification {
                     help("Manual Files", "Create a backup through")
                     click("Done"); automation.waitForIdle(500, 5_000)
                     click("Add a home-screen widget"); automation.waitForIdle(500, 5_000)
-                    help("Example Gallery", "Choose a widget"); click("Back to Settings")
+                    help("Example Gallery", "Choose a widget")
+                    automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
                 }
                 "editor-keyboard" -> {
                     check(context.getSharedPreferences("focus-defaults", 0).getBoolean("seeded-v1", false)) {

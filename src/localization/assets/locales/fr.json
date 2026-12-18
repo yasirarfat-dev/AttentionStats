@@ -97,6 +97,7 @@
     "sourceEmptyToday": "Rien d’enregistré aujourd’hui",
     "yourDay": "Votre journée",
     "busiestVideoHour": "Vidéos courtes par heure. Heure la plus active : {hour}",
+    "busiestHour": "Heure la plus active",
     "noVideosByHour": "Vidéos courtes par heure. Aucune vidéo détectée aujourd’hui.",
     "enableScreenTime": "Activer le suivi du temps d’écran",
     "screenTimeTotal": "Total",

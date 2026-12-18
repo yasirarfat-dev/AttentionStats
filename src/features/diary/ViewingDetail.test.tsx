@@ -63,6 +63,7 @@ test('watch statistics stay visible with collection off and keep localized exact
     measuredVideoCount: '1',
     playbackMs: '9000',
     watchCount: '0',
+    watchedMs: null,
     completionCount: null,
     playerVideoCount: null,
   };
@@ -83,11 +84,12 @@ test('watch statistics stay visible with collection off and keep localized exact
     '৯,০০,৭১,৯৯,২৫,৪৭,৪০,৯৯৩',
     '০',
     '৯ সেকেন্ড',
-    '৯ সেকেন্ড',
+    // No 3-second watch yet, so there is no average watch.
+    '—',
+    '—',
+    '১',
     '০',
     '০%',
-    '১',
-    '—',
   ]);
   expect(nodes.find(node => node.title === 'Instagram')?.detail).toContain(
     'স্ক্রিন-সময় থেকে আনুমানিক',

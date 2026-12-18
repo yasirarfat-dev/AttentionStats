@@ -97,6 +97,7 @@
     "sourceEmptyToday": "오늘은 아직 기록이 없습니다",
     "yourDay": "오늘의 기록",
     "busiestVideoHour": "시간대별 짧은 동영상. 가장 많았던 시간: {hour}",
+    "busiestHour": "가장 많은 시간대",
     "noVideosByHour": "시간대별 짧은 동영상. 오늘 기록된 동영상이 없습니다.",
     "enableScreenTime": "화면 사용 시간 켜기",
     "screenTimeTotal": "합계",

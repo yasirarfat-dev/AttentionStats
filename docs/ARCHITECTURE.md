@@ -54,7 +54,7 @@ licenses/         third-party license texts shipped with the app
 3. `ReelsCoordinator` serialises all writes on one queue: encounters, surface episodes and timers go to the encrypted database; the unlock-session counter lives in memory.
 4. The same coordinator evaluates break and block rules and asks the service to draw the counter, break screen or cover as `TYPE_ACCESSIBILITY_OVERLAY` windows.
 5. With Usage Access on, `UsageTimeline` reads Android usage events (package, timestamp, event kind) from the consent time onward to build app time and opens.
-6. React Native reads snapshots and history pages as JSON over the bridge. JS never holds the authoritative state.
+6. React Native reads snapshots and history pages as JSON over the bridge. JS never holds the authoritative state. `DiaryEngine` keeps computed rows for settled past days in memory (ADR-157), and each history range carries summary `totals` for the whole range (ADR-160); `ReelsCoordinator.invalidate` clears them on any history or configuration change, and observation-only pauses leave them in place.
 
 Today derives the viewing summary and playback breakdown from the existing diary snapshot. The shared diary presenter counts each source once per civil day when regional package rows repeat source facts. Average playback and watch rate require a paired measured-visit count. Screen Time adds the individual package times before applying the visible list limit (ADR-151).
 
@@ -86,7 +86,7 @@ All bridge calls are asynchronous and return JSON strings validated by parsers i
 
 Protection Lock, backup/restore and widget configuration run in their own non-exported native activities; secrets never cross the bridge.
 
-React Native screens share the `Screen`, `Kit` and `Sheet` components. `src/ui/paletteTokens.json` supplies the semantic colours for React Native, native pages, the counter and widgets. `tools/generate_palette.py` checks text contrast and generates the Android theme resources. React navigation and press transitions follow the app motion preference and Android Reduce Motion.
+React Native screens share the `Screen`, `Kit` and `Sheet` components. `src/ui/paletteTokens.json` supplies the semantic colours for React Native, native pages, the counter and widgets. `tools/generate_palette.py` checks text contrast and generates the Android theme resources. Perspective has one catalog, `src/features/perspective/perspectives.json`; `tools/generate_perspective.py` generates `PerspectiveData.kt` for the native break screen, and both generators run with `--check` in `pnpm lint` and before the Android build. React navigation and press transitions follow the app motion preference and Android Reduce Motion.
 
 ## Storage and encryption
 

@@ -200,7 +200,10 @@ interface AttentionDao {
         "SUM(CASE WHEN playbackMs >= 0 THEN playbackMs ELSE dwellMs END) AS duration, " +
         "SUM(CASE WHEN playbackMs >= 0 THEN qualifiedWatch ELSE dwellMs >= 3000 END) AS qualified, " +
         "SUM(CASE WHEN playbackMs >= 0 THEN observedCompletion ELSE 0 END) AS completed, " +
-        "SUM(playbackMs >= 0) AS player " +
+        "SUM(playbackMs >= 0) AS player, " +
+        // Watch time of the 3-second watches alone, for the average watch (never quick swipes past).
+        "SUM(CASE WHEN playbackMs >= 0 THEN (CASE WHEN qualifiedWatch THEN playbackMs ELSE 0 END) " +
+        "ELSE (CASE WHEN dwellMs >= 3000 THEN dwellMs ELSE 0 END) END) AS watchedDuration " +
         "FROM Exposure WHERE occurredAtMs >= :start AND occurredAtMs < :end AND mediaKind != 'photo' " +
         "AND (category = 'reel' OR (:ads AND category = 'ad')) AND (playbackMs >= 0 OR dwellMs >= 0) GROUP BY appId")
     suspend fun playbackTotals(start: Long, end: Long, ads: Boolean): List<PlaybackTotal>
@@ -308,7 +311,7 @@ data class CategoryTotal(val category: String, val count: Long)
 data class HistoryBounds(val firstMs: Long?, val lastMs: Long?)
 data class AppCount(val appId: String, val count: Long)
 data class PlaybackTotal(val appId: String, val measured: Long, val duration: Long, val qualified: Long, val completed: Long,
-    val player: Long)
+    val player: Long, val watchedDuration: Long)
 data class HourTotal(val category: Int, val count: Long)
 data class InterventionTotal(val kind: String, val choice: String, val count: Long)
 

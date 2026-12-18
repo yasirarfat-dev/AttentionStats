@@ -1,6 +1,6 @@
 # Status
 
-Current release state, what has been verified, known issues and what comes next. Updated 16/12/26 (dates in this file are DD/MM/YY).
+Current release state, what has been verified, known issues and what comes next. Updated 18/12/26 (dates in this file are DD/MM/YY).
 
 ## Release
 
@@ -11,6 +11,23 @@ Current release state, what has been verified, known issues and what comes next.
 | Branches | `main` is the release line; work has resumed on `develop` at the maintainer's request, including the latest release fixes (ADR-068, ADR-125) |
 | Data baseline | Room schema 9 is the first production schema; later releases must migrate it (ADR-108) |
 | Resource baseline | Seven-day battery/CPU comparison waived for this release (ADR-112); still to do |
+
+## Final audit and 1.2.0 preparation (18/12/26)
+
+The maintainer asked for a final product audit before 1.2.0 (12). This increment covers the items below. Version numbers are bumped with the release itself.
+
+- **Insights speed (ADR-157):** on the phone, All Time took 15 to 20 s after returning to the app. Three causes: the history cache was cleared on every return, every day was rebuilt on each read, and observation pauses cancelled reads. Finished days are now remembered in memory, a return refreshes in the background, and a cancelled read is retried once. On the phone, Week, Month and All Time each appeared within a second when switched, and after 20 s in the background. A cold start still computes the page once.
+- **Summary (ADR-160):** Today and Insights share an even three-by-three grid of centred values, with the same divider between every row and column, plus Busiest Hour. Insights covers the whole selected range through native range totals; a range longer than its page uses range queries and 7-day usage runs, and remembered days are reused.
+- **Today and View Details:** labels are shorter and stay on one line. **Avg. Watch** now averages 3-second watches only, so quick swipes past no longer lower it (ADR-161). Apps with nothing today share one quiet row.
+- **Perspective (ADR-155):** one hand-written catalog, `perspectives.json`, with 44 sourced comparisons, half of them world facts. The reading estimate always opens the card. The break screen's books, landmarks and assumptions are generated from the same file.
+- **Floating counter (ADR-156):** its choices are in Settings → Display & Experience. The old Live Counter page is gone, and its link opens Settings. The widget row moved above Auto-Scroll, and a duplicated divider was removed.
+- **Break, pause and block screens (ADR-162):** a new petal breathing guide with a timing ring, words below it and three breath dots. A frozen guide on three of every four opening pauses is fixed. Blocks show the count in a halo with their actions at the bottom; buttons are capsules with a pressed state, a filling wait and a frosted background where the device supports it. Checked on an Android 17 emulator for a break, an opening pause, a block with a count, a schedule block, the compact reminder and the celebration. The protection suite (120 checks) and the localized budget cover (13 checks) passed.
+- **Drop-to-hide target:** the armed circle was clipped at the top because it was scaled inside a window of its resting size. It is now drawn at its armed size. Over Facebook on the phone the circle stayed fully round.
+- **Widgets:** the Reels by Apps example uses real app names and icons, numbers are no longer clipped, and the gallery puts each preview and its Add to Home Screen button in one card.
+- **Device support (ADR-158):** the 1.1.0 bundle carried native code for arm64-v8a only, because the build wrapper defaulted to it, so Google Play hid the app from phones running 32-bit Android. Release builds now carry all four CPU types, GitHub gets one APK per phone CPU type, and the audits require this.
+- **Profiles (ADR-159):** Instagram watch time above its app time was traced to viewing in Secure Folder. Counting covers every profile, but Android shares app time only for the profile Attention Stats runs in. The help now says so. Secure Folder content itself was not inspected.
+
+Verification: TypeScript, lint, formatting, all Jest tests, document checks and the tooling tests passed, as did the Kotlin suites (reels, protection and analytics) and Android debug lint. On an x86_64 Android 17 (API 37) emulator, the preview with its instrumentation passed 347 populated migrations from every schema 1 to 10, 35 migration rejection and recovery checks, 123 encrypted database checks, 48 history page and range total checks, 477 widget checks, and 217 backup, restore and archive checks. No database schema, preference or widget-setting format changed. The arm64 preview upgraded in place on the physical Android 17 phone with the Accessibility selection kept. Not yet done: the all-CPU-type release bundle build and its audit, the signed candidate, and large-text and Light-theme captures.
 
 ## Faster first values and interface review (16/12/26)
 

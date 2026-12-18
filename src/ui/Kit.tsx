@@ -577,17 +577,24 @@ export function Stat({
   label,
   accessibilityLabel,
   inverse = false,
+  compact = false,
+  centered = false,
 }: {
   value: string;
   label: string;
   accessibilityLabel?: string;
   inverse?: boolean;
+  /** Smaller value for dense grids of three. */
+  compact?: boolean;
+  /** Centre the value and keep the label on one line, shrinking it to fit (summary grids). */
+  centered?: boolean;
 }) {
   const { theme } = useUnistyles();
   const { fontScale } = useWindowDimensions();
+  const size = compact ? Math.round(theme.numberSize * 0.74) : theme.numberSize;
   return (
     <View
-      style={styles.stat}
+      style={[styles.stat, centered && styles.statCentered]}
       accessible
       accessibilityLabel={accessibilityLabel ?? `${label}: ${value}`}
     >
@@ -595,12 +602,17 @@ export function Stat({
       <View
         style={[
           styles.statValueLine,
-          { minHeight: Math.ceil(theme.numberSize * fontScale * 1.4) },
+          { minHeight: Math.ceil(size * fontScale * 1.4) },
         ]}
       >
         <Text
           textBreakStrategy="balanced"
-          style={[styles.statValue, inverse && styles.inverse]}
+          style={[
+            styles.statValue,
+            compact && { fontSize: size },
+            inverse && styles.inverse,
+            centered && styles.textCentered,
+          ]}
           numberOfLines={1}
           adjustsFontSizeToFit
         >
@@ -609,7 +621,14 @@ export function Stat({
       </View>
       <Text
         textBreakStrategy="balanced"
-        style={[styles.statLabel, inverse && styles.inverseMuted]}
+        style={[
+          styles.statLabel,
+          inverse && styles.inverseMuted,
+          centered && styles.textCentered,
+        ]}
+        numberOfLines={centered ? 1 : undefined}
+        adjustsFontSizeToFit={centered}
+        minimumFontScale={0.75}
       >
         {label}
       </Text>
@@ -1080,6 +1099,8 @@ const styles = StyleSheet.create(theme => ({
     marginHorizontal: 12,
   },
   stat: { flex: 1, gap: 2, minWidth: 0 },
+  statCentered: { alignItems: 'stretch' },
+  textCentered: { textAlign: 'center', alignSelf: 'stretch' },
   statValueLine: { justifyContent: 'flex-end' },
   statValue: {
     color: theme.text,

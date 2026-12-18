@@ -82,15 +82,26 @@ internal object HistoryPageVerification {
             // A last-day pause after midnight must confirm the full pre-boundary interval.
             dao.insertUsage(listOf(AppUsageEvent("tail-open", "epoch", "com.example.tail", at(59) - 120_000, 1),
                 AppUsageEvent("tail-close", "epoch", "com.example.tail", at(59) + 120_000, 2)))
+            // Direct DAO writes into settled days bypass the coordinator, which clears remembered days (ADR-157).
+            diary.forgetDays()
             val pairedTail = page(today.minusDays(60).toString()).getJSONObject("snapshot")
                 .getJSONArray("days").getJSONObject(5).getJSONArray("apps")
             expect((0 until pairedTail.length()).map { pairedTail.getJSONObject(it) }
                 .first { it.getString("packageName") == "com.example.tail" }.getString("appMs") == "120000")
             suspend fun range(start: String, end: String, pageEnd: String = "", size: Int = 30) = JSONObject(diary.historyRange(history, pageEnd, diary.fence.get(), { false }, start, end, size, true))
+            // Summary totals (ADR-160): a range longer than its page uses range queries and 7-day usage runs.
+            val whole = range(today.minusDays(65).toString(), today.toString()).getJSONObject("totals")
+            expect(whole.getString("photos") == "1" && whole.getString("breaks") == "1")
+            expect(whole.getString("appMs") == "241000" && whole.getString("appOpens") == "2" && whole.isNull("videoAppMs"))
+            expect((0 until 24).sumOf { whole.getJSONArray("hours").getString(it).toLong() } == 4L)
+            // Remembered days give the same totals on the next read.
+            expect(range(today.minusDays(65).toString(), today.toString()).getJSONObject("totals").toString() == whole.toString())
             val week = range(today.minusDays(6).toString(), today.toString(), size = 7)
             expect(week.getInt("contractVersion") == 2 && week.getInt("pageSize") == 7)
             expect(week.getJSONObject("snapshot").getJSONArray("days").length() == 7)
             expect(source(week).getString("videos") == "2")
+            // A page that spans its range sums its own day rows.
+            expect(week.getJSONObject("totals").getString("photos") == "1" && week.getJSONObject("totals").getString("breaks") == "0")
             expect(week.isNull("olderEnd") && week.isNull("newerEnd"))
             val selected = range(today.minusDays(65).toString(), today.minusDays(40).toString(), size = 7)
             expect(selected.getJSONObject("snapshot").getJSONArray("days").length() == 7)
@@ -109,6 +120,7 @@ internal object HistoryPageVerification {
             expect(fixed.getString("pageEnd") == today.toString() && fixed.getJSONObject("snapshot").getJSONArray("days").length() == 1)
             expect(runCatching { diary.historyRange(history, "", diary.fence.get(), { false }, today.toString(), today.plusDays(5).toString(), 7, true, 7) }.isFailure)
             dao.insertTimer(ReelsTimer("cross-bound", "instagram", "viewer", at(60) - 30_000, at(60) + 30_000, 60_000))
+            diary.forgetDays()
             val oneDay = range(today.minusDays(60).toString(), today.minusDays(60).toString())
             expect(source(oneDay).getString("reelsMs") == "90000")
             expect(oneDay.getJSONObject("snapshot").getJSONArray("days").length() == 1)

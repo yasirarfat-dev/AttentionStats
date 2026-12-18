@@ -7,7 +7,7 @@ import {
 } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { AppState, StatusBar, View } from 'react-native';
-import { clearHistoryCache, warmHistory } from '../features/diary';
+import { warmHistory } from '../features/diary';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import NativeDiary from '../platform/specs/NativeDiary';
@@ -56,12 +56,15 @@ const linking: LinkingOptions<Tabs> = {
           Schedules: 'schedules',
           Breaks: 'breaks',
           Blocks: 'blocks',
-          Counter: 'counter',
           Budget: 'budget',
           EntryPause: 'entry-pause',
         },
       },
-      Settings: { path: 'settings', alias: ['convenience', 'reels'] },
+      // The counter's choices moved from Protect into Settings (ADR-156); old links land there.
+      Settings: {
+        path: 'settings',
+        alias: ['convenience', 'reels', 'protect/counter'],
+      },
     },
   },
 };
@@ -84,10 +87,8 @@ function MainTabs({ onWelcome }: { onWelcome: () => void }) {
   useEffect(() => {
     void warmHistory();
     const listener = AppState.addEventListener('change', state => {
-      if (state === 'active') {
-        clearHistoryCache();
-        void warmHistory();
-      }
+      // Keep the last results on screen; fresh ones replace them as they arrive.
+      if (state === 'active') void warmHistory();
     });
     return () => listener.remove();
   }, []);

@@ -104,7 +104,10 @@ test('validation failures are not recategorized as native and retain only same-p
   await expect(readHistory(args)).rejects.toMatchObject({ code: 'json' });
   expect(cachedHistory(args)).toEqual({ retained: true });
   expect(cachedHistory(['', '', '2026-10-01', 30, 0])).toBeNull();
-  native.mockRejectedValueOnce({ code: 'INTERRUPTED', message: 'private' });
+  // One interruption is retried; a second in a row is reported.
+  native
+    .mockRejectedValueOnce({ code: 'INTERRUPTED', message: 'private' })
+    .mockRejectedValueOnce({ code: 'INTERRUPTED', message: 'private' });
   await expect(readHistory(args)).rejects.toBeInstanceOf(HistoryReadError);
   native.mockResolvedValue('{"fresh":true}');
   await expect(readHistory(args)).resolves.toEqual({ fresh: true });
@@ -164,4 +167,16 @@ test('browsing many pages retains at most eight completed page scopes', async ()
     null,
     ...Array.from({ length: 8 }, () => ({ page: true })),
   ]);
+});
+test('an interrupted read is retried once and keeps earlier results visible', async () => {
+  native.mockResolvedValueOnce('{"first":true}');
+  await readHistory(['', '', '', 30, 0]);
+  native
+    .mockRejectedValueOnce({ code: 'INTERRUPTED', message: 'private' })
+    .mockResolvedValueOnce('{"second":true}');
+  const read = readHistory(['', '', '', 30, 0]);
+  expect(cachedHistory(['', '', '', 30, 0])).toEqual({ first: true });
+  await expect(read).resolves.toEqual({ second: true });
+  expect(native).toHaveBeenCalledTimes(3);
+  expect(cachedHistory(['', '', '', 30, 0])).toEqual({ second: true });
 });

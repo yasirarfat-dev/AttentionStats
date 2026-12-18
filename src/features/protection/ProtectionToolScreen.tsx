@@ -27,12 +27,10 @@ const ALWAYS = 1000;
 const SUGGESTED_VIDEOS = 30;
 const SUGGESTED_MINUTES = 15;
 
-export type ProtectionTool =
-  'Breaks' | 'Blocks' | 'Counter' | 'Budget' | 'EntryPause';
+export type ProtectionTool = 'Breaks' | 'Blocks' | 'Budget' | 'EntryPause';
 const titles: Record<ProtectionTool, string> = {
   Breaks: 'Mindful Breaks',
   Blocks: 'Short-Video Blocks',
-  Counter: 'Live Counter',
   Budget: 'Daily Video Budget',
   EntryPause: 'Pause Before Opening',
 };
@@ -116,7 +114,7 @@ export function ProtectionToolScreen({
     <Screen
       title={titles[tool]}
       back={{
-        label: tool === 'Counter' ? 'Back to Settings' : 'Back to Protect',
+        label: 'Back to Protect',
         onPress: onBack,
       }}
     >
@@ -316,51 +314,6 @@ export function ProtectionToolScreen({
                   </View>
                 );
               })}
-          </Card>
-        </>
-      )}
-      {tool === 'Counter' && (
-        <>
-          <Card
-            title="Counter Display"
-            info="The floating counter shows recognized encounters for this unlock session and today. Tap to expand, move or pause it. Drag it to the bottom to hide it until you next open a supported app. Today’s total across all apps combines supported sources; Off shows only the current app. Hiding the counter affects display; separate source and counting choices remain authoritative."
-          >
-            <ToggleRow
-              icon="hud"
-              title="Show the Floating Counter"
-              value={!!reels.snapshot?.overlayEnabled}
-              onChange={value => reels.setOverlay(value)}
-              disabled={!reels.snapshot}
-            />
-            <Body muted>
-              For quick access, edit your phone’s Quick Settings panel and add
-              Live counter. The tile changes this display setting only; enabled
-              sources and Accessibility are still required to show the counter.
-            </Body>
-            <ToggleRow
-              icon="chart"
-              title="Today’s Total Across All Apps"
-              value={!!reels.snapshot?.counterAppearance.allAppsToday}
-              onChange={value =>
-                reels.setAppearance(
-                  !!reels.snapshot?.counterAppearance.showIcons,
-                  value,
-                )
-              }
-              disabled={!reels.snapshot}
-            />
-            <ToggleRow
-              icon="image"
-              title="Show Icons on the Counter"
-              value={!!reels.snapshot?.counterAppearance.showIcons}
-              onChange={value =>
-                reels.setAppearance(
-                  value,
-                  !!reels.snapshot?.counterAppearance.allAppsToday,
-                )
-              }
-              disabled={!reels.snapshot}
-            />
           </Card>
         </>
       )}

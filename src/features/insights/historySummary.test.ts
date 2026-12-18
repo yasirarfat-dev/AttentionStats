@@ -22,6 +22,7 @@ const app = (overrides: Partial<DiaryApp> = {}): DiaryApp => ({
   measuredVideoCount: null,
   playbackMs: null,
   watchCount: null,
+  watchedMs: null,
   completionCount: null,
   playerVideoCount: null,
   ...overrides,

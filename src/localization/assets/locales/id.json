@@ -97,6 +97,7 @@
     "sourceEmptyToday": "Belum ada catatan hari ini",
     "yourDay": "Hari Anda",
     "busiestVideoHour": "Video pendek per jam. Jam tersibuk: {hour}",
+    "busiestHour": "Jam tersibuk",
     "noVideosByHour": "Video pendek per jam. Tidak ada video tercatat hari ini.",
     "enableScreenTime": "Aktifkan waktu layar",
     "screenTimeTotal": "Total",

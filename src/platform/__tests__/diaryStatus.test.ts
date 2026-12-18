@@ -149,6 +149,34 @@ test('lifetime contract preserves exact counts, nullable time and empty-history 
   };
   expect(parseDiaryHistoryPage(JSON.stringify(empty)).firstDay).toBeNull();
 });
+test('range totals keep exact counts and unknown usage, and reject a partial hour table', () => {
+  const totals = {
+    photos: '47',
+    ads: '18',
+    breaks: '9007199254740993',
+    appMs: null,
+    videoAppMs: null,
+    appOpens: null,
+    hours: Array.from({ length: 24 }, (_, hour) => String(hour)),
+  };
+  const page = parseDiaryHistoryPage(JSON.stringify({ ...lifetime(), totals }));
+  expect(page.totals?.breaks).toBe('9007199254740993');
+  expect(page.totals?.appMs).toBeNull();
+  expect(() =>
+    parseDiaryHistoryPage(
+      JSON.stringify({
+        ...lifetime(),
+        totals: { ...totals, hours: totals.hours.slice(1) },
+      }),
+    ),
+  ).toThrow();
+  expect(() =>
+    parseDiaryHistoryPage(
+      JSON.stringify({ ...lifetime(), totals: { ...totals, extra: '1' } }),
+    ),
+  ).toThrow();
+});
+
 test('lifetime contract validates leap-day contiguous pages and true calendar span', () => {
   const days = ['2024-02-28', '2024-02-29', '2024-03-01'].map(day => ({
     ...value.days[0],

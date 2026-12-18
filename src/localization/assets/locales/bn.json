@@ -97,6 +97,7 @@
     "sourceEmptyToday": "আজ এখনও কিছু নথিভুক্ত হয়নি",
     "yourDay": "আপনার দিন",
     "busiestVideoHour": "ঘণ্টা অনুযায়ী ছোট ভিডিও। সবচেয়ে বেশি: {hour}",
+    "busiestHour": "ব্যস্ততম ঘণ্টা",
     "noVideosByHour": "ঘণ্টা অনুযায়ী ছোট ভিডিও। আজ কোনো ভিডিও নথিভুক্ত হয়নি।",
     "enableScreenTime": "স্ক্রিন টাইম চালু করুন",
     "screenTimeTotal": "মোট",
