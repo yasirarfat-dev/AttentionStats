@@ -6,11 +6,12 @@ Current release state, what has been verified, known issues and what comes next.
 
 | | |
 |---|---|
-| Version | **1.1.0** (versionCode 11) "Brainrot Shield", package `attention.stats`; phone preview builds show `1.1.0-brainrot-shield` (ADR-123) |
-| Channel | Queued for Google Play publication per maintainer report on 23/11/26 (first public release; 1.0.0 was a closed test); signed APK channel on GitHub Releases (ADR-123). Play status not independently checked |
-| Branches | `main` is the release line; work has resumed on `develop` at the maintainer's request, including the latest release fixes (ADR-068, ADR-125) |
-| Data baseline | Room schema 9 is the first production schema; later releases must migrate it (ADR-108) |
+| Version | **1.2.0** (versionCode 12), package `attention.stats`; phone preview builds show `1.2.0-brainrot-shield` (ADR-123). 1.1.0 (11) was the first public release |
+| Channel | GitHub release `v1.2.0` published 18/12/26 with the upload-signed arm64 and armv7 APKs and `SHA256SUMS.txt` (ADR-123). The Play bundle is in the external release folder for the maintainer to upload; Play status not independently checked |
+| Branches | `main` is the release line and points at `ee71b63`, the 1.2.0 build commit (tag `v1.2.0`); work continues on `develop` (ADR-068, ADR-125) |
+| Data baseline | Room schema 9 is the first production schema; 1.2.0 ships schema 10 and migrates 9 (ADR-108) |
 | Resource baseline | Seven-day battery/CPU comparison waived for this release (ADR-112); still to do |
+| Release build 1.2.0 (12) | Upload-signed bundle and per-CPU APKs built 18/12/26 from `ee71b63` on a clean tree after the native verifications and debug lint passed. The signed audit passed: package, version, upload certificate, permissions, exported components, backup rules, matching APK/AAB payloads, all four CPU types in the bundle and 16 KB alignment. The signed arm64 APK installed as `attention.stats` on the phone and opened through the welcome tour to page 3 without a crash; that test install was removed. The GitHub assets were downloaded again and match `SHA256SUMS.txt` | Counting, covers and the lock were exercised on preview builds of the same source, not on the signed APK |
 
 ## Final audit and 1.2.0 preparation (18/12/26)
 
