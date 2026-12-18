@@ -373,15 +373,8 @@ export function WelcomeScreen({ onDone }: { onDone: () => void }) {
                     { icon: 'pause' as const, label: 'Off any time' },
                   ].map(fact => (
                     <View key={fact.label} style={styles.fact}>
-                      <Icon name={fact.icon} color={theme.accent} size={14} />
-                      <Text
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.8}
-                        style={styles.factText}
-                      >
-                        {fact.label}
-                      </Text>
+                      <Icon name={fact.icon} color={theme.accent} size={18} />
+                      <Text style={styles.factText}>{fact.label}</Text>
                     </View>
                   ))}
                 </View>
@@ -831,13 +824,11 @@ const styles = StyleSheet.create(theme => ({
   facts: { flexDirection: 'row', gap: 6 },
   fact: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingHorizontal: 6,
-    paddingVertical: 7,
-    borderRadius: 999,
+    gap: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 10,
+    borderRadius: 14,
     backgroundColor: theme.surface,
     ...insetOutline(theme),
   },
@@ -845,7 +836,7 @@ const styles = StyleSheet.create(theme => ({
     color: theme.text,
     fontSize: 13,
     fontWeight: '600',
-    flexShrink: 1,
+    textAlign: 'center',
   },
   notice: {
     flexDirection: 'row',
