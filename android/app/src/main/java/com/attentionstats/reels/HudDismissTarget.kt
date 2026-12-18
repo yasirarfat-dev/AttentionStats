@@ -21,6 +21,9 @@ internal class HudDismissTarget(context: Context) : LinearLayout(context) {
     private val motion = AppearanceOwner.motion(context)
     var armed = false
         private set
+    /** Drawn scale of the circle; the view itself is sized for the armed scale so nothing is clipped. */
+    private var drawScale = 1f
+    private var scaleAnimator: android.animation.ValueAnimator? = null
 
     private val circle = object : View(context) {
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -30,7 +33,8 @@ internal class HudDismissTarget(context: Context) : LinearLayout(context) {
         }
         override fun onDraw(canvas: Canvas) {
             val cx = width / 2f; val cy = height / 2f
-            val radius = minOf(cx, cy) - ring.strokeWidth
+            // The view reserves room for the armed size; the resting circle is drawn smaller inside it.
+            val radius = (minOf(cx, cy) - ring.strokeWidth) / ARMED_SCALE * drawScale
             fill.color = if (armed) palette.accentFill else palette.surface
             ring.color = if (armed) palette.accent else palette.border
             cross.color = if (armed) palette.onAccent else palette.text
@@ -44,6 +48,8 @@ internal class HudDismissTarget(context: Context) : LinearLayout(context) {
     private val label = TextView(context).apply {
         text = "Drop to hide"; textSize = 13f; setTextColor(palette.text); gravity = Gravity.CENTER
         includeFontPadding = false
+        // Wide enough for either label, so the overlay window keeps its size while the text changes.
+        minWidth = (paint.measureText("Release to hide") + 0.5f).toInt() + dp(20)
         // Its own backing keeps the label readable over an app's busy bottom bar.
         setPadding(dp(10), dp(4), dp(10), dp(4))
         background = android.graphics.drawable.GradientDrawable().apply {
@@ -56,8 +62,9 @@ internal class HudDismissTarget(context: Context) : LinearLayout(context) {
         orientation = VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        addView(circle, LayoutParams(dp(TARGET_DP), dp(TARGET_DP)))
-        addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+        val size = (TARGET_DP * ARMED_SCALE * density).toInt() + 2
+        addView(circle, LayoutParams(size, size))
+        addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
         alpha = 0f
     }
 
@@ -70,9 +77,14 @@ internal class HudDismissTarget(context: Context) : LinearLayout(context) {
         if (value == armed) return
         armed = value
         label.text = if (value) "Release to hide" else "Drop to hide"
-        val scale = if (value) 1.18f else 1f
-        if (!motion) { circle.scaleX = scale; circle.scaleY = scale }
-        else circle.animate().scaleX(scale).scaleY(scale).setDuration(120).start()
+        val scale = if (value) ARMED_SCALE else 1f
+        scaleAnimator?.cancel()
+        if (!motion) { drawScale = scale; circle.invalidate() }
+        else scaleAnimator = android.animation.ValueAnimator.ofFloat(drawScale, scale).apply {
+            duration = 120
+            addUpdateListener { drawScale = it.animatedValue as Float; circle.invalidate() }
+            start()
+        }
         if (value) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         circle.invalidate()
     }
@@ -89,5 +101,6 @@ internal class HudDismissTarget(context: Context) : LinearLayout(context) {
 
     companion object {
         const val TARGET_DP = 64
+        private const val ARMED_SCALE = 1.18f
     }
 }

@@ -206,6 +206,8 @@ class ReelsAccessibilityService : AccessibilityService() {
     }
 
     private fun interruptPlayback(app: ReelApp, reason: String) {
+        if (com.attentionstats.BuildConfig.DEBUG && android.util.Log.isLoggable(ReelsCoordinator.PLAYBACK_TRACE, android.util.Log.DEBUG))
+            android.util.Log.d(ReelsCoordinator.PLAYBACK_TRACE, "${app.key} interrupt $reason")
         val previous = playbackInteractions[app] ?: PlaybackInteraction()
         playbackInteractions[app] = PlaybackInteraction(previous.revision + 1, SystemClock.elapsedRealtime())
         if (app == currentApp) AutoScrollSession.manualInteraction(reason)
@@ -481,6 +483,7 @@ class ReelsAccessibilityService : AccessibilityService() {
         val params = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
         fitBetweenBars(params)
+        frost(view, params)
         try {
             getSystemService(WindowManager::class.java).addView(view, params)
             entryOverlay = view
@@ -599,6 +602,7 @@ class ReelsAccessibilityService : AccessibilityService() {
             params.y = -navigation / 2
             params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
         } else fitBetweenBars(params)
+        frost(view, params)
         try {
             getSystemService(WindowManager::class.java).addView(view, params)
             intervention = view; interventionKind = wanted; interventionApp = current
@@ -659,6 +663,13 @@ class ReelsAccessibilityService : AccessibilityService() {
      * overlays below the status bar, so a top-anchored window sized "screen minus navigation bar"
      * slid its bottom behind the navigation bar; anchor to the bottom above the bar instead.
      */
+    /** Frosts the app behind a floating card where the device composes cross-window blur (Android 12+). */
+    private fun frost(view: InterventionOverlay, params: WindowManager.LayoutParams) {
+        if (Build.VERSION.SDK_INT < 31 || !view.blursBehind) return
+        params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+        params.blurBehindRadius = (36 * resources.displayMetrics.density).toInt()
+    }
+
     private fun fitBetweenBars(params: WindowManager.LayoutParams) {
         val navigation = navigationBarHeight()
         val screen = if (Build.VERSION.SDK_INT >= 30) getSystemService(WindowManager::class.java).currentWindowMetrics.bounds.height()
