@@ -314,9 +314,9 @@ class ReelsAccessibilityService : AccessibilityService() {
             if (!coordinator.countPhotos && frame.mediaKind == "photo") frame = frame.copy(surface = Surface.EXCLUDED)
             val previous = lastReels
             // A pager mid-swipe briefly shows two half pages; keep the viewer alive through it.
-            if (frame.surface == Surface.OUTSIDE && previous != null && previous.app == app &&
-                previous.window == snapshot.windowId && previous.frame.route == ReelRoute.VIEWER && now - previous.atMs < 1_500)
-                frame = AdapterFrame(Surface.REELS, ReelRoute.VIEWER, method = previous.frame.method)
+            val bridged = frame.surface == Surface.OUTSIDE && previous != null && previous.app == app &&
+                previous.window == snapshot.windowId && previous.frame.route == ReelRoute.VIEWER && now - previous.atMs < 1_500
+            if (bridged) frame = AdapterFrame(Surface.REELS, ReelRoute.VIEWER, method = checkNotNull(previous).frame.method)
             val previousPage = previous?.frame?.page
             val currentPage = frame.page
             val sameSlot = frame.route == ReelRoute.HOME && frame.slotKey != null && previous != null &&
@@ -324,7 +324,10 @@ class ReelsAccessibilityService : AccessibilityService() {
                 previous.app == app && previous.frame.slotKey == frame.slotKey && now - previous.atMs < 900 &&
                 previousPage != null && currentPage != null &&
                 kotlin.math.abs(previousPage.top - currentPage.top) < snapshot.screen.height / 2
-            if (frame.surface == Surface.REELS) lastReels = Seen(app, snapshot.windowId, now, frame, scrollSequence[app]?.get() ?: 0L)
+            // Only a reading the adapter recognised extends the bridge. A bridged reading refreshing it
+            // would keep the viewer alive indefinitely on another screen of the same app window.
+            if (frame.surface == Surface.REELS && !bridged)
+                lastReels = Seen(app, snapshot.windowId, now, frame, scrollSequence[app]?.get() ?: 0L)
             pipGate.foreground(foreground, shortVideo = frame.surface == Surface.REELS && frame.route == ReelRoute.VIEWER, elapsed = now)
             lastFrame = frame
 

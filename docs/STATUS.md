@@ -13,6 +13,22 @@ Current release state, what has been verified, known issues and what comes next.
 | Resource baseline | Seven-day battery/CPU comparison waived for this release (ADR-112); still to do |
 | Release build 1.2.0 (12) | Upload-signed bundle and per-CPU APKs built 18/12/26 from `ee71b63` on a clean tree after the native verifications and debug lint passed. The signed audit passed: package, version, upload certificate, permissions, exported components, backup rules, matching APK/AAB payloads, all four CPU types in the bundle and 16 KB alignment. The signed arm64 APK installed as `attention.stats` on the phone and opened through the welcome tour to page 3 without a crash; that test install was removed. The GitHub assets were downloaded again and match `SHA256SUMS.txt` | Counting, covers and the lock were exercised on preview builds of the same source, not on the signed APK |
 
+## Live per-app check after 1.2.0 (18/12/26)
+
+The maintainer asked whether counting still holds in every supported app. Each app was used by hand on the physical Android 17 phone with the preview build of the 1.2.0 source. Each new item was compared with the floating counter and its panel.
+
+| App (version) | Viewer | Feed and other screens | Auto-scroll |
+|---|---|---|---|
+| Instagram 459.1.0.56.68 | Reels: one count per new reel; swiping back added none | Home: videos, photos and ads were counted. Explore and Messages were not counted, and the counter hid there | Ran on the player clock. Two recognised ads were swiped past and counted as ads |
+| Facebook 590.1.0.55.111 | Reels: one count per new reel, including two ads; swiping back added none | Home over 10 scrolls: +2 videos, +2 photos, +3 ads, matching the posts shown. Suggested people were not counted | Armed but never swiped (no playback progress, as documented). A looping reel was not counted again |
+| YouTube 21.49.127 | Shorts: one count per new Short, including one ad; swiping back added none | The Home feed and the community Posts list were not counted | Swiped after a Short ended and let a long Short play |
+| TikTok 48.2.4 | For You: one count per new video; swiping back added none | The counter hid on Profile | Swiped at each video's end. Revisited videos were not counted again |
+| Snapchat 14.36.1.0 | Spotlight: one count per new video; swiping back added none | The counter hid on Stories | Armed but never swiped (no progress, as documented) |
+
+- **Fixed: the counter stayed on after leaving a viewer inside the same app.** The mid-swipe grace that bridges two half pages refreshed itself from its own bridged readings. After Shorts, YouTube Home or Posts kept being treated as the Shorts viewer: the counter stayed visible, the last Short's viewing stayed open, and a limit cover could have applied there. Nothing extra was counted, because bridged readings carry no item. Present since 1.1.0. Only recognised viewer readings now extend the grace, so it ends 1.5 s after the last one. On the phone the counter left YouTube Home within 1.5 s, Shorts still counted across swipes, and Instagram Reels to Explore also cleared at once. Two sanitized YouTube 21.49 negatives were added: the Posts list and a Home feed. This fix is on `develop`, not in the published 1.2.0 (12).
+- **Auto-scroll choice after a stop:** stopping from the counter kept Allow Auto-Scroll and Skip Ads on in Settings. The choice resets only when Android restarts the accessibility service (by design, ADR-150). A UI-hierarchy dump also restarts it, so testers should not dump during a run.
+- **Not checked:** localized layouts, large text, and Instagram auto-scroll on feed videos.
+
 ## Final audit and 1.2.0 preparation (18/12/26)
 
 The maintainer asked for a final product audit before 1.2.0 (12). This increment covers the items below. Version numbers are bumped with the release itself.
@@ -321,6 +337,7 @@ All pass on the release source: `pnpm typecheck`, `pnpm lint` (includes architec
 
 - **Video time can briefly exceed app time.** Video time comes from the accessibility service and app time from Usage Access, which reports later. Today marks the app time "(incomplete)" when this happens.
 - **Month range** starts on the install day and extends 30 days, by design. It is not a calendar month.
+- **Counter panel and Today count video ads differently.** Today's **Videos** for an app includes video ads, which also appear under **Ads**. The counter panel puts an ad only under **Ads**, so its Today videos are lower. Photos differ the same way for photo ads. Long-standing; the two should share one definition.
 - **YouTube text posts** inside Shorts are recorded as posts, not videos or photos; only image posts are photos.
 - **Auto-scroll** is experimental. Facebook often exposes no playback progress, so it waits (ADR-110). Snapchat Spotlight exposes no progress and is unsupported. YouTube's spoken seek-bar reading is English-only; other languages wait.
 - Detection can miss or misclassify items after app updates or in untested languages. Report with **Settings → Report a problem**.

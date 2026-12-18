@@ -62,6 +62,9 @@ object FixtureTests {
         "youtube/home_feed.xml" to Expect(Surface.OUTSIDE),
         "youtube/short_opened_from_home.xml" to Expect(Surface.REELS, ReelRoute.VIEWER, PageCategory.REEL),
         "youtube/watch_page.xml" to Expect(Surface.OUTSIDE),
+        // YouTube 21.49: the community Posts list and a Home feed with an inline video and a sponsored card are not Shorts.
+        "youtube/posts_feed.xml" to Expect(Surface.OUTSIDE),
+        "youtube/home_feed_2.xml" to Expect(Surface.OUTSIDE),
         // Picture-in-picture Shorts expose structure but no item labels; nothing can be counted from them (ADR-152).
         "youtube/shorts_pip.xml" to Expect(Surface.OUTSIDE),
         "tiktok/for_you_2.xml" to Expect(Surface.REELS, ReelRoute.VIEWER),
