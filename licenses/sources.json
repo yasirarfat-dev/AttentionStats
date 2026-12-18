@@ -1150,7 +1150,7 @@
       "version": "adapted 2026-11",
       "license": "ISC",
       "url": "https://lucide.dev",
-      "source": "android/app/src/main/res/drawable/ic_real_*.xml"
+      "source": "android/app/src/main/res/drawable/ic_real_*.xml; footprints also in src/ui/Icon.tsx"
     },
     {
       "name": "Simple Icons (5 brand glyphs: Instagram, Facebook, YouTube, TikTok, Snapchat)",

@@ -90,7 +90,7 @@ export function PerspectiveCard({
             {index > 0 && <Divider />}
             <Row
               icon={item.icon}
-              title={item.text}
+              title={sentence(item.text)}
               detail={item.detail}
               accessibilityLabel={item.accessibilityLabel}
             />
@@ -113,3 +113,8 @@ const styles = StyleSheet.create(theme => ({
     borderRadius: Math.max(0, theme.corners - 6),
   },
 }));
+
+/** Each fact stands alone in the card, so it starts with a capital letter. */
+function sentence(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
