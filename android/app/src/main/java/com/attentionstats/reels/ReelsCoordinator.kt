@@ -528,7 +528,7 @@ internal class ReelsCoordinator private constructor(private val context: Context
             .put("historyRevision", revision(metadata.generation, metadata.lastRevision))
             .put("generation", metadata.generation).put("storage", health)
             .put("noticeRevision", NOTICE_REVISION)
-            .put("accessibilityEnabled", grantEnabled()).put("accessibilitySelected", grantSelected())
+            .put("accessibilityEnabled", serviceConnected || grantEnabled()).put("accessibilitySelected", grantSelected())
             .put("serviceConnected", serviceConnected)
             .put("overlayEnabled", overlayEnabled).put("calibrationEnabled", false)
             .put("diagnosticsAvailable", false)
